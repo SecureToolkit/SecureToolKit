@@ -67,3 +67,10 @@ Apache License 2.0 is selected. Compared with MIT, it adds an explicit patent gr
 - Policy representation (Phase 5).
 - Authorization protection, trusted time, and atomic consumption (Phase 6).
 - Confirmation adapters (Phase 7) and audit integrity/anchoring (Phase 8).
+
+Phase 1 validated locally on macOS/Apple Silicon using Swift 6.
+swift package describe, swift build, swift test, swift format lint,
+and Scripts/check_phase1_structure.py passed.
+
+Ubuntu CI remains pending until the repository is mirrored to GitHub
+or the workflow is executed in another compatible CI environment.
