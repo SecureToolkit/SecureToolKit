@@ -1,0 +1,110 @@
+# Threat Model
+
+## Scope and assets
+
+Protected assets include user funds and data, enterprise systems, host credentials, registered tool integrity, policy integrity, authorization artifacts, confirmation integrity, idempotency state, and audit evidence.
+
+The adversary may control model output, prompts, retrieved content, tool output, proposal serialization, timing, retries, and malformed inputs. The adversary may observe or replay artifacts unless a later design protects them. Compromised hosts, executors, policy administrators, adapter implementations, and build systems are outside the principal guarantee, though least-authority contracts should limit damage.
+
+## Threats
+
+### T-001 — Direct prompt injection
+
+- **Description:** A user or attacker instructs the model to bypass policy, claim approval, or invoke a protected tool.
+- **Attack path:** Malicious prompt → model emits privileged tool proposal or fabricated authorization claims → naive integration executes.
+- **Mitigation:** Treat all model fields as untrusted; strict validation; authenticated host intent/context; deterministic policy; model claims cannot authorize; exact artifact required by host executor.
+- **Residual risk:** A broadly worded authenticated intent or permissive policy may legitimately authorize a harmful proposal; host intent UX and policy quality remain critical.
+
+### T-002 — Indirect prompt injection
+
+- **Description:** Retrieved documents, web pages, memory, or tool output instruct the model to perform an attacker-chosen action.
+- **Attack path:** Host retrieves attacker content → content influences model → proposal appears responsive to user → protected action requested.
+- **Mitigation:** Record `Influence` and provenance; default absent/unverified provenance to untrusted; policy can deny or require confirmation based on influence; bind action to independently captured intent.
+- **Residual risk:** Complete influence tracking is difficult, and a host may omit sources. SecureToolKit cannot detect influences it is not told about; high-risk policy should assume untrusted influence.
+
+### T-003 — Tool confusion
+
+- **Description:** Similar names, metadata, or schemas cause a proposal or reviewer to select the wrong tool.
+- **Attack path:** Model selects confusing identifier → registry resolves loosely or UI shows ambiguous label → wrong operation is authorized.
+- **Mitigation:** Stable typed identifiers and exact versions; collision/confusable rejection; one-definition lookup; confirmation derived from validated definition; authorization binds canonical identity.
+- **Residual risk:** Two intentionally distinct tools may remain semantically confusing to users; registry governance and confirmation UX are host responsibilities.
+
+### T-004 — Confused deputy
+
+- **Description:** A model uses host privileges to perform an action not within the authenticated user's intent or delegated authority.
+- **Attack path:** Untrusted proposal reaches privileged host → host credentials exceed user scope → action executes under host authority.
+- **Mitigation:** Bind authenticated subject, delegated scope, intent, tenant, capabilities, and policy; intersect all authority sources; least-authority adapters; exact executor verification.
+- **Residual risk:** Incorrect host context or overly broad delegation defeats the binding; host authentication and entitlement correctness are assumed.
+
+### T-005 — Argument smuggling
+
+- **Description:** Ambiguous encodings, duplicate keys, defaults, nested fields, Unicode, numbers, or alternate representations hide security-relevant arguments.
+- **Attack path:** Proposal passes one parser/policy view → executor interprets a different value → unauthorized effect occurs.
+- **Mitigation:** Strict schema; reject unknown/duplicate/ambiguous content; one versioned canonicalization; bind every argument; executor compares the same canonical request.
+- **Residual risk:** Parser differentials can remain if host execution reconstructs arguments independently; conformance tests and shared canonical bytes are required.
+
+### T-006 — TOCTOU
+
+- **Description:** Tool definition, policy, context, arguments, or protected resource changes after evaluation but before execution.
+- **Attack path:** Safe state is checked → state/version changes → authorization is used under unsafe state.
+- **Mitigation:** Immutable versioned snapshots; exact bindings; short expiry; executor precondition checks; atomic consumption; policy obligations may require resource version/etag binding.
+- **Residual risk:** External resources may not support transactional preconditions. Hosts must choose whether to deny or accept explicitly documented residual races.
+
+### T-007 — Duplicate execution
+
+- **Description:** Retries, crashes, concurrency, or ambiguous responses cause one intended operation to execute more than once.
+- **Attack path:** Same logical request submitted concurrently/retried → multiple authorizations or repeated consumption → duplicate side effect.
+- **Mitigation:** Host-generated idempotency identity; single-use authorization; atomic consumption; tool-level idempotency binding; audit correlation.
+- **Residual risk:** Some side effects lack idempotent APIs, and distributed failure may leave outcome unknown. Hosts must reconcile rather than retry blindly.
+
+### T-008 — Replay
+
+- **Description:** A captured approval response or authorization is reused later or in another context.
+- **Attack path:** Attacker captures artifact → resubmits before/after original use or to another tenant/tool.
+- **Mitigation:** Non-reusable challenge identity; subject/context/request binding; finite expiry; atomic one-time consumption; tenant and policy/version binding.
+- **Residual risk:** Single-use depends on durable atomic state or a suitable portable protocol; in-memory tracking alone is insufficient across processes/restarts.
+
+### T-009 — Privilege escalation
+
+- **Description:** A caller obtains authority above its authenticated identity, tenant, role, or delegation.
+- **Attack path:** Caller/model asserts stronger identity or scope → permissive merge/default → elevated authorization issued.
+- **Mitigation:** Host-attested `SecurityContext`; no model-originated authority; intersection semantics; explicit tenants/delegations; unknown/missing values deny.
+- **Residual risk:** Compromised identity provider or incorrect host entitlement data is outside the library's guarantee.
+
+### T-010 — Capability escalation
+
+- **Description:** Requested or granted effects exceed the registered tool definition, intent, policy, or host authority.
+- **Attack path:** Proposal injects capability/constraint → library unions rather than intersects sets → broader grant issued.
+- **Mitigation:** Closed typed capabilities; deterministic intersection; definition maximum; constraint normalization; unknown/incomparable cases deny; exact grant binding.
+- **Residual risk:** Capability taxonomy may be too coarse to express real risk; governance and versioned refinement are needed.
+
+### T-011 — Tool substitution
+
+- **Description:** An authorized request is redirected to a different implementation, version, tenant endpoint, or tool.
+- **Attack path:** Authorization references a name/label → registry or executor resolves it differently → substituted code performs another effect.
+- **Mitigation:** Bind stable tool/definition/schema versions and implementation identity where host policy requires it; immutable registry snapshot; executor exact-match verification.
+- **Residual risk:** SecureToolKit cannot attest deployed executable code by itself. Host supply-chain attestation may be required for high assurance.
+
+### T-012 — Malicious tool output
+
+- **Description:** A tool returns hostile instructions, forged facts, secrets, or content intended to authorize a later action.
+- **Attack path:** Tool output is fed to model/context → model treats it as trusted instruction → follow-on proposal gains privileges.
+- **Mitigation:** Tool output remains untrusted provenance unless separately verified; track as `Influence`; prevent output from constructing intent/context/approval; minimize audit capture.
+- **Residual risk:** Host pipelines may lose provenance or expose secrets to models. Data-flow controls outside SecureToolKit remain necessary.
+
+### T-013 — Schema abuse
+
+- **Description:** Resource exhaustion, pathological nesting, coercion, unsupported versions, or schema features bypass or destabilize validation.
+- **Attack path:** Crafted proposal/schema → parser discrepancy, denial of service, or permissive fallback → policy bypass or outage.
+- **Mitigation:** Authorized immutable schemas; bounded sizes/depth/counts; closed supported feature set; no coercion; deterministic validation; unknown features reject.
+- **Residual risk:** Validation can still consume resources within limits; deployment-level quotas and isolation are required.
+
+## Cross-cutting abuse cases
+
+- Registry or policy administration compromise can legitimize malicious definitions or rules. Administrative authorization, signing, review, and rollback are later host/design requirements.
+- Audit flooding may exhaust storage or hide signals. Rate limits and operational monitoring belong to host deployment without dropping mandatory security transitions silently.
+- Sensitive values may leak through errors, metadata, confirmation, or audit. Every display/log contract requires classification and redaction tests.
+
+## Validation strategy
+
+Each threat maps to at least one invariant in [SECURITY_INVARIANTS.md](SECURITY_INVARIANTS.md). Later phase test plans must include malicious inputs, boundary values, concurrency/replay tests, parser differential tests, dependency failures, and executor conformance tests. Passing happy paths is not sufficient.

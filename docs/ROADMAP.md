@@ -1,0 +1,79 @@
+# Roadmap
+
+Each phase requires explicit approval. Scope does not roll forward automatically. Before a phase is declared complete, all public APIs introduced in that phase must be documented with usage examples, every applicable security invariant must have negative tests, and the complete suite must pass.
+
+## Phase 0 — Architecture
+
+**Scope:** Repository contract, vocabulary, trust boundaries, threat model, invariants, API philosophy, roadmap, and ADRs.
+
+**Exit criteria:** Documents are mutually consistent; execution is outside the boundary; open questions and risks are explicit; manifest has no products, targets, or dependencies; no runtime code exists.
+
+## Phase 1 — Package skeleton
+
+**Scope:** Select supported Swift/platform baselines and module boundaries; add compilable public type shells, typed identifiers, documentation, strict-concurrency settings, test harness, lint/format/CI decisions, and invariant-to-test traceability. No authorization behavior.
+
+**Exit criteria:** Clean build and complete tests on supported platforms; every public shell is documented; no executable closure/tool endpoint enters core; unresolved algorithm and policy choices remain unimplemented.
+
+## Phase 2 — Tool Registry
+
+**Scope:** Immutable `ToolDefinition`, identity/version rules, metadata classification, capability declarations, registry snapshots, authorized publication interface, duplicate/confusable/collision rejection, and retirement semantics.
+
+**Exit criteria:** Deterministic lookup; exact version binding; concurrency-safe snapshot behavior; negative tests for ambiguity, unknown versions, collisions, stale definitions, and capability/metadata misuse.
+
+## Phase 3 — Schema Validation
+
+**Scope:** Choose and ADR the supported schema subset and canonical serialization; implement bounded strict decoding, validation, normalization, and `CanonicalRequest`.
+
+**Exit criteria:** Unknown and duplicate fields reject; parser/canonicalization conformance vectors exist; locale/order/numeric/Unicode ambiguity and resource limits have negative tests; canonical bytes are reusable by host verification.
+
+## Phase 4 — Intent Binding
+
+**Scope:** `UserIntentEnvelope`, `Provenance`, `Influence`, `TrustClass`, and `SecurityContext` validation/binding; host attestation boundaries; freshness and renewal rules.
+
+**Exit criteria:** Model content cannot synthesize trusted facts; missing provenance is untrusted; subject/tenant/scope/freshness mismatch tests pass; influence-loss behavior is documented.
+
+## Phase 5 — Policy Engine
+
+**Scope:** Adopt a bounded versioned policy representation; deterministic evaluation; deny/confirmation/allow outcomes; reason codes; obligations; policy snapshot administration contract.
+
+**Exit criteria:** Missing/unknown/invalid policy denies; determinism corpus passes across supported platforms; no semantic model result can allow; complexity/resource bounds and policy migration are documented.
+
+## Phase 6 — Authorization
+
+**Scope:** Decide artifact form and protection; implement issuance/verification contracts, exact bindings, expiry, capability intersection, idempotency identity, and atomic single-use consumption protocol.
+
+**Exit criteria:** Formal artifact and trust-store ADRs; replay/concurrent consumption/restart/time-skew/tamper tests; host verifier conformance kit; no execution code in core.
+
+## Phase 7 — Confirmation
+
+**Scope:** `ApprovalChallenge`, safe display model, host adapter protocols, authenticated response binding, expiry, cancellation, and single-use handling. No library-owned UI or Face ID implementation.
+
+**Exit criteria:** Mutation/display-confusion/replay/subject-swap tests; inaccessible/unavailable confirmation fails closed; platform adapters remain separately scoped future work.
+
+## Phase 8 — Audit
+
+**Scope:** Versioned privacy-minimized `AuditEvent`, event sequencing, tamper-evidence design, sink protocol, redaction/classification rules, failure behavior, and external anchoring guidance.
+
+**Exit criteria:** Mutation/reorder/insertion/gap tests; secret/raw-prompt leakage tests; truncation guarantees and host durability responsibilities documented; required-sink failure never silently downgrades.
+
+## Phase 9 — Demo
+
+**Scope:** Separate host-owned reference application showing registry/policy provisioning, proposal assessment, confirmation adapter, authorization verification/atomic consumption, and a harmless non-production executor.
+
+**Exit criteria:** Trust boundaries are visible in code/module graph; attacks from the threat model are demonstrated as rejected; demo cannot be mistaken for production configuration.
+
+## Phase 10 — Release
+
+**Scope:** Independent security review, API compatibility review, platform CI matrix, fuzzing strategy, performance/resource limits, supply-chain controls, license, security disclosure process, release signing, and operational documentation.
+
+**Exit criteria:** Review findings resolved or explicitly accepted; all tests and docs pass; public API and supported versions declared; reproducible release process and security contact published.
+
+## Decisions required before Phase 1
+
+1. Supported Swift 6 toolchain versions and initial operating-system baselines.
+2. Initial module names/boundaries (one contract-only core versus separate core/testing modules).
+3. Repository license, code of conduct, and private security contact.
+4. CI platforms and formatting/linting policy.
+5. Whether Phase 1 type shells conform to `Codable`; premature wire-format commitments should be avoided.
+
+Canonicalization, policy representation, cryptographic format, storage, and adapters do not need selection in Phase 1, but their choices must not be preempted by the skeleton.

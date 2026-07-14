@@ -1,0 +1,58 @@
+# Contributing to SecureToolKit
+
+SecureToolKit is currently in Phase 0. Contributions must preserve the architecture contract and must not introduce runtime behavior until Phase 1 is explicitly approved.
+
+## Before contributing
+
+Read, in order:
+
+1. [AGENTS.md](AGENTS.md)
+2. [VISION.md](VISION.md)
+3. [SECURITY_MODEL.md](SECURITY_MODEL.md)
+4. [SECURITY_INVARIANTS.md](SECURITY_INVARIANTS.md)
+5. [ARCHITECTURE.md](ARCHITECTURE.md)
+6. [API_DESIGN.md](API_DESIGN.md)
+7. [THREAT_MODEL.md](THREAT_MODEL.md)
+8. Relevant records in [docs/adr](docs/adr)
+
+## Change discipline
+
+- Work on one approved roadmap phase at a time.
+- State the security objective, scope, and non-goals of the change.
+- Do not broaden scope without documenting why and obtaining review.
+- Preserve the rule that models propose, SecureToolKit decides, and hosts execute.
+- Treat new public fields, enum cases, schemas, and defaults as security decisions.
+- Document public APIs and include usage examples.
+- Add negative tests for every applicable invariant and threat.
+- Never weaken or remove a security test solely to make a change pass.
+- Never silently fall back when policy, provenance, verification, storage, cryptography, trusted time, audit, or confirmation is required.
+- Avoid secrets, raw prompts, tokens, personal data, and production records in tests, issues, logs, and examples.
+
+## Architecture decisions
+
+A change requires a new or superseding ADR when it alters a trust boundary, authority source, policy semantics, canonical representation, artifact format, provenance/trust semantics, single-use behavior, audit integrity, public module boundary, or executor contract. ADRs record context, decision, consequences, alternatives, and unresolved questions.
+
+## Implementation expectations (Phase 1 onward)
+
+- Swift 6 strict concurrency and `Sendable` correctness.
+- Immutable values by default; actors only for shared mutable state.
+- No hidden global state or dependency injection framework.
+- Platform-neutral core with platform-specific code in separate adapter modules.
+- Dependency-free package unless a future ADR and phase explicitly approve a dependency.
+- Deterministic tests independent of locale, clock, randomness, network, and collection ordering unless those inputs are explicitly controlled.
+
+## Review checklist
+
+- Does any model-controlled value create or expand authority?
+- Are unknown, absent, stale, malformed, or unverifiable inputs rejected?
+- Are tool identity and all security-relevant arguments canonically bound?
+- Are capabilities intersected rather than unioned?
+- Are expiry, replay, duplicate, and concurrency failures covered?
+- Does execution remain outside the library?
+- Are audit and diagnostics privacy-minimized?
+- Are risks, migration, and compatibility consequences documented?
+- Does the complete test and validation suite pass?
+
+## Reporting security issues
+
+A private security reporting channel has not yet been established. Do not publish exploitable details in a public issue. Before the first release, the project must adopt a security policy, supported-version policy, response target, and private contact method.

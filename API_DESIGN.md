@@ -1,0 +1,98 @@
+# Public API Design
+
+## Status
+
+This document defines semantic responsibilities and API philosophy only. Names are working vocabulary, not implemented declarations or frozen signatures.
+
+## Swift design principles
+
+- Use immutable value types for proposals, definitions, contexts, decisions, challenges, authorizations, and audit events.
+- Require `Sendable` for values crossing concurrency boundaries.
+- Use closed enums for security-critical outcomes and reject unknown decoded cases.
+- Use actors only to isolate genuinely shared mutable state; keep deterministic evaluation pure where possible.
+- Make invalid, missing, expired, and unverifiable states explicit; do not encode them as permissive defaults.
+- Avoid singleton registries, process-wide mutable policy, hidden clocks, and other global state.
+- Compose narrow protocols and initializers; do not introduce a dependency injection framework.
+- Use typed identifiers rather than interchangeable strings for security-relevant identities.
+- Provide documentation and pseudo-code or compilable examples for every public API as it is introduced.
+- Keep platform APIs out of the core module and behind adapter protocols.
+
+## Concept responsibilities
+
+### `ToolDefinition`
+
+An immutable, versioned declaration registered by an authorized host path. It identifies one tool, its strict argument schema, maximum capabilities, security-relevant metadata, and constraints. It contains no executable closure, endpoint, or implicit authority. Definition identity and version are authorization bindings.
+
+### `ToolProposal`
+
+An untrusted request to use a named/versioned tool with raw structured arguments and declared provenance references. Creation is not validation. A proposal cannot carry authenticated identity, approval, or capabilities that the host has not supplied.
+
+### `UserIntentEnvelope`
+
+A host-originated, authenticated binding between a subject and an intended action scope. It records identity, freshness, scope/constraints, context reference, and an identifier suitable for decision binding. It is not authoritative when constructed from model output or unauthenticated text.
+
+### `Authorization`
+
+An immutable artifact representing narrowly scoped permission issued from one successful policy path. It binds the subject, tool/definition version, canonical arguments, capabilities, intent, policy/decision, confirmation when applicable, issuance/expiry, and single-use/idempotency identity. Possession alone is insufficient if verification or atomic consumption fails.
+
+### `ApprovalChallenge`
+
+A safe-to-display, expiring request for host-mediated confirmation. It binds the canonical request, subject, decision, risk/capability summary, and challenge identity. Display content is derived from validated fields and cannot replace the underlying canonical binding. A response to one challenge is invalid for any changed request.
+
+### `AuditEvent`
+
+An immutable, privacy-minimized record of a security transition: input acceptance/rejection, decision, challenge, authorization issuance, verification, consumption, or denial. It includes ordering/correlation data and tamper-evidence links but excludes secrets and raw prompts by default.
+
+### `PolicyDecision`
+
+The deterministic result of evaluating one versioned policy against one complete immutable input set. Its outcome is deny, require confirmation, or allow; it also carries stable reason codes, policy/version identity, granted/required capabilities, obligations, and input commitments. It is evidence for authorization issuance, not itself an execution token.
+
+### `Provenance`
+
+Structured origin and custody information for a proposal, argument, intent fact, or influence. It expresses source class, issuer, verification state, transformations, and references without converting claims into trust. Missing or unverifiable provenance is untrusted.
+
+### `Influence`
+
+Evidence that content or a system may have shaped a proposal, such as retrieved text, tool output, memory, or another model. It enables policy to deny or escalate indirect prompt paths even when the influenced material is absent from final arguments.
+
+### `Capability`
+
+A typed, versioned description of a privilege category or protected effect, optionally with normalized constraints. Requested/granted capability sets cannot exceed the registered definition, authenticated host authority, user intent, or policy. Unknown capabilities deny.
+
+### `TrustClass`
+
+A closed, ordered only where explicitly specified classification of evidence or sources. It must not imply that trusted transport makes content trusted. Unknown values fail closed; no caller can create a higher class from model claims.
+
+### `SecurityContext`
+
+A host-attested snapshot of authenticated subject, tenant, session, delegated authority, assurance, environment, and security-relevant constraints. It contains references rather than secrets and has explicit freshness/version semantics. Model output cannot construct or mutate it authoritatively.
+
+## Supporting conceptual types
+
+- **CanonicalRequest:** validated tool identity plus canonical arguments and all applicable version bindings.
+- **EvaluationInput:** complete immutable bundle of canonical request, intent, provenance/influence, security context, registry snapshot, policy snapshot, and trusted time.
+- **DecisionReason:** stable machine-readable reason code plus safe diagnostics; free text is never an authorization input.
+- **ConfirmationResponse:** host-attested response bound to an exact challenge and authenticated subject.
+- **ConsumptionReceipt:** host evidence that one authorization was atomically consumed; design deferred to Phase 6.
+- **IdempotencyKey:** identity of one logical operation, distinct from a model-supplied retry label.
+
+## API flow constraints
+
+The public surface should make the safe path natural:
+
+1. Untrusted bytes decode into an unvalidated proposal under strict decoding.
+2. Validation against a registry snapshot produces a canonical request or a typed rejection.
+3. Evaluation requires all authenticated and provenance inputs explicitly.
+4. A policy decision can be audited but cannot be passed directly to an executor.
+5. Authorization issuance accepts only eligible decisions and matching confirmation evidence.
+6. The host verifier/consumer accepts authorization plus the exact execution request.
+
+The API must not expose convenience initializers that synthesize trusted provenance, authenticated intent, allow decisions, or non-expiring/reusable authorization.
+
+## Errors and observability
+
+Security failures should be typed and stable enough for policy, tests, and audit correlation. Public diagnostics must separate safe operator detail from user-facing messages and secret/raw input. Error recovery must require an explicit new evaluation when any bound input changes.
+
+## Evolution
+
+Security-critical encodings, schemas, identifiers, policies, and artifacts require explicit versions. Forward compatibility does not mean accepting unknown fields or enums: a consumer that does not understand a version rejects it. Additive changes require a new understood schema/version or a field explicitly designated as non-security-relevant by the contract.
