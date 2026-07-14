@@ -1,42 +1,74 @@
 /// A host-supplied identifier for a tool definition's logical tool.
 ///
-/// The value is not validated in Phase 1, is not interchangeable with any
-/// other identifier type, and grants no authority. Tool identity rules are
-/// completed by the Tool Registry in Phase 2.
+/// Phase 2 accepts only exact lowercase ASCII namespace segments. Construction
+/// validates but does not register a tool or grant authority. The library never
+/// trims, lowercases, normalizes, repairs, or aliases rejected input.
 public struct ToolID: Sendable, Hashable {
-    /// The host-supplied, non-canonical identifier value.
+    /// The exact validated identifier value.
     public let rawValue: String
 
-    /// Creates an unvalidated identifier supplied by the host or proposal source.
-    public init(rawValue: String) {
+    /// Validates an exact host- or proposal-supplied identifier.
+    ///
+    /// Invalid syntax fails closed with a privacy-safe `ToolRegistryError`.
+    public init(validating rawValue: String) throws {
+        try ToolRegistryValidation.validateToolID(rawValue)
         self.rawValue = rawValue
     }
 }
 
 /// A host-supplied version identifier for a tool.
 ///
-/// Phase 1 performs no version parsing or comparison. The value grants no
-/// authority; version resolution and retirement rules belong to Phase 2.
-public struct ToolVersion: Sendable, Hashable {
-    /// The host-supplied, non-canonical version value.
-    public let rawValue: String
+/// A version is a canonical positive integer generation. It has no semantic
+/// version components and no loose lexical ordering. Construction grants no
+/// authority; registry lookup always requires an exact version.
+public struct ToolVersion: Sendable, Hashable, Comparable {
+    /// The validated positive numeric generation.
+    public let generation: UInt64
 
-    /// Creates an unvalidated tool version.
-    public init(rawValue: String) {
-        self.rawValue = rawValue
+    /// The canonical decimal representation of the generation.
+    public var rawValue: String {
+        String(generation)
+    }
+
+    /// Validates a canonical positive decimal version supplied as text.
+    public init(validating rawValue: String) throws {
+        generation = try ToolRegistryValidation.validatePositiveGeneration(
+            rawValue,
+            invalidReason: .invalidToolVersion,
+            field: .toolVersion
+        )
+    }
+
+    /// Validates a positive numeric generation supplied explicitly by the host.
+    public init(generation: UInt64) throws {
+        guard generation > 0 else {
+            throw ToolRegistryError.make(.invalidToolVersion, field: .toolVersion)
+        }
+        self.generation = generation
+    }
+
+    /// Compares exact numeric generations for deterministic registry ordering.
+    public static func < (lhs: ToolVersion, rhs: ToolVersion) -> Bool {
+        lhs.generation < rhs.generation
     }
 }
 
 /// A host-supplied identifier for one versioned tool definition.
 ///
-/// Construction does not register or authorize a tool. Definition identity
-/// and collision rules are completed in Phase 2.
+/// This identifier is independent from `(ToolID, ToolVersion)` and must be
+/// unique within a snapshot. Construction does not publish or authorize a
+/// definition.
 public struct ToolDefinitionID: Sendable, Hashable {
-    /// The host-supplied, non-canonical identifier value.
+    /// The exact validated host-supplied identifier value.
     public let rawValue: String
 
-    /// Creates an unvalidated definition identifier.
-    public init(rawValue: String) {
+    /// Validates a lowercase ASCII alphanumeric/hyphen definition identifier.
+    public init(validating rawValue: String) throws {
+        try ToolRegistryValidation.validateOpaqueIdentifier(
+            rawValue,
+            invalidReason: .invalidDefinitionID,
+            field: .definitionID
+        )
         self.rawValue = rawValue
     }
 }
@@ -209,16 +241,49 @@ public struct SessionID: Sendable, Hashable {
     }
 }
 
-/// A host-supplied identifier for a capability category.
+/// A closed Phase 2 identifier for a maximum capability category.
 ///
-/// It identifies a claimed category but does not grant that capability.
-/// Capability taxonomy and intersection behavior begin in Phases 2 and 5.
+/// The small built-in vocabulary is registry taxonomy scaffolding, not a grant,
+/// user intent, policy result, or complete production taxonomy. Phase 5 defines
+/// capability intersection and authorization semantics.
 public struct CapabilityID: Sendable, Hashable {
-    /// The host-supplied identifier value.
+    /// Maximum capability to read classified data.
+    public static let dataRead = CapabilityID(rawValue: "data.read")
+
+    /// Maximum capability to mutate classified data.
+    public static let dataWrite = CapabilityID(rawValue: "data.write")
+
+    /// Maximum capability to communicate outside the host boundary.
+    public static let communicationExternal = CapabilityID(rawValue: "communication.external")
+
+    /// Maximum capability to initiate a financial transfer.
+    public static let financialTransfer = CapabilityID(rawValue: "financial.transfer")
+
+    /// Maximum capability to delete a resource.
+    public static let resourceDelete = CapabilityID(rawValue: "resource.delete")
+
+    /// The exact known capability identifier value.
     public let rawValue: String
 
-    /// Creates an unvalidated capability identifier.
-    public init(rawValue: String) {
+    /// Accepts only one exact identifier from the closed Phase 2 vocabulary.
+    public init(validating rawValue: String) throws {
+        switch rawValue {
+        case CapabilityID.dataRead.rawValue:
+            self = .dataRead
+        case CapabilityID.dataWrite.rawValue:
+            self = .dataWrite
+        case CapabilityID.communicationExternal.rawValue:
+            self = .communicationExternal
+        case CapabilityID.financialTransfer.rawValue:
+            self = .financialTransfer
+        case CapabilityID.resourceDelete.rawValue:
+            self = .resourceDelete
+        default:
+            throw ToolRegistryError.make(.invalidCapability, field: .capabilities)
+        }
+    }
+
+    private init(rawValue: String) {
         self.rawValue = rawValue
     }
 }
@@ -226,7 +291,8 @@ public struct CapabilityID: Sendable, Hashable {
 /// A host-supplied identifier for a resource referenced by a proposal or capability.
 ///
 /// Construction does not prove that the resource exists or that the subject may
-/// access it. Resource constraint semantics are deferred to later phases.
+/// access it. Phase 2 capability declarations deliberately do not accept this
+/// type; resource constraint and policy semantics are deferred to Phase 5.
 public struct ResourceID: Sendable, Hashable {
     /// The host-supplied identifier value.
     public let rawValue: String

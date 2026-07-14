@@ -21,7 +21,7 @@ This document defines semantic responsibilities and API philosophy. Phase 1 intr
 
 ### `ToolDefinition`
 
-An immutable, versioned declaration registered by an authorized host path. It identifies one tool, its strict argument schema, maximum capabilities, security-relevant metadata, and constraints. It contains no executable closure, endpoint, or implicit authority. Definition identity and version are authorization bindings.
+An immutable, versioned declaration registered by an authorized host path. In Phase 2 it identifies one exact tool/version, lifecycle, maximum capabilities, and typed metadata. It contains no schema yet, executable closure, endpoint, or implicit authority. Phase 3 adds schema behavior separately; later authorization binds the exact definition and snapshot.
 
 ### `ToolProposal`
 
@@ -75,6 +75,22 @@ A host-attested snapshot of authenticated subject, tenant, session, delegated au
 - **ConfirmationResponse:** host-attested response bound to an exact challenge and authenticated subject.
 - **ConsumptionReceipt:** host evidence that one authorization was atomically consumed; design deferred to Phase 6.
 - **IdempotencyKey:** identity of one logical operation, distinct from a model-supplied retry label.
+
+## Phase 2 Tool Registry API
+
+- `ToolID` accepts exact lowercase ASCII namespace syntax and never normalizes external input.
+- `ToolVersion` is a canonical positive integer generation used only for exact binding.
+- `ToolDefinitionID` identifies one immutable registered definition independently from tool/version identity.
+- `ToolRegistryDraft` accumulates definitions with value semantics and publishes only complete sets.
+- `ToolRegistrySnapshot` exposes deterministic ordered definitions and exact lookup from immutable state.
+- `ToolDefinitionReference` binds snapshot ID/version and the complete immutable definition value; it is an in-memory structural binding, not canonical serialization, a cryptographic commitment, or authorization.
+- `ToolLookupResult` is constructible only by the snapshot and records resolution, not permission.
+- `ToolRegistryError` exposes stable reasons and safe field/limit categories without raw rejected content.
+- `ToolLifecycleState` explicitly distinguishes active, deprecated, and retired definitions.
+- `ToolSecurityMetadata` is security-relevant classification; `ToolDisplayMetadata` and `ToolDescriptiveMetadata` are non-authoritative.
+- `Capability` describes a definition's maximum effect categories only. Phase 2 performs no authorization intersection.
+
+The publication API deliberately accepts no `ToolProposal`, authentication claim, model output wrapper, clock, random source, persistence service, callback, endpoint, or executor. Calling publication is authority-sensitive host orchestration outside the core's ability to authenticate.
 
 ## API flow constraints
 

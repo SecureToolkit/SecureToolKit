@@ -24,12 +24,12 @@ final class Phase1ValueTests: XCTestCase {
         XCTAssertNotEqual(provenance.trustClass, .untrusted)
     }
 
-    func testProposalHasImmutableValueSemanticsWithoutCanonicalEncoding() {
+    func testProposalHasImmutableValueSemanticsWithoutCanonicalEncoding() throws {
         let arguments = ExampleArguments(resource: "invoice-1042")
         let proposal = ToolProposal(
             id: ProposalID(rawValue: "proposal-1"),
-            toolID: ToolID(rawValue: "payments.submit"),
-            toolVersion: ToolVersion(rawValue: "1"),
+            toolID: try ToolID(validating: "payments.submit"),
+            toolVersion: try ToolVersion(validating: "1"),
             arguments: arguments,
             provenance: Provenance(source: .model, trustClass: .untrusted),
             influences: []

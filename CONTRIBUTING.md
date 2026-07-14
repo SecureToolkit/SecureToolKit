@@ -1,6 +1,6 @@
 # Contributing to SecureToolKit
 
-SecureToolKit is currently in Phase 1. Contributions must preserve the architecture contract and package skeleton and must not introduce Phase 2 or later runtime behavior without explicit phase approval.
+SecureToolKit is currently in Phase 2. Contributions must preserve the architecture contract, package skeleton, and Tool Registry boundary and must not introduce Phase 3 or later behavior without explicit phase approval.
 
 ## Before contributing
 
@@ -40,6 +40,8 @@ A change requires a new or superseding ADR when it alters a trust boundary, auth
 - Platform-neutral core with platform-specific code in separate adapter modules.
 - Dependency-free package unless a future ADR and phase explicitly approve a dependency.
 - Deterministic tests independent of locale, clock, randomness, network, and collection ordering unless those inputs are explicitly controlled.
+- Registry identity changes require negative tests for invalid syntax, Unicode/confusables, collision, exact versioning, lifecycle, snapshot staleness, limits, and insertion-order independence.
+- Registry publication APIs must remain host-configuration operations and must never accept proposals, executable behavior, endpoints, arbitrary metadata dictionaries, or implicit administrative authority.
 
 ## Review checklist
 

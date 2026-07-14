@@ -76,6 +76,22 @@ No API may depend on hidden global state. Dependencies such as clocks, policy sn
 
 Registry definitions, schemas, canonicalization rules, and policies are evaluated as immutable, identified snapshots. A decision records every relevant version. Hot reload may publish a new snapshot for later evaluations but must not mutate an in-flight evaluation. Unknown or unavailable versions deny.
 
+### Phase 2 Tool Registry contract
+
+- `ToolRegistryDraft` is a mutable value-semantic staging area, not a published registry and not administrative authority.
+- Initial and successor publication are pure, all-or-nothing transformations over explicit inputs.
+- `ToolRegistrySnapshot` is immutable and `Sendable`; old snapshots remain unchanged and safe for concurrent reads.
+- Snapshot identity is an explicit host-supplied ID plus a sequential positive generation. Publication reads no clock, randomness, locale, environment, network, or filesystem.
+- Definitions are ordered by exact ASCII `ToolID`, numeric `ToolVersion`, then `ToolDefinitionID` regardless of insertion order.
+- Exact lookup requires both `ToolID` and `ToolVersion`; no latest, alias, normalization, or fallback API exists.
+- Snapshot-bound references reject stale snapshot or mismatched definition use.
+- Lifecycle transitions publish successors: active may remain active or become deprecated/retired; deprecated may remain deprecated or become retired; retired remains retired.
+- Successors retain prior definitions and cannot change same-version identity, capabilities, or metadata. A changed contract requires a new `ToolVersion` and `ToolDefinitionID`.
+- Ordinary lookup returns active or deprecated definitions and rejects retired definitions. Historical inspection is a separate non-authoritative API.
+- The library does not authenticate registry administrators. A host must expose publication only through an authenticated configuration path; missing or indeterminate administrative authority means the host must not call publication.
+
+Registry metadata and maximum capabilities classify a tool but do not grant host authority, express user intent, evaluate policy, issue authorization, or provide execution behavior.
+
 ## Host adapter principles
 
 - Each adapter exposes the least authority needed for one role.
@@ -92,10 +108,10 @@ Registry definitions, schemas, canonicalization rules, and policies are evaluate
 | Atomic single-use enforcement across processes | Replay or duplicate side effects | Define storage/transaction contract and failure semantics before Phase 6 |
 | Trusted time rollback or skew | Expired authorization may appear valid | Specify clock trust and monotonic/wall-clock use before Phase 6 |
 | Policy language complexity or nondeterminism | Inconsistent critical decisions | Constrain policy representation and conformance tests before Phase 5 |
-| Metadata accidentally treated as authority | Tool-controlled labels influence allow decisions | Classify policy-visible fields and validate them before Phase 2 |
+| Metadata accidentally treated as authority | Tool-controlled labels influence allow decisions | Phase 2 separates closed security classifications from non-authoritative display/description; Phase 5 must accept only reviewed security fields |
 | Intent capture too vague | Confused-deputy authorization despite formal binding | Define intent granularity and renewal rules before Phase 4 |
 | Audit tamper evidence without durable anchoring | Local attacker may truncate or replace entire history | Define sink and anchoring responsibilities before Phase 8 |
-| Tool definition upgrades during in-flight work | Substitution or stale authorization | Bind exact definition versions and define retirement behavior before Phase 2 |
+| Tool definition upgrades during in-flight work | Substitution or stale authorization | Phase 2 binds immutable snapshot/definition/tool versions and one-way retirement; later decisions must retain the exact reference |
 | Host/executor contract drift | Execution may omit verification or consume incorrectly | Publish executor conformance suite before Phase 6/9 |
 
 ## Open questions

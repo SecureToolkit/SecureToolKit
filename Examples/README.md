@@ -1,22 +1,65 @@
 # Examples
 
-Phase 1 supports value construction and untrusted proposal representation only:
+Phase 2 supports deterministic host-configured registry publication and exact lookup only:
 
 ```swift
 import SecureToolKitCore
 
-struct SearchArguments: Sendable, Hashable {
-    let resource: String
-}
-
-let proposal = ToolProposal(
-    id: ProposalID(rawValue: "proposal-1"),
-    toolID: ToolID(rawValue: "documents.search"),
-    toolVersion: ToolVersion(rawValue: "1"),
-    arguments: SearchArguments(resource: "handbook"),
-    provenance: Provenance(source: .model, trustClass: .untrusted),
-    influences: []
+let toolID = try ToolID(validating: "documents.search")
+let toolVersion = try ToolVersion(generation: 1)
+let definitionID = try ToolDefinitionID(validating: "documents-search-1")
+let metadata = ToolMetadata(
+    security: ToolSecurityMetadata(
+        risk: .moderate,
+        sideEffect: .readOnly,
+        reversibility: .notApplicable
+    ),
+    display: try ToolDisplayMetadata(
+        title: "Search Documents",
+        safeSummary: "Searches the configured document collection"
+    ),
+    descriptive: ToolDescriptiveMetadata(documentationReferenceID: nil)
 )
+let active = try ToolDefinition(
+    id: definitionID,
+    toolID: toolID,
+    version: toolVersion,
+    lifecycle: .active,
+    maximumCapabilities: [Capability(id: .dataRead)],
+    metadata: metadata
+)
+
+var initialDraft = ToolRegistryDraft()
+try initialDraft.add(active)
+let first = try initialDraft.publishInitial(
+    snapshotID: ToolRegistrySnapshotID(validating: "primary-registry"),
+    version: ToolRegistrySnapshotVersion(generation: 1)
+)
+
+let resolved = try first.lookup(toolID: toolID, version: toolVersion)
+// resolved is exact registry classification, never permission or authorization.
+
+let retired = try ToolDefinition(
+    id: definitionID,
+    toolID: toolID,
+    version: toolVersion,
+    lifecycle: .retired,
+    maximumCapabilities: [Capability(id: .dataRead)],
+    metadata: metadata
+)
+var successorDraft = ToolRegistryDraft()
+try successorDraft.add(retired)
+let second = try successorDraft.publishSuccessor(
+    snapshotID: first.id,
+    version: ToolRegistrySnapshotVersion(generation: 2),
+    replacing: first
+)
+
+do {
+    _ = try second.lookup(toolID: toolID, version: toolVersion)
+} catch let error as ToolRegistryError where error.reason == .retiredDefinition {
+    // Ordinary lookup fails closed. Historical inspection is separately explicit.
+}
 ```
 
-This example performs no validation, policy evaluation, authorization, confirmation, or execution. A host execution example is deferred to Phase 9 and must remain outside SecureToolKit.
+The example performs no argument validation, policy evaluation, authorization, confirmation, or execution. Registry publication must be protected by the host's authenticated administrative path. A host execution example remains deferred to Phase 9 and outside SecureToolKit.

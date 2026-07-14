@@ -22,6 +22,10 @@ Each phase requires explicit approval. Scope does not roll forward automatically
 
 **Exit criteria:** Deterministic lookup; exact version binding; concurrency-safe snapshot behavior; negative tests for ambiguity, unknown versions, collisions, stale definitions, and capability/metadata misuse.
 
+**Implementation status:** The strict identities, immutable definitions/snapshots, lifecycle, all-or-nothing publication, exact lookup, limits, tests, structural checks, ADRs, and traceability are implemented. A supported Swift 6 build, complete test run, and formatting validation are required before Phase 2 is declared complete.
+
+The exact Phase 2 contract is recorded in [PHASE_2_DECISIONS.md](PHASE_2_DECISIONS.md) and ADR-0012 through ADR-0015.
+
 ## Phase 3 — Schema Validation
 
 **Scope:** Choose and ADR the supported schema subset and canonical serialization; implement bounded strict decoding, validation, normalization, and `CanonicalRequest`.

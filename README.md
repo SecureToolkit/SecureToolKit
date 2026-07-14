@@ -4,7 +4,7 @@ SecureToolKit is a proposed Swift security library for placing a deterministic a
 
 The model proposes. SecureToolKit decides whether authority may be issued. The host application executes.
 
-> Project status: **Phase 1 — package skeleton.** The package contains documented value-type shells and structural tests, but intentionally contains no authorization runtime or execution behavior.
+> Project status: **Phase 2 — Tool Registry.** The package contains a deterministic immutable registry and documented security-domain value types, but no schema, policy, authorization, adapter, or execution behavior.
 
 ## Problem statement
 
@@ -72,28 +72,65 @@ Execution, authentication, UI, secret storage, and platform facilities remain ho
 - Networking, persistence, confirmation UI, cryptographic implementation, Face ID, Secure Enclave, or platform adapters in Phase 0.
 - Silent recovery from missing policy, provenance, secure storage, verification, or unknown schema content.
 
-## Phase 1 usage
+## Phase 2 usage
 
-Phase 1 can represent host-defined, untrusted proposal values without selecting a wire format or performing any action:
+Only an authorized host configuration path should construct and publish registry definitions. Lookup resolves classification data; it never grants permission:
 
 ```swift
 import SecureToolKitCore
 
-struct InvoiceArguments: Sendable, Hashable {
-    let invoiceReference: String
-}
+let toolID = try ToolID(validating: "payments.submit")
+let version = try ToolVersion(generation: 1)
+let definitionID = try ToolDefinitionID(validating: "payments-submit-1")
 
-let proposal = ToolProposal(
-    id: ProposalID(rawValue: "proposal-1042"),
-    toolID: ToolID(rawValue: "payments.submit"),
-    toolVersion: ToolVersion(rawValue: "1"),
-    arguments: InvoiceArguments(invoiceReference: "invoice-1042"),
-    provenance: Provenance(source: .model, trustClass: .untrusted),
-    influences: []
+let metadata = ToolMetadata(
+    security: ToolSecurityMetadata(
+        risk: .high,
+        sideEffect: .financial,
+        reversibility: .compensatable
+    ),
+    display: try ToolDisplayMetadata(
+        title: "Submit Payment",
+        safeSummary: "Submits one configured payment"
+    ),
+    descriptive: ToolDescriptiveMetadata(documentationReferenceID: nil)
 )
+
+let activeDefinition = try ToolDefinition(
+    id: definitionID,
+    toolID: toolID,
+    version: version,
+    lifecycle: .active,
+    maximumCapabilities: [Capability(id: .financialTransfer)],
+    metadata: metadata
+)
+
+var draft = ToolRegistryDraft()
+try draft.add(activeDefinition)
+
+let snapshot = try draft.publishInitial(
+    snapshotID: ToolRegistrySnapshotID(validating: "primary-registry"),
+    version: ToolRegistrySnapshotVersion(generation: 1)
+)
+
+let result = try snapshot.lookup(toolID: toolID, version: version)
+// result.definition and result.reference are registry facts, not authority.
+
+do {
+    _ = try snapshot.lookup(
+        toolID: try ToolID(validating: "calendar.create-draft"),
+        version: try ToolVersion(generation: 1)
+    )
+} catch let error as ToolRegistryError where error.reason == .unknownTool {
+    // Fail closed without exposing the rejected raw identifier in the error.
+}
 ```
 
-Construction performs no validation and grants no authority. There is no assessment engine, authorization issuer, adapter, or executor in Phase 1.
+Lifecycle changes publish a new snapshot. A deprecated definition remains exactly resolvable with explicit lifecycle status; a retired definition produces `retiredDefinition` during ordinary lookup and is available only through historical inspection. There is no latest-version fallback.
+
+See [Examples/README.md](Examples/README.md) for a complete active-to-retired example. Publication, definition, capability, metadata, and lookup values grant no authority.
+
+The exact identifier, lifecycle, snapshot, metadata, capability, and resource-limit decisions are documented in [docs/PHASE_2_DECISIONS.md](docs/PHASE_2_DECISIONS.md).
 
 ## Threat model overview
 
