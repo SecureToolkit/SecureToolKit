@@ -14,6 +14,8 @@ Each phase requires explicit approval. Scope does not roll forward automatically
 
 **Exit criteria:** Clean build and complete tests on supported platforms; every public shell is documented; no executable closure/tool endpoint enters core; unresolved algorithm and policy choices remain unimplemented.
 
+**Implementation status:** The skeleton, tests, CI configuration, decisions, and traceability matrix are present. CI execution is required before the phase can be declared validated on supported platforms.
+
 ## Phase 2 — Tool Registry
 
 **Scope:** Immutable `ToolDefinition`, identity/version rules, metadata classification, capability declarations, registry snapshots, authorized publication interface, duplicate/confusable/collision rejection, and retirement semantics.
@@ -68,12 +70,8 @@ Each phase requires explicit approval. Scope does not roll forward automatically
 
 **Exit criteria:** Review findings resolved or explicitly accepted; all tests and docs pass; public API and supported versions declared; reproducible release process and security contact published.
 
-## Decisions required before Phase 1
+## Phase 1 decisions
 
-1. Supported Swift 6 toolchain versions and initial operating-system baselines.
-2. Initial module names/boundaries (one contract-only core versus separate core/testing modules).
-3. Repository license, code of conduct, and private security contact.
-4. CI platforms and formatting/linting policy.
-5. Whether Phase 1 type shells conform to `Codable`; premature wire-format commitments should be avoided.
+The toolchain/platform baseline, module boundary, serialization policy, CI/formatting policy, and Apache-2.0 license are recorded in [PHASE_1_DECISIONS.md](PHASE_1_DECISIONS.md) and ADR-0007 through ADR-0011.
 
-Canonicalization, policy representation, cryptographic format, storage, and adapters do not need selection in Phase 1, but their choices must not be preempted by the skeleton.
+The private security contact and code-of-conduct choice remain release-governance blockers. Canonicalization, policy representation, cryptographic format, storage, trusted time, and adapters remain deliberately deferred to their named phases.

@@ -1,6 +1,6 @@
 # Contributing to SecureToolKit
 
-SecureToolKit is currently in Phase 0. Contributions must preserve the architecture contract and must not introduce runtime behavior until Phase 1 is explicitly approved.
+SecureToolKit is currently in Phase 1. Contributions must preserve the architecture contract and package skeleton and must not introduce Phase 2 or later runtime behavior without explicit phase approval.
 
 ## Before contributing
 

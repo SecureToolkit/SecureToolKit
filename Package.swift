@@ -2,11 +2,28 @@
 
 import PackageDescription
 
-// Phase 0 architecture contract only.
-// Products and targets are intentionally absent until Phase 1 is approved.
 let package = Package(
     name: "SecureToolKit",
-    products: [],
+    platforms: [
+        .macOS(.v13),
+        .iOS(.v16),
+        .tvOS(.v16),
+        .watchOS(.v9),
+        .visionOS(.v1),
+    ],
+    products: [
+        .library(
+            name: "SecureToolKitCore",
+            targets: ["SecureToolKitCore"]
+        ),
+    ],
     dependencies: [],
-    targets: []
+    targets: [
+        .target(name: "SecureToolKitCore"),
+        .testTarget(
+            name: "SecureToolKitTesting",
+            dependencies: ["SecureToolKitCore"]
+        ),
+    ],
+    swiftLanguageModes: [.v6]
 )

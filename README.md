@@ -4,7 +4,7 @@ SecureToolKit is a proposed Swift security library for placing a deterministic a
 
 The model proposes. SecureToolKit decides whether authority may be issued. The host application executes.
 
-> Project status: **Phase 0 — architecture contract only.** This repository intentionally contains no runtime implementation.
+> Project status: **Phase 1 — package skeleton.** The package contains documented value-type shells and structural tests, but intentionally contains no authorization runtime or execution behavior.
 
 ## Problem statement
 
@@ -72,38 +72,28 @@ Execution, authentication, UI, secret storage, and platform facilities remain ho
 - Networking, persistence, confirmation UI, cryptographic implementation, Face ID, Secure Enclave, or platform adapters in Phase 0.
 - Silent recovery from missing policy, provenance, secure storage, verification, or unknown schema content.
 
-## Conceptual usage (pseudo-code only)
+## Phase 1 usage
 
-The following illustrates the intended responsibility split. It is deliberately not compilable Swift and does not commit Phase 1 to concrete signatures.
+Phase 1 can represent host-defined, untrusted proposal values without selecting a wire format or performing any action:
 
 ```swift
-// Host-authenticated facts; never derived from model output.
-let context = host.makeSecurityContext(subject: signedInUser)
-let intent = host.captureUserIntent("Pay invoice 1042", context: context)
+import SecureToolKitCore
 
-// Model output enters only as an untrusted proposal.
-let proposal = ToolProposal(tool: "payments.submit", arguments: modelJSON)
-
-let assessment = await secureToolKit.assess(
-    proposal: proposal,
-    intent: intent,
-    provenance: .untrusted(source: .model),
-    securityContext: context
-)
-
-switch assessment {
-case .denied(let reason):
-    host.presentDenial(reason)
-case .confirmationRequired(let challenge):
-    let response = await host.confirm(challenge)
-    let authorization = await secureToolKit.authorize(response)
-    hostExecutor.execute(proposal, consuming: authorization)
-case .authorized(let authorization):
-    hostExecutor.execute(proposal, consuming: authorization)
+struct InvoiceArguments: Sendable, Hashable {
+    let invoiceReference: String
 }
+
+let proposal = ToolProposal(
+    id: ProposalID(rawValue: "proposal-1042"),
+    toolID: ToolID(rawValue: "payments.submit"),
+    toolVersion: ToolVersion(rawValue: "1"),
+    arguments: InvoiceArguments(invoiceReference: "invoice-1042"),
+    provenance: Provenance(source: .model, trustClass: .untrusted),
+    influences: []
+)
 ```
 
-The host executor must independently verify and atomically consume the authorization artifact before performing the side effect.
+Construction performs no validation and grants no authority. There is no assessment engine, authorization issuer, adapter, or executor in Phase 1.
 
 ## Threat model overview
 
@@ -133,4 +123,4 @@ Read [AGENTS.md](AGENTS.md), [SECURITY_INVARIANTS.md](SECURITY_INVARIANTS.md), a
 
 ## License
 
-No license has been selected. This must be resolved before accepting external contributions or distributing a release.
+SecureToolKit is licensed under [Apache License 2.0](LICENSE). The rationale is recorded in [ADR-0011](docs/adr/ADR-0011-license.md).

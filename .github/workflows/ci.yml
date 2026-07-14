@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  structural-contract:
+    name: Phase 1 structural contract
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify source and manifest boundaries
+        run: python3 Scripts/check_phase1_structure.py
+
+  linux-swift-6-0:
+    name: Swift 6.0 / Ubuntu 22.04
+    runs-on: ubuntu-24.04
+    container: swift:6.0-jammy
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Report toolchain
+        run: swift --version
+      - name: Validate package manifest
+        run: swift package describe
+      - name: Build
+        run: swift build
+      - name: Test
+        run: swift test
+      - name: Lint formatting
+        run: swift format lint --recursive --strict Package.swift Sources Tests
+
+  macos-swift-6:
+    name: Swift 6 / macOS 15
+    runs-on: macos-15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Require Swift 6
+        run: swift --version | grep -E "Swift version 6\\."
+      - name: Validate package manifest
+        run: swift package describe
+      - name: Build
+        run: swift build
+      - name: Test
+        run: swift test
+      - name: Lint formatting
+        run: swift format lint --recursive --strict Package.swift Sources Tests

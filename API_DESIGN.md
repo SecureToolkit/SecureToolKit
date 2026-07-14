@@ -2,7 +2,7 @@
 
 ## Status
 
-This document defines semantic responsibilities and API philosophy only. Names are working vocabulary, not implemented declarations or frozen signatures.
+This document defines semantic responsibilities and API philosophy. Phase 1 introduces documented shells for this vocabulary; their presence does not implement the later-phase behavior described here or freeze pre-1.0 signatures.
 
 ## Swift design principles
 

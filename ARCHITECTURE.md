@@ -111,5 +111,6 @@ These are intentionally undecided; implementations must not invent answers silen
 7. Which provenance attestations can raise trust, and who is authorized to issue them?
 8. How are registry and policy administration authenticated, versioned, rolled back, and revoked?
 9. What privacy-preserving audit commitments and external anchoring are required for financial deployments?
-10. Which modules/platform baselines and Swift toolchain versions will Phase 1 support?
-11. Which open-source license and security disclosure process will govern the project?
+10. Which private security disclosure contact and response process will govern the project before release?
+
+Phase 1 resolved the toolchain, platform, module, serialization, CI/formatting, and license choices in [docs/PHASE_1_DECISIONS.md](docs/PHASE_1_DECISIONS.md). It did not resolve any later-phase algorithm or artifact format.
