@@ -21,7 +21,7 @@ The host establishes subject identity, session state, assurance level, tenant, d
 
 ### SecureToolKit
 
-Within its trust boundary, SecureToolKit is responsible for strict decoding, registry lookup, schema validation, canonicalization, intent/provenance binding, deterministic policy evaluation, authorization construction, idempotency contracts, and privacy-minimized audit event production.
+Within its trust boundary, SecureToolKit is responsible for registry lookup, strict validation of host-parsed structured values, canonicalization, intent/provenance binding, deterministic policy evaluation, authorization construction, idempotency contracts, and privacy-minimized audit event production. Wire parsing remains a host responsibility and must preserve duplicates and exact value types.
 
 ### Host application
 

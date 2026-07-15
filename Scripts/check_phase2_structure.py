@@ -117,6 +117,7 @@ def check_sources() -> None:
         "toolID",
         "version",
         "lifecycle",
+        "schemaReference",
         "maximumCapabilities",
         "metadata",
     }
@@ -129,7 +130,6 @@ def check_sources() -> None:
         "executor",
         "command",
         "credential",
-        "schema",
         "Authorization",
         "PolicyDecision",
     ):

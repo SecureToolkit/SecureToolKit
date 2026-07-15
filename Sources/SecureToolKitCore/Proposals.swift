@@ -74,10 +74,10 @@ public struct Influence: Sendable, Hashable {
 /// An untrusted proposal to use a named and versioned tool.
 ///
 /// Proposal construction never validates arguments, authenticates a subject, or
-/// grants authority. `Arguments` is a host-defined immutable value so Phase 1
-/// does not select JSON, `Codable`, a schema language, or canonical bytes. Phase
-/// 3 will define strict decoding and canonicalization.
-public struct ToolProposal<Arguments: Sendable & Hashable>: Sendable, Hashable {
+/// grants authority. Phase 3 accepts only the closed host-parsed
+/// `StructuredObject` vocabulary; construction still performs no schema
+/// validation or canonicalization.
+public struct ToolProposal: Sendable, Hashable {
     /// The host-supplied proposal correlation identifier.
     public let id: ProposalID
 
@@ -87,8 +87,8 @@ public struct ToolProposal<Arguments: Sendable & Hashable>: Sendable, Hashable {
     /// The untrusted claimed tool version.
     public let toolVersion: ToolVersion
 
-    /// The host-defined, non-canonical, unvalidated arguments.
-    public let arguments: Arguments
+    /// The closed host-parsed, non-canonical, unvalidated arguments.
+    public let arguments: StructuredObject
 
     /// Conservative provenance for the proposal.
     public let provenance: Provenance
@@ -101,7 +101,7 @@ public struct ToolProposal<Arguments: Sendable & Hashable>: Sendable, Hashable {
         id: ProposalID,
         toolID: ToolID,
         toolVersion: ToolVersion,
-        arguments: Arguments,
+        arguments: StructuredObject,
         provenance: Provenance,
         influences: [Influence]
     ) {

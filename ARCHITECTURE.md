@@ -29,7 +29,7 @@ SecureToolKit is an authorization library, not an execution environment. Its out
 Untrusted proposal input
         |
         v
-Strict decoding -> registry resolution -> schema validation -> canonical request
+Host parsing -> typed proposal -> registry resolution -> schema validation -> canonical request
         |                                                   |
         +-------------------- fail closed -------------------+
                                                             v
@@ -53,7 +53,7 @@ Authenticated intent + provenance/influence + security context + policy version
 
 ## Required evaluation sequence
 
-1. Strictly decode the proposal; reject unknown fields and unknown enum values.
+1. The host parses external input without coercion and preserves duplicate object field occurrences.
 2. Resolve one exact tool definition and version from an immutable registry snapshot.
 3. Validate arguments against the exact schema and constraints.
 4. Produce a versioned canonical request binding tool identity and all arguments.
@@ -86,11 +86,25 @@ Registry definitions, schemas, canonicalization rules, and policies are evaluate
 - Exact lookup requires both `ToolID` and `ToolVersion`; no latest, alias, normalization, or fallback API exists.
 - Snapshot-bound references reject stale snapshot or mismatched definition use.
 - Lifecycle transitions publish successors: active may remain active or become deprecated/retired; deprecated may remain deprecated or become retired; retired remains retired.
-- Successors retain prior definitions and cannot change same-version identity, capabilities, or metadata. A changed contract requires a new `ToolVersion` and `ToolDefinitionID`.
+- Successors retain prior definitions and cannot change same-version identity, schema reference, capabilities, or metadata. A changed contract requires a new `ToolVersion` and `ToolDefinitionID`.
 - Ordinary lookup returns active or deprecated definitions and rejects retired definitions. Historical inspection is a separate non-authoritative API.
 - The library does not authenticate registry administrators. A host must expose publication only through an authenticated configuration path; missing or indeterminate administrative authority means the host must not call publication.
 
 Registry metadata and maximum capabilities classify a tool but do not grant host authority, express user intent, evaluate policy, issue authorization, or provide execution behavior.
+
+### Phase 3 schema and canonical request contract
+
+- `ToolDefinition` binds one exact `SchemaReference`; changing it changes immutable registration content.
+- `SchemaDefinition` is a finite inline closed tree rooted at an object. It has no references, cycles, unions, maps, defaults, nullable fields, or additional properties.
+- `StructuredValue` accepts host-parsed string, Boolean, `Int64`, `UInt64`, closed enum candidate, array, object, and an explicit rejected null marker. It performs no JSON/text parsing or coercion.
+- Objects preserve field occurrences in arrays so duplicates reject. Schema fields are sorted by exact restricted ASCII name; input order never affects canonical output.
+- Arrays preserve order and duplicate elements. Object order is insignificant.
+- `SchemaValidator` is a pure value transformation with typed privacy-safe failures and deterministic resource limits.
+- `CanonicalRequest` is opaque and constructible only after complete validation. It binds registry snapshot, tool/version, definition, schema/version, canonicalization version, field names, types, and values.
+- Canonicalization version 1 uses tagged, length-delimited bytes, UTF-8 strings, and network-byte-order integers. It performs no hashing or cryptography.
+- Schema and canonicalization versions are separate and closed. Unknown versions reject without fallback.
+
+The host parser must not erase duplicate fields or coerce ambiguous numeral text. Canonical request bytes define the validated security meaning for later phases; they are not authorization or an execution token.
 
 ## Host adapter principles
 
@@ -104,7 +118,9 @@ Registry metadata and maximum capabilities classify a tool but do not grant host
 
 | Risk | Consequence | Required response before relevant phase |
 |---|---|---|
-| Canonicalization ambiguity | Approval or artifact may bind to a different request than execution | Select a formal encoding and numeric/text rules before Phase 3 |
+| Host parser loses duplicates or coerces values before validation | SecureToolKit cannot recover ambiguity erased before its typed boundary | Require host parsing conformance and preserve field occurrences/exact integer types before Phase 9 |
+| Canonicalization implementation drift | Approval or artifact may bind to a different request than execution | Phase 3 freezes version 1 tags/lengths/order and a fixed vector; add cross-platform conformance execution before declaring the phase complete |
+| Schema ID/version reused for different content | The same reference could validate under a substituted contract | Host configuration must enforce immutable schema content; decide schema publication/attestation before production policy deployment |
 | Atomic single-use enforcement across processes | Replay or duplicate side effects | Define storage/transaction contract and failure semantics before Phase 6 |
 | Trusted time rollback or skew | Expired authorization may appear valid | Specify clock trust and monotonic/wall-clock use before Phase 6 |
 | Policy language complexity or nondeterminism | Inconsistent critical decisions | Constrain policy representation and conformance tests before Phase 5 |
@@ -118,7 +134,7 @@ Registry metadata and maximum capabilities classify a tool but do not grant host
 
 These are intentionally undecided; implementations must not invent answers silently.
 
-1. Which canonical serialization and digest algorithms/algorithm-agility rules will be normative?
+1. Which digest and cryptographic algorithm-agility rules will later commit to Phase 3 canonical bytes?
 2. Is `Authorization` an opaque in-memory capability, a signed portable artifact, or both?
 3. What atomic consumption interface supports single-process and distributed hosts?
 4. Which trusted time semantics and maximum lifetimes apply by trust class/capability?
@@ -129,4 +145,4 @@ These are intentionally undecided; implementations must not invent answers silen
 9. What privacy-preserving audit commitments and external anchoring are required for financial deployments?
 10. Which private security disclosure contact and response process will govern the project before release?
 
-Phase 1 resolved the toolchain, platform, module, serialization, CI/formatting, and license choices in [docs/PHASE_1_DECISIONS.md](docs/PHASE_1_DECISIONS.md). It did not resolve any later-phase algorithm or artifact format.
+Phase 3 resolved the schema subset, string/integer rules, deterministic ordering, canonical byte format, and limits in [docs/PHASE_3_DECISIONS.md](docs/PHASE_3_DECISIONS.md) and ADR-0016 through ADR-0019. It deliberately did not select hashing, cryptography, or an authorization artifact format.

@@ -108,7 +108,7 @@ Limits are deterministic, public, and enforced without truncation.
 
 ## Deferred decisions
 
-- Schema identity, decoding, argument limits, and canonical serialization: Phase 3.
+- Schema identity, typed-value validation, argument limits, and canonical security representation were resolved in Phase 3 without decoding or general serialization.
 - Authenticated intent and provenance attestations: Phase 4.
 - Production capability taxonomy, resource constraints, and intersection: Phase 5.
 - Authorization binding, protection, expiry, and consumption: Phase 6.

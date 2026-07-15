@@ -28,9 +28,13 @@ The exact Phase 2 contract is recorded in [PHASE_2_DECISIONS.md](PHASE_2_DECISIO
 
 ## Phase 3 — Schema Validation
 
-**Scope:** Choose and ADR the supported schema subset and canonical serialization; implement bounded strict decoding, validation, normalization, and `CanonicalRequest`.
+**Scope:** Choose and ADR the supported typed schema subset and canonical security representation; implement bounded validation of host-parsed values and `CanonicalRequest` without parsing, coercion, or normalization.
 
-**Exit criteria:** Unknown and duplicate fields reject; parser/canonicalization conformance vectors exist; locale/order/numeric/Unicode ambiguity and resource limits have negative tests; canonical bytes are reusable by host verification.
+**Exit criteria:** Unknown and duplicate fields reject; host-parser contract and canonicalization conformance vectors exist; locale/order/numeric/Unicode ambiguity and resource limits have negative tests; canonical bytes are reusable by host verification.
+
+**Implementation status:** The closed schema/value model, exact definition binding, pure validation, canonical representation version 1, limits, 87-test source suite, structural checker, ADRs, and traceability are implemented. Phase 1–3 structural checks pass locally. A supported Swift 6 build, complete test run, and formatting validation remain required before Phase 3 is declared complete.
+
+The exact Phase 3 contract is recorded in [PHASE_3_DECISIONS.md](PHASE_3_DECISIONS.md) and ADR-0016 through ADR-0019.
 
 ## Phase 4 — Intent Binding
 

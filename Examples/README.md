@@ -1,6 +1,6 @@
 # Examples
 
-Phase 2 supports deterministic host-configured registry publication and exact lookup only:
+The registry example below remains valid in Phase 3 and demonstrates deterministic host-configured publication and exact lookup only:
 
 ```swift
 import SecureToolKitCore
@@ -25,6 +25,10 @@ let active = try ToolDefinition(
     toolID: toolID,
     version: toolVersion,
     lifecycle: .active,
+    schemaReference: SchemaReference(
+        id: try SchemaID(validating: "projects-read-status"),
+        version: .v1
+    ),
     maximumCapabilities: [Capability(id: .dataRead)],
     metadata: metadata
 )
@@ -44,6 +48,10 @@ let retired = try ToolDefinition(
     toolID: toolID,
     version: toolVersion,
     lifecycle: .retired,
+    schemaReference: SchemaReference(
+        id: try SchemaID(validating: "projects-read-status"),
+        version: .v1
+    ),
     maximumCapabilities: [Capability(id: .dataRead)],
     metadata: metadata
 )

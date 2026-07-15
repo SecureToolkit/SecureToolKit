@@ -105,6 +105,12 @@ The adversary may control model output, prompts, retrieved content, tool output,
 - Audit flooding may exhaust storage or hide signals. Rate limits and operational monitoring belong to host deployment without dropping mandatory security transitions silently.
 - Sensitive values may leak through errors, metadata, confirmation, or audit. Every display/log contract requires classification and redaction tests.
 
+## Phase 3 mitigation mapping
+
+Phase 3 directly strengthens T-003, T-005, T-006, T-011, and T-013. Exact snapshot/tool/definition/schema bindings prevent canonical substitution. Closed occurrence-preserving objects reject unknown and duplicate fields. Required/optional presence, strict null rejection, exact `Int64`/`UInt64` types, printable-ASCII strings, closed enums, and no coercion eliminate alternate validation views within the supported domain. Tagged lengths, type tags, explicit object order, significant array order, and deterministic limits make canonicalization independent of locale, Unicode normalization, platform formatting, and hash iteration order.
+
+The principal residual risk is before the Phase 3 boundary: a permissive host parser can erase duplicate fields or convert ambiguous numeral text before supplying typed values. SecureToolKit performs no JSON/text parsing and cannot recover discarded evidence. Hosts must preserve field occurrences and exact numeric types, and a later executor must consume the validated canonical meaning rather than reinterpret the original wire request.
+
 ## Validation strategy
 
 Each threat maps to at least one invariant in [SECURITY_INVARIANTS.md](SECURITY_INVARIANTS.md). Later phase test plans must include malicious inputs, boundary values, concurrency/replay tests, parser differential tests, dependency failures, and executor conformance tests. Passing happy paths is not sufficient.

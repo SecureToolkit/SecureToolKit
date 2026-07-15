@@ -21,11 +21,11 @@ This document defines semantic responsibilities and API philosophy. Phase 1 intr
 
 ### `ToolDefinition`
 
-An immutable, versioned declaration registered by an authorized host path. In Phase 2 it identifies one exact tool/version, lifecycle, maximum capabilities, and typed metadata. It contains no schema yet, executable closure, endpoint, or implicit authority. Phase 3 adds schema behavior separately; later authorization binds the exact definition and snapshot.
+An immutable, versioned declaration registered by an authorized host path. It identifies one exact tool/version, lifecycle, exact schema reference, maximum capabilities, and typed metadata. It contains no schema implementation, executable closure, endpoint, or implicit authority. Later authorization binds the exact definition and snapshot.
 
 ### `ToolProposal`
 
-An untrusted request to use a named/versioned tool with raw structured arguments and declared provenance references. Creation is not validation. A proposal cannot carry authenticated identity, approval, or capabilities that the host has not supplied.
+An untrusted request to use a named/versioned tool with a closed host-parsed `StructuredObject` and declared provenance references. Creation is not schema validation. A proposal cannot carry authenticated identity, approval, or capabilities that the host has not supplied.
 
 ### `UserIntentEnvelope`
 
@@ -96,7 +96,7 @@ The publication API deliberately accepts no `ToolProposal`, authentication claim
 
 The public surface should make the safe path natural:
 
-1. Untrusted bytes decode into an unvalidated proposal under strict decoding.
+1. The host parses untrusted bytes without coercion and preserves duplicate field occurrences in an unvalidated proposal.
 2. Validation against a registry snapshot produces a canonical request or a typed rejection.
 3. Evaluation requires all authenticated and provenance inputs explicitly.
 4. A policy decision can be audited but cannot be passed directly to an executor.
@@ -104,6 +104,20 @@ The public surface should make the safe path natural:
 6. The host verifier/consumer accepts authorization plus the exact execution request.
 
 The API must not expose convenience initializers that synthesize trusted provenance, authenticated intent, allow decisions, or non-expiring/reusable authorization.
+
+## Phase 3 Schema and Canonical Request API
+
+- `SchemaID`, `SchemaVersion`, and `SchemaReference` identify one exact schema contract. `CanonicalizationVersion` is separate and has no inferred compatibility with schema versions.
+- `FieldName` and `EnumCaseName` are restricted exact lowercase ASCII values. Construction never trims, folds case, normalizes, or repairs.
+- `FieldRequirement` makes required versus optional presence explicit. Optional absence supplies no default; null is never accepted.
+- `FieldKind` is a finite inline closed vocabulary: string, Boolean, signed `Int64`, unsigned `UInt64`, closed enum, ordered array, and closed object.
+- `StructuredObject` uses `[StructuredField]`, not a dictionary, to preserve duplicate occurrences for rejection. `StructuredValue` contains typed host-parsed values and has no parser or coercion API.
+- `SchemaDefinition` validates maximum depth and schema-node bounds at construction. `ObjectSchema` and `EnumSchema` reject duplicates and establish exact ordering.
+- `SchemaValidator.canonicalRequest` accepts only a non-publicly constructible `ToolLookupResult`, an exact matching schema, the exact `ToolProposal`, and an understood canonicalization version. Proposal tool/version must match the lookup before argument validation.
+- `SchemaValidationError` contains a stable reason, optional safe schema-derived path, and optional public limit. It never echoes rejected input.
+- `CanonicalRequest` has no public initializer and exposes no canonical field collection. Its `canonicalBytes()` method returns an independent copy of its opaque deterministic representation.
+
+All Phase 3 types are immutable `Sendable` values. No actor is needed because schema construction, validation, and canonicalization have no shared mutable state.
 
 ## Errors and observability
 

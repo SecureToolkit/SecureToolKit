@@ -25,7 +25,12 @@ final class Phase1ValueTests: XCTestCase {
     }
 
     func testProposalHasImmutableValueSemanticsWithoutCanonicalEncoding() throws {
-        let arguments = ExampleArguments(resource: "invoice-1042")
+        let arguments = StructuredObject(fields: [
+            StructuredField(
+                name: try FieldName(validating: "resource"),
+                value: .string("invoice-1042")
+            ),
+        ])
         let proposal = ToolProposal(
             id: ProposalID(rawValue: "proposal-1"),
             toolID: try ToolID(validating: "payments.submit"),
@@ -56,7 +61,7 @@ final class Phase1ValueTests: XCTestCase {
     func testPublicValuesSatisfyStrictConcurrencyContracts() {
         requireSendable(ToolID.self)
         requireSendable(ToolDefinition.self)
-        requireSendable(ToolProposal<ExampleArguments>.self)
+        requireSendable(ToolProposal.self)
         requireSendable(UserIntentEnvelope.self)
         requireSendable(SecurityContext.self)
         requireSendable(Provenance.self)
@@ -67,10 +72,6 @@ final class Phase1ValueTests: XCTestCase {
         requireSendable(Authorization.self)
         requireSendable(ApprovalChallenge.self)
         requireSendable(AuditEvent.self)
-    }
-
-    private struct ExampleArguments: Sendable, Hashable {
-        let resource: String
     }
 
     private func acceptSubject(_: SubjectID) {}

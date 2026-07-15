@@ -1,6 +1,6 @@
 # Contributing to SecureToolKit
 
-SecureToolKit is currently in Phase 2. Contributions must preserve the architecture contract, package skeleton, and Tool Registry boundary and must not introduce Phase 3 or later behavior without explicit phase approval.
+SecureToolKit is currently in Phase 3. Contributions must preserve the architecture contract, package skeleton, Tool Registry, strict schema-validation, and canonical-request boundaries and must not introduce Phase 4 or later behavior without explicit phase approval.
 
 ## Before contributing
 

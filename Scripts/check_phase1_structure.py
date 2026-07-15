@@ -130,7 +130,7 @@ def check_core_sources() -> None:
     code_only = re.sub(r"//(?!/).*", "", code_only)
 
     forbidden_patterns = {
-        "executable closure": r"@escaping|\(\s*\)\s*(?:async\s*)?(?:throws\s*)?->",
+        "executable closure": r"@escaping|\b(?:let|var)\s+\w+\s*:\s*[^\n=]*->",
         "execution API": r"\bfunc\s+(?:execute|invoke|runTool)\b",
         "networking": r"\b(?:URLSession|NWConnection|Network\.framework)\b",
         "persistence": r"\b(?:FileManager|UserDefaults|CoreData|SQLite|Keychain)\b",

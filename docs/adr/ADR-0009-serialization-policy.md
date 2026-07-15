@@ -15,7 +15,7 @@ No Phase 1 public security-domain type conforms to `Codable`, `Encodable`, or `D
 
 - Hosts cannot mistake synthesized encoding for security canonicalization.
 - Examples can model proposal values without a serialization commitment.
-- Phase 3 is free to select strict decoding and canonicalization based on threat analysis.
+- Phase 3 is free to select strict structured-value validation and canonicalization based on threat analysis; it need not add decoding.
 - The generic proposal shell is pre-1.0 scaffolding and may change when Phase 3 establishes the normative representation.
 
 ## Alternatives considered

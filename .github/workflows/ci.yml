@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   structural-contract:
-    name: Phase 1 and 2 structural contracts
+    name: Phase 1 through 3 structural contracts
     runs-on: ubuntu-24.04
     steps:
       - name: Check out repository
@@ -19,6 +19,8 @@ jobs:
         run: python3 Scripts/check_phase1_structure.py
       - name: Verify Phase 2 registry boundaries
         run: python3 Scripts/check_phase2_structure.py
+      - name: Verify Phase 3 schema and canonical boundaries
+        run: python3 Scripts/check_phase3_structure.py
 
   linux-swift-6-0:
     name: Swift 6.0 / Ubuntu 22.04

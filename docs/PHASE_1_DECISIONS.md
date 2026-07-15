@@ -36,7 +36,7 @@ This is the smallest structure that preserves a platform-neutral core and a sepa
 
 ## Serialization
 
-No public security-domain type conforms to `Codable`, `Encodable`, or `Decodable`. Proposal arguments use a host-defined generic immutable value solely to avoid selecting a wire, schema, or canonical representation. Phase 3 must replace or constrain this representation when strict decoding and canonicalization are designed.
+No public security-domain type conforms to `Codable`, `Encodable`, or `Decodable`. Phase 1 proposal arguments used a host-defined generic immutable value solely to avoid selecting a wire, schema, or canonical representation. Phase 3 replaced that temporary shape with the closed `StructuredObject` model and validates host-parsed values without decoding.
 
 ## Formatting and linting
 

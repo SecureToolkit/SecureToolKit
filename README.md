@@ -4,7 +4,7 @@ SecureToolKit is a proposed Swift security library for placing a deterministic a
 
 The model proposes. SecureToolKit decides whether authority may be issued. The host application executes.
 
-> Project status: **Phase 2 — Tool Registry.** The package contains a deterministic immutable registry and documented security-domain value types, but no schema, policy, authorization, adapter, or execution behavior.
+> Project status: **Phase 3 — Schema Validation and Canonical Representation.** The package contains a deterministic immutable registry, a closed typed schema model, strict validation of host-parsed values, and canonical request bytes. It contains no parser, policy, authorization, adapter, or execution behavior. Swift 6 build/test validation for Phases 2–3 remains pending on a supported toolchain.
 
 ## Problem statement
 
@@ -69,7 +69,7 @@ Execution, authentication, UI, secret storage, and platform facilities remain ho
 
 - An agent framework, planner, model client, prompt framework, or tool executor.
 - Semantic determination of whether a user “really meant” an action.
-- Networking, persistence, confirmation UI, cryptographic implementation, Face ID, Secure Enclave, or platform adapters in Phase 0.
+- JSON/text parsing, general serialization, networking, persistence, confirmation UI, cryptography, hashing, Face ID, Secure Enclave, or platform adapters in Phase 3.
 - Silent recovery from missing policy, provenance, secure storage, verification, or unknown schema content.
 
 ## Phase 2 usage
@@ -101,6 +101,10 @@ let activeDefinition = try ToolDefinition(
     toolID: toolID,
     version: version,
     lifecycle: .active,
+    schemaReference: SchemaReference(
+        id: try SchemaID(validating: "payments-submit"),
+        version: .v1
+    ),
     maximumCapabilities: [Capability(id: .financialTransfer)],
     metadata: metadata
 )
@@ -132,6 +136,55 @@ See [Examples/README.md](Examples/README.md) for a complete active-to-retired ex
 
 The exact identifier, lifecycle, snapshot, metadata, capability, and resource-limit decisions are documented in [docs/PHASE_2_DECISIONS.md](docs/PHASE_2_DECISIONS.md).
 
+## Phase 3 usage
+
+The host parses external input and preserves object field occurrences. SecureToolKit validates the resulting typed values against the exact schema bound to the resolved definition:
+
+```swift
+let schema = try SchemaDefinition(
+    id: SchemaID(validating: "payments-submit"),
+    version: .v1,
+    root: ObjectSchema(fields: [
+        FieldDefinition(
+            name: FieldName(validating: "amount"),
+            requirement: .required,
+            kind: .signedInteger
+        ),
+        FieldDefinition(
+            name: FieldName(validating: "memo"),
+            requirement: .optional,
+            kind: .string
+        ),
+    ])
+)
+
+let arguments = StructuredObject(fields: [
+    StructuredField(
+        name: try FieldName(validating: "amount"),
+        value: .signedInteger(5_000)
+    ),
+])
+
+let canonical = try SchemaValidator.canonicalRequest(
+    for: result,
+    schema: schema,
+    proposal: ToolProposal(
+        id: ProposalID(rawValue: "proposal-1"),
+        toolID: toolID,
+        toolVersion: version,
+        arguments: arguments,
+        provenance: Provenance(source: .model, trustClass: .untrusted),
+        influences: []
+    ),
+    canonicalizationVersion: .v1
+)
+
+let bytes = canonical.canonicalBytes()
+// Deterministic security bytes only: not approval, authorization, or execution authority.
+```
+
+Objects are occurrence arrays so duplicate keys remain detectable. Unknown or duplicate fields, missing required fields, null, type mismatches, unknown enums, unsafe strings, unsupported versions, and limit violations reject without coercion or partial output. Object input order is irrelevant; array order is significant. See [docs/PHASE_3_DECISIONS.md](docs/PHASE_3_DECISIONS.md).
+
 ## Threat model overview
 
 SecureToolKit assumes model proposals, retrieved content, tool output, and absent provenance are untrusted. It addresses prompt injection, tool confusion and substitution, confused-deputy behavior, argument/schema abuse, replay, duplicate execution, time-of-check/time-of-use races, and capability or privilege escalation through explicit bindings and fail-closed decisions. It cannot make a compromised host, dishonest adapter, or incorrectly registered tool safe. See [THREAT_MODEL.md](THREAT_MODEL.md).
@@ -143,7 +196,7 @@ SecureToolKit assumes model proposals, retrieved content, tool output, and absen
 | 0 — Architecture | Documentation contract, threat model, invariants, API philosophy, ADRs |
 | 1 — Package skeleton | Compilable public type shells and test harness, with no authorization behavior |
 | 2 — Tool Registry | Deterministic registration, identity, metadata, capabilities, collision rejection |
-| 3 — Schema Validation | Strict schemas, unknown-field rejection, canonical argument representation |
+| 3 — Schema Validation | Closed typed schemas, fail-closed validation, canonical request representation |
 | 4 — Intent Binding | Authenticated intent envelopes and explicit influence/provenance binding |
 | 5 — Policy Engine | Deterministic, fail-closed evaluation and explainable decisions |
 | 6 — Authorization | Scoped, expiring, single-use artifacts bound to canonical requests |

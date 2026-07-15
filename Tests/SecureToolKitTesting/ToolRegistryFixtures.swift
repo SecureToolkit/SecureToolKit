@@ -23,6 +23,7 @@ func makeDefinition(
     toolID: String = "payments.submit",
     version: UInt64 = 1,
     lifecycle: ToolLifecycleState = .active,
+    schemaID: String = "payments-submit",
     capabilities: [CapabilityID] = [.financialTransfer],
     title: String = "Submit Payment"
 ) throws -> ToolDefinition {
@@ -31,6 +32,10 @@ func makeDefinition(
         toolID: ToolID(validating: toolID),
         version: ToolVersion(generation: version),
         lifecycle: lifecycle,
+        schemaReference: SchemaReference(
+            id: SchemaID(validating: schemaID),
+            version: .v1
+        ),
         maximumCapabilities: capabilities.map(Capability.init(id:)),
         metadata: makeMetadata(title: title)
     )
