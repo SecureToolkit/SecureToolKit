@@ -1,6 +1,9 @@
 # Contributing to SecureToolKit
 
-SecureToolKit is currently in Phase 3. Contributions must preserve the architecture contract, package skeleton, Tool Registry, strict schema-validation, and canonical-request boundaries and must not introduce Phase 4 or later behavior without explicit phase approval.
+SecureToolKit is currently in Phase 4. Contributions must preserve the
+architecture contract, registry, canonical-request format, controlled host-fact
+construction, intent/provenance/influence bindings, and execution boundary. Do
+not introduce Phase 5 policy or later behavior without explicit phase approval.
 
 ## Before contributing
 
@@ -42,11 +45,24 @@ A change requires a new or superseding ADR when it alters a trust boundary, auth
 - Deterministic tests independent of locale, clock, randomness, network, and collection ordering unless those inputs are explicitly controlled.
 - Registry identity changes require negative tests for invalid syntax, Unicode/confusables, collision, exact versioning, lifecycle, snapshot staleness, limits, and insertion-order independence.
 - Registry publication APIs must remain host-configuration operations and must never accept proposals, executable behavior, endpoints, arbitrary metadata dictionaries, or implicit administrative authority.
+- Raw Phase 4 claims must remain visibly untrusted; validated authority,
+  attestation, context, intent, lineage, completeness, and `EvaluationInput`
+  values must not gain public initializers.
+- Host attestation roles must remain least-authority and fact-specific. Wrong
+  issuer, role, scope, fact, or freshness must fail closed.
+- Time must remain explicit integer input. Do not read a clock or claim trusted
+  time in Phase 4.
+- Provenance verification must not imply trusted content, and influence
+  completeness must remain local to an exact named collection boundary.
 
 ## Review checklist
 
 - Does any model-controlled value create or expand authority?
 - Are unknown, absent, stale, malformed, or unverifiable inputs rejected?
+- Can model-controlled data reach an authority-sensitive validator, trust
+  upgrade, authenticated context, or complete-influence construction path?
+- Do subject, tenant, session, request, renewal, attestation, and collection
+  boundaries match exactly?
 - Are tool identity and all security-relevant arguments canonically bound?
 - Are capabilities intersected rather than unioned?
 - Are expiry, replay, duplicate, and concurrency failures covered?

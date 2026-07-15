@@ -17,7 +17,14 @@ These inputs may cause denial or escalation. They can never independently cause 
 
 ### Authenticated host context
 
-The host establishes subject identity, session state, assurance level, tenant, delegated authority, trusted time source, and confirmation result. SecureToolKit consumes these facts through explicit interfaces. Model content cannot create or upgrade them.
+The host establishes subject identity, session state, assurance classification,
+tenant, delegated-authority reference, time facts, and later confirmation result.
+Phase 4 consumes raw claims only through controlled validators requiring exact
+issuer, least-authority role, exact structural fact, scope, and freshness
+bindings. Fact bindings cover all security-relevant claim values, preventing
+same-ID substitution. Model content cannot create or upgrade them. Phase 4 attestations are structured
+non-cryptographic evidence; trusted time, signatures, trust stores, and identity
+provider integration remain host/later-phase responsibilities.
 
 ### SecureToolKit
 
@@ -66,6 +73,30 @@ Any change to tool identity, definition version, schema version, canonicalizatio
 
 `Provenance` records where a value came from and what verification exists. Missing provenance is equivalent to untrusted provenance. `Influence` records untrusted material that may have shaped a proposal even when it is not copied into arguments. Trust does not transitively increase: trusted transport does not make retrieved content trusted, and a trusted tool does not make arbitrary tool output authoritative.
 
+Phase 4 makes that distinction concrete. Public provenance and influence claims
+contain only closed classifications and privacy-safe references. Missing
+provenance produces unknown coverage. `hostVerified` means that a provenance
+record and supported transformation lineage matched host evidence; it never
+asserts that arbitrary content is correct. Semantic/model transformations block
+trust upgrade.
+
+Influence completeness is unknown, partial, or collector-attested complete per
+exact collection boundary. Complete means complete only within that collector's
+documented visibility. Empty unknown and empty complete are different, and
+multiple boundaries are never merged into global completeness.
+
+## Phase 4 evaluation boundary
+
+`UserIntentEnvelope` and `SecurityContext` have no public initializer and require
+matching host evidence. Structured intent is exact-request or exact-definition
+bounded, with nonempty intended capabilities/resources, explicit validity, and
+renewal. There is no wildcard or semantic intent path.
+
+`EvaluationInput` is the complete immutable output of Phase 4. It rechecks exact
+canonical request/lookup, subject, tenant, session, intent, requested scope,
+provenance, influence, attestation, renewal, and explicit evaluation time. It is
+not a `PolicyDecision`, does not allow or deny, and cannot authorize or execute.
+
 ## Audit
 
 Audit events describe security transitions without containing secrets or raw prompts by default. Events must support tamper evidence, ordering, correlation, policy/version attribution, and redaction-safe argument commitments. Tamper-evident does not mean tamper-proof; durability and external anchoring are host deployment responsibilities.
@@ -81,6 +112,8 @@ The architecture assumes:
 - The host correctly authenticates subjects and protects its roots of trust.
 - Tool definitions and policies are provisioned through an authorized administrative path.
 - Executors refuse absent, invalid, expired, mismatched, or consumed authorization.
+- Host authority/attestation validator entry points are reachable only from an
+  authenticated integration path and never directly from model-controlled code.
 - A trusted time source and atomic consumption facility will be selected before Phase 6.
 
 SecureToolKit cannot prevent malicious behavior by a compromised host, executor, policy administrator, build pipeline, or adapter. It reduces blast radius and creates evidence; it does not replace host hardening or operational controls.

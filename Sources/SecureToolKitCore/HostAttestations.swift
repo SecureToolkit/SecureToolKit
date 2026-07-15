@@ -1,0 +1,290 @@
+/// A least-authority role that a host integration may assign to an attester.
+///
+/// Roles authorize only validation of their matching fact category inside the
+/// host-controlled Phase 4 path. They are not capabilities or policy grants.
+public enum HostAttestationRole: Sendable, Hashable {
+    /// Supplies authentication and security-context classifications.
+    case authenticationAuthority
+    /// Supplies explicit structured user-intent capture facts.
+    case intentCaptureAuthority
+    /// Reviews provenance identity, custody, and transformation facts.
+    case provenanceAuthority
+    /// Reports influences visible within one named collection boundary.
+    case influenceCollector
+    /// Supplies an exact delegation reference for a security context.
+    case delegationAuthority
+
+    var deterministicOrder: UInt8 {
+        switch self {
+        case .authenticationAuthority: 0
+        case .intentCaptureAuthority: 1
+        case .provenanceAuthority: 2
+        case .influenceCollector: 3
+        case .delegationAuthority: 4
+        }
+    }
+}
+
+/// Untrusted configuration data describing one host attestation authority.
+///
+/// A host administrator supplies this claim through an authenticated
+/// integration path. Model output must never be routed to authority validation.
+public struct HostAuthorityClaim: Sendable, Hashable {
+    /// The claimed exact authority identity.
+    public let id: HostAuthorityID
+    /// The claimed least-authority roles.
+    public let roles: [HostAttestationRole]
+
+    /// Creates configuration data without publishing trusted authority.
+    public init(id: HostAuthorityID, roles: [HostAttestationRole]) {
+        self.id = id
+        self.roles = roles
+    }
+}
+
+/// A validated host-controlled authority descriptor.
+///
+/// This value has no public initializer. Validation is structural rather than
+/// cryptographic; the host must restrict the validator to authenticated
+/// configuration code. It does not grant tool capability or execution authority.
+public struct HostAuthority: Sendable, Hashable {
+    /// The exact configured authority identity.
+    public let id: HostAuthorityID
+    /// Unique roles in deterministic order.
+    public let roles: [HostAttestationRole]
+
+    fileprivate init(id: HostAuthorityID, roles: [HostAttestationRole]) {
+        self.id = id
+        self.roles = roles
+    }
+}
+
+/// Deterministic publication of a host authority from host-controlled configuration.
+public enum HostAuthorityValidator: Sendable {
+    /// Validates one nonempty, unique, bounded authority role declaration.
+    ///
+    /// Calling this method is authority-sensitive host orchestration. The method
+    /// performs no identity-provider lookup, signature verification, or policy.
+    public static func validate(_ claim: HostAuthorityClaim) throws -> HostAuthority {
+        guard !claim.roles.isEmpty else {
+            throw Phase4Error.make(.invalidHostAuthority, field: .hostAuthority)
+        }
+        guard claim.roles.count <= Phase4Limits.maximumAttestations else {
+            throw Phase4Error.make(
+                .resourceLimitExceeded,
+                field: .hostAuthority,
+                limit: Phase4Limits.maximumAttestations
+            )
+        }
+        var unique: [HostAttestationRole] = []
+        for role in claim.roles {
+            guard !unique.contains(role) else {
+                throw Phase4Error.make(.invalidHostAuthority, field: .hostAuthority)
+            }
+            unique.append(role)
+        }
+        return HostAuthority(
+            id: claim.id,
+            roles: unique.sorted { $0.deterministicOrder < $1.deterministicOrder }
+        )
+    }
+}
+
+/// The exact subject, tenant, and session scope of one attested fact.
+///
+/// This is raw evidence data. It becomes a validated binding only inside a
+/// `ValidatedHostAttestation` constructed with a matching authority role.
+public struct HostAttestationScope: Sendable, Hashable {
+    /// The exact claimed subject.
+    public let subjectID: SubjectID
+    /// The exact claimed tenant boundary.
+    public let tenantID: TenantID
+    /// The exact session or explicit session-independent state.
+    public let sessionBinding: SecuritySessionBinding
+
+    /// Creates unvalidated attestation scope data.
+    public init(
+        subjectID: SubjectID,
+        tenantID: TenantID,
+        sessionBinding: SecuritySessionBinding
+    ) {
+        self.subjectID = subjectID
+        self.tenantID = tenantID
+        self.sessionBinding = sessionBinding
+    }
+}
+
+/// A closed fact category and exact structural fact in a host attestation.
+public enum HostAttestationFact: Sendable, Hashable {
+    /// Attests one exact security-context claim value.
+    case securityContext(SecurityContextAttestationBinding)
+    /// Attests one exact structured intent capture value.
+    case userIntent(UserIntentAttestationBinding)
+    /// Attests one exact provenance record value.
+    case provenance(ProvenanceAttestationBinding)
+    /// Attests one boundary and exact included influence-ID collection.
+    case influenceCollection(InfluenceCollectionAttestationBinding)
+    /// Attests one exact delegation reference.
+    case delegation(DelegationID)
+
+    var requiredRole: HostAttestationRole {
+        switch self {
+        case .securityContext: .authenticationAuthority
+        case .userIntent: .intentCaptureAuthority
+        case .provenance: .provenanceAuthority
+        case .influenceCollection: .influenceCollector
+        case .delegation: .delegationAuthority
+        }
+    }
+}
+
+/// A raw, bounded, non-cryptographic host attestation claim.
+///
+/// Any caller can hold this data, so the claim alone is untrusted. A
+/// host-controlled validator must match its issuer, role, fact, scope, and
+/// freshness. The optional revocation reference is a placeholder only; Phase 4
+/// implements no revocation service or trust store.
+public struct HostAttestationClaim: Sendable, Hashable {
+    /// The claimed unique attestation identity.
+    public let id: HostAttestationID
+    /// The claimed issuer identity.
+    public let issuerID: HostAuthorityID
+    /// The single intended least-authority role.
+    public let role: HostAttestationRole
+    /// The exact subject, tenant, and session claim.
+    public let scope: HostAttestationScope
+    /// The explicit claimed validity interval.
+    public let validity: ValidityWindow
+    /// The exact claimed fact category and identity.
+    public let fact: HostAttestationFact
+    /// A privacy-safe host revocation reference, if one is tracked externally.
+    public let revocationReferenceID: EvidenceReferenceID?
+
+    /// Creates raw evidence without validating or authenticating it.
+    public init(
+        id: HostAttestationID,
+        issuerID: HostAuthorityID,
+        role: HostAttestationRole,
+        scope: HostAttestationScope,
+        validity: ValidityWindow,
+        fact: HostAttestationFact,
+        revocationReferenceID: EvidenceReferenceID? = nil
+    ) {
+        self.id = id
+        self.issuerID = issuerID
+        self.role = role
+        self.scope = scope
+        self.validity = validity
+        self.fact = fact
+        self.revocationReferenceID = revocationReferenceID
+    }
+}
+
+/// Structurally validated host evidence for one exact fact and role.
+///
+/// This value has no public initializer. It proves only that explicit data was
+/// accepted through a selected host authority descriptor; Phase 4 makes no
+/// cryptographic or remote-authentication claim and grants no tool authority.
+public struct ValidatedHostAttestation: Sendable, Hashable {
+    /// The exact attestation identity.
+    public let id: HostAttestationID
+    /// The selected configured issuer.
+    public let issuerID: HostAuthorityID
+    /// The validated least-authority role.
+    public let role: HostAttestationRole
+    /// The validated exact scope.
+    public let scope: HostAttestationScope
+    /// The explicit validity interval.
+    public let validity: ValidityWindow
+    /// The exact validated fact binding.
+    public let fact: HostAttestationFact
+    /// The optional external revocation reference placeholder.
+    public let revocationReferenceID: EvidenceReferenceID?
+
+    fileprivate init(claim: HostAttestationClaim) {
+        id = claim.id
+        issuerID = claim.issuerID
+        role = claim.role
+        scope = claim.scope
+        validity = claim.validity
+        fact = claim.fact
+        revocationReferenceID = claim.revocationReferenceID
+    }
+}
+
+/// Pure structural validation for raw host attestation claims.
+public enum HostAttestationValidator: Sendable {
+    /// Validates one bounded attestation against one selected host authority.
+    ///
+    /// Evaluation time is explicit. Wrong issuer, unconfigured role, fact-role
+    /// mismatch, unsafe scope identity, and stale evidence all fail closed.
+    public static func validate(
+        _ claim: HostAttestationClaim,
+        authority: HostAuthority,
+        evaluationTime: EpochSeconds
+    ) throws -> ValidatedHostAttestation {
+        guard claim.issuerID == authority.id else {
+            throw Phase4Error.make(.attestationIssuerMismatch, field: .attestation)
+        }
+        guard authority.roles.contains(claim.role), claim.role == claim.fact.requiredRole else {
+            throw Phase4Error.make(.attestationRoleMismatch, field: .attestation)
+        }
+        try validateScope(claim.scope)
+        try Phase4Validation.validate(claim.validity, at: evaluationTime)
+        return ValidatedHostAttestation(claim: claim)
+    }
+
+    /// Validates a bounded, duplicate-free collection in deterministic ID order.
+    public static func validate(
+        _ claims: [HostAttestationClaim],
+        authority: HostAuthority,
+        evaluationTime: EpochSeconds
+    ) throws -> [ValidatedHostAttestation] {
+        guard claims.count <= Phase4Limits.maximumAttestations else {
+            throw Phase4Error.make(
+                .resourceLimitExceeded,
+                field: .attestation,
+                limit: Phase4Limits.maximumAttestations
+            )
+        }
+        var result: [ValidatedHostAttestation] = []
+        for claim in claims {
+            guard !result.contains(where: { $0.id == claim.id }) else {
+                throw Phase4Error.make(.invalidAttestation, field: .attestation)
+            }
+            result.append(
+                try validate(claim, authority: authority, evaluationTime: evaluationTime)
+            )
+        }
+        return result.sorted { $0.id < $1.id }
+    }
+
+    private static func validateScope(_ scope: HostAttestationScope) throws {
+        try Phase4Validation.validateLegacyIdentifier(scope.subjectID.rawValue, field: .subject)
+        try Phase4Validation.validateLegacyIdentifier(scope.tenantID.rawValue, field: .tenant)
+        if case .session(let sessionID) = scope.sessionBinding {
+            try Phase4Validation.validateLegacyIdentifier(sessionID.rawValue, field: .session)
+        }
+    }
+}
+
+extension Array where Element == ValidatedHostAttestation {
+    func exactAttestation(
+        id: HostAttestationID,
+        fact: HostAttestationFact,
+        scope: HostAttestationScope,
+        at evaluationTime: EpochSeconds
+    ) throws -> ValidatedHostAttestation {
+        guard let attestation = first(where: { $0.id == id }) else {
+            throw Phase4Error.make(.invalidAttestation, field: .attestation)
+        }
+        guard attestation.fact == fact else {
+            throw Phase4Error.make(.attestationFactMismatch, field: .attestation)
+        }
+        guard attestation.scope == scope else {
+            throw Phase4Error.make(.attestationScopeMismatch, field: .attestation)
+        }
+        try Phase4Validation.validate(attestation.validity, at: evaluationTime)
+        return attestation
+    }
+}

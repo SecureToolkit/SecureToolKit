@@ -111,6 +111,22 @@ Phase 3 directly strengthens T-003, T-005, T-006, T-011, and T-013. Exact snapsh
 
 The principal residual risk is before the Phase 3 boundary: a permissive host parser can erase duplicate fields or convert ambiguous numeral text before supplying typed values. SecureToolKit performs no JSON/text parsing and cannot recover discarded evidence. Hosts must preserve field occurrences and exact numeric types, and a later executor must consume the validated canonical meaning rather than reinterpret the original wire request.
 
+## Phase 4 mitigation mapping
+
+| Threat | Phase 4 mitigation | Residual risk |
+|---|---|---|
+| T-001 Direct prompt injection | Model/proposal data has no path to construct validated intent, context, attestation, or `EvaluationInput`; structured intent has no semantic-text or wildcard target | A host that routes model data into authority-sensitive validators defeats the structural boundary; future policy may still be too permissive |
+| T-002 Indirect prompt injection | Influence is separate from final provenance and arguments; completeness is explicit per collector boundary; missing coverage remains unknown | The core cannot detect an influence or collection boundary the host entirely omits |
+| T-004 Confused deputy | Exact subject, tenant, session state, intent scope, capabilities, resources, renewal, and canonical request must agree | Incorrect host authentication/delegation facts or an overly broad bounded-tool intent remain dangerous |
+| T-006 TOCTOU | Intent, context, and attestations carry explicit validity and are rechecked at `EvaluationInput` construction against explicit time | Phase 4 has no trusted clock, revocation service, external resource precondition, or authorization-time recheck |
+| T-009 Privilege escalation | Host roles are fact-specific; assurance and delegation are attested; subject/tenant/session mismatch rejects | A compromised authority publisher or host integration can supply false structured evidence |
+| T-010 Capability escalation | Intended/requested capability sets are nonempty bounded subsets of the exact definition maximum; resources are exact bounded identifiers | Final capability intersection and argument-to-resource entitlement mapping remain Phase 5 |
+| T-012 Malicious tool output | Tool output is a descriptive untrusted provenance/influence source unless exact provenance evidence validates the record; trusted transport does not upgrade content | Future policy must conservatively use trust/completeness, and host pipelines can still lose lineage |
+
+Phase 4 attestations are not cryptographic. `hostVerified` verifies a bounded
+record, not content semantics. No policy enforcement, authorization, trusted
+time, or execution protection is claimed.
+
 ## Validation strategy
 
 Each threat maps to at least one invariant in [SECURITY_INVARIANTS.md](SECURITY_INVARIANTS.md). Later phase test plans must include malicious inputs, boundary values, concurrency/replay tests, parser differential tests, dependency failures, and executor conformance tests. Passing happy paths is not sufficient.

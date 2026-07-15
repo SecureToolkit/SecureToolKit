@@ -32,7 +32,11 @@ The exact Phase 2 contract is recorded in [PHASE_2_DECISIONS.md](PHASE_2_DECISIO
 
 **Exit criteria:** Unknown and duplicate fields reject; host-parser contract and canonicalization conformance vectors exist; locale/order/numeric/Unicode ambiguity and resource limits have negative tests; canonical bytes are reusable by host verification.
 
+<<<<<<< HEAD
 **Implementation status:** The closed schema/value model, exact definition binding, pure validation, canonical representation version 1, limits, 87-test source suite, structural checker, ADRs, and traceability are implemented. Phase 1–3 structural checks pass locally. A supported Swift 6 build, complete test run, and formatting validation remain required before Phase 3 is declared complete.
+=======
+**Implementation status:** The closed schema/value model, exact definition binding, pure validation, canonical representation version 1, limits, 88 Phase 1–3 tests, structural checker, ADRs, and traceability are implemented. The fixed canonical byte vector passes in the complete 170-test suite under Swift 6.0.3 in the official Ubuntu container. macOS CI validation remains separate.
+>>>>>>> e8a687f (feat: implement Phase 4 authenticated intent binding)
 
 The exact Phase 3 contract is recorded in [PHASE_3_DECISIONS.md](PHASE_3_DECISIONS.md) and ADR-0016 through ADR-0019.
 
@@ -41,6 +45,17 @@ The exact Phase 3 contract is recorded in [PHASE_3_DECISIONS.md](PHASE_3_DECISIO
 **Scope:** `UserIntentEnvelope`, `Provenance`, `Influence`, `TrustClass`, and `SecurityContext` validation/binding; host attestation boundaries; freshness and renewal rules.
 
 **Exit criteria:** Model content cannot synthesize trusted facts; missing provenance is untrusted; subject/tenant/scope/freshness mismatch tests pass; influence-loss behavior is documented.
+
+**Implementation status:** Controlled host authority/attestation validation,
+`SecurityContext`, exact/bounded structured intent, conservative provenance,
+boundary-local influence completeness, explicit freshness/renewal, and complete
+`EvaluationInput` binding are implemented. On 2026-07-15, package description,
+build, 170 normal and verbose tests, strict formatter lint, and Phase 1–4
+structural checks passed with Swift 6.0.3 in the official Ubuntu container.
+macOS CI validation remains pending and must not be inferred from this Linux run.
+
+The exact Phase 4 contract is recorded in
+[PHASE_4_DECISIONS.md](PHASE_4_DECISIONS.md) and ADR-0020 through ADR-0024.
 
 ## Phase 5 — Policy Engine
 

@@ -106,6 +106,36 @@ Registry metadata and maximum capabilities classify a tool but do not grant host
 
 The host parser must not erase duplicate fields or coerce ambiguous numeral text. Canonical request bytes define the validated security meaning for later phases; they are not authorization or an execution token.
 
+### Phase 4 authenticated binding contract
+
+- Raw authority, attestation, context, intent, provenance, and influence claims
+  are public data and untrusted by construction. Validated/trusted-boundary
+  values have no public initializer and arise only through deterministic
+  validators that the host must expose through authenticated integration paths.
+- A host attestation binds one issuer, least-authority role, exact structural
+  fact, subject, tenant, session state, and explicit validity interval. Context,
+  intent, provenance, and complete-collection facts bind all security-relevant
+  values, preventing substitution beneath a reused ID. Role/value/scope/freshness
+  mismatch rejects. Attestations are structured evidence, not signatures.
+- `SecurityContext` binds host-classified assurance, authentication methods, and
+  optional separately attested delegation. It stores no credentials or secrets.
+- `UserIntentEnvelope` binds exact identity, session state, freshness, renewal,
+  intended capabilities/resources, and either one exact `CanonicalRequest` or
+  one exact snapshot-bound tool definition. No wildcard or semantic intent path
+  exists.
+- Provenance and influence remain separate. Missing provenance is unknown;
+  source labels and trusted transport never upgrade content. Unsupported
+  transformations prevent host-verified lineage.
+- Influence completeness is unknown, partial, or collector-attested complete
+  per exact collection boundary. Multiple boundaries remain separate; empty
+  unknown and empty complete do not collapse.
+- `EvaluationInput` binds the exact canonical request, lookup, intent, context,
+  requested scope, provenance, influence boundaries, applicable attestations,
+  explicit time, and renewal generation. Any mismatch returns no partial value.
+
+Phase 4 performs no policy evaluation, capability grant, resource entitlement,
+authorization, confirmation, trusted-time lookup, cryptography, or execution.
+
 ## Host adapter principles
 
 - Each adapter exposes the least authority needed for one role.
@@ -125,7 +155,10 @@ The host parser must not erase duplicate fields or coerce ambiguous numeral text
 | Trusted time rollback or skew | Expired authorization may appear valid | Specify clock trust and monotonic/wall-clock use before Phase 6 |
 | Policy language complexity or nondeterminism | Inconsistent critical decisions | Constrain policy representation and conformance tests before Phase 5 |
 | Metadata accidentally treated as authority | Tool-controlled labels influence allow decisions | Phase 2 separates closed security classifications from non-authoritative display/description; Phase 5 must accept only reviewed security fields |
-| Intent capture too vague | Confused-deputy authorization despite formal binding | Define intent granularity and renewal rules before Phase 4 |
+| Host exposes authority/attestation validators to model-controlled code | Model claims could be accepted as host evidence despite controlled value construction | Integration must restrict these authority-sensitive entry points; cryptographic caller/evidence authentication remains Phase 6 |
+| Bounded-tool intent lacks argument-to-resource semantics | Requested resource classifications could disagree with semantic fields inside canonical arguments | Phase 5 must define reviewed schema/policy mapping and deny when resource derivation is missing or indeterminate |
+| Session-independent intent is used too broadly | Long-lived intent may outlive the user interaction that justified it | Hosts must use short explicit validity; Phase 5/6 must impose risk-specific requirements and lifetimes |
+| Provenance/influence collector omits an unseen boundary | Apparently complete local evidence may miss an indirect injection path | Completeness remains boundary-local; future high-risk policy must treat absent/unknown boundaries conservatively |
 | Audit tamper evidence without durable anchoring | Local attacker may truncate or replace entire history | Define sink and anchoring responsibilities before Phase 8 |
 | Tool definition upgrades during in-flight work | Substitution or stale authorization | Phase 2 binds immutable snapshot/definition/tool versions and one-way retirement; later decisions must retain the exact reference |
 | Host/executor contract drift | Execution may omit verification or consume incorrectly | Publish executor conformance suite before Phase 6/9 |
@@ -139,10 +172,19 @@ These are intentionally undecided; implementations must not invent answers silen
 3. What atomic consumption interface supports single-process and distributed hosts?
 4. Which trusted time semantics and maximum lifetimes apply by trust class/capability?
 5. What policy representation provides determinism, bounded evaluation, reviewability, and migration?
-6. How granular must `UserIntentEnvelope` be, and when must intent be renewed?
-7. Which provenance attestations can raise trust, and who is authorized to issue them?
-8. How are registry and policy administration authenticated, versioned, rolled back, and revoked?
+6. What closed schema/policy mapping derives requested resource classifications
+   from canonical argument fields?
+7. Which assurance, provenance, completeness, and intent combinations must each
+   Phase 5 policy class deny or escalate?
+8. How are registry, host-authority, and policy administration authenticated,
+   versioned, rolled back, and revoked?
 9. What privacy-preserving audit commitments and external anchoring are required for financial deployments?
 10. Which private security disclosure contact and response process will govern the project before release?
 
 Phase 3 resolved the schema subset, string/integer rules, deterministic ordering, canonical byte format, and limits in [docs/PHASE_3_DECISIONS.md](docs/PHASE_3_DECISIONS.md) and ADR-0016 through ADR-0019. It deliberately did not select hashing, cryptography, or an authorization artifact format.
+
+Phase 4 resolved structured intent granularity, non-cryptographic host
+attestations, security-context construction, conservative provenance upgrades,
+boundary-local influence completeness, explicit freshness, and complete input
+binding in [docs/PHASE_4_DECISIONS.md](docs/PHASE_4_DECISIONS.md) and ADR-0020
+through ADR-0024. Policy meaning and authorization remain deferred.

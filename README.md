@@ -4,7 +4,7 @@ SecureToolKit is a proposed Swift security library for placing a deterministic a
 
 The model proposes. SecureToolKit decides whether authority may be issued. The host application executes.
 
-> Project status: **Phase 3 — Schema Validation and Canonical Representation.** The package contains a deterministic immutable registry, a closed typed schema model, strict validation of host-parsed values, and canonical request bytes. It contains no parser, policy, authorization, adapter, or execution behavior. Swift 6 build/test validation for Phases 2–3 remains pending on a supported toolchain.
+> Project status: **Phase 4 — Authenticated Intent Binding, Provenance, Influence, and Security Context.** The package constructs deterministic immutable `EvaluationInput` values from exact canonical requests and controlled host facts. The 170-test suite, build, verbose tests, and strict formatter lint pass with Swift 6.0.3 in the official Ubuntu container. It contains no policy engine, allow/deny evaluation, authorization, confirmation behavior, adapter, trusted clock, or execution.
 
 ## Problem statement
 
@@ -20,9 +20,11 @@ flowchart LR
     M["Model output (untrusted)"] --> P["Tool proposal"]
     R["Tool registry"] --> V["Validation and canonicalization"]
     P --> V
-    I --> E["Policy engine"]
-    V --> E
-    X["Provenance and security context"] --> E
+    I --> B["Phase 4 exact binding"]
+    V --> B
+    X["Attested context + provenance + influence"] --> B
+    B --> EI["EvaluationInput"]
+    EI --> E["Future policy engine"]
     E -->|"deny"| D["Denial"]
     E -->|"confirmation required"| C["Host confirmation adapter"]
     C --> A["Authorization"]
@@ -37,6 +39,8 @@ flowchart LR
     subgraph STK["SecureToolKit trust boundary"]
       R
       V
+      B
+      EI
       E
       A
       Q
@@ -69,7 +73,7 @@ Execution, authentication, UI, secret storage, and platform facilities remain ho
 
 - An agent framework, planner, model client, prompt framework, or tool executor.
 - Semantic determination of whether a user “really meant” an action.
-- JSON/text parsing, general serialization, networking, persistence, confirmation UI, cryptography, hashing, Face ID, Secure Enclave, or platform adapters in Phase 3.
+- JSON/text parsing, general serialization, networking, persistence, confirmation UI, cryptography, hashing, trusted-clock infrastructure, Face ID, Secure Enclave, or platform adapters in Phase 4.
 - Silent recovery from missing policy, provenance, secure storage, verification, or unknown schema content.
 
 ## Phase 2 usage
@@ -184,6 +188,21 @@ let bytes = canonical.canonicalBytes()
 ```
 
 Objects are occurrence arrays so duplicate keys remain detectable. Unknown or duplicate fields, missing required fields, null, type mismatches, unknown enums, unsafe strings, unsupported versions, and limit violations reject without coercion or partial output. Object input order is irrelevant; array order is significant. See [docs/PHASE_3_DECISIONS.md](docs/PHASE_3_DECISIONS.md).
+
+## Phase 4 usage
+
+Phase 4 takes an existing exact `CanonicalRequest` and matching registry lookup,
+then validates explicit host context, structured intent, privacy-safe provenance,
+influences, and boundary-local completeness into one immutable
+`EvaluationInput`. Raw claims are not trusted; validated values have no public
+initializer and require exact-role, exact-scope, fresh host evidence.
+
+The complete pseudo-code walkthrough is in
+[Examples/PHASE_4.md](Examples/PHASE_4.md). It includes controlled authority and
+attestation validation, `SecurityContext`, exact-request intent, model/retrieved
+provenance, user-prompt/document influences, attested completeness, successful
+input construction, and typed mismatch rejection. It evaluates no policy and
+produces no authorization or side effect.
 
 ## Threat model overview
 

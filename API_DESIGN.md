@@ -119,6 +119,40 @@ The API must not expose convenience initializers that synthesize trusted provena
 
 All Phase 3 types are immutable `Sendable` values. No actor is needed because schema construction, validation, and canonicalization have no shared mutable state.
 
+## Phase 4 Authenticated Binding API
+
+- Raw claims (`HostAuthorityClaim`, `HostAttestationClaim`,
+  `SecurityContextClaim`, `UserIntentClaim`, `ProvenanceClaim`,
+  `InfluenceClaim`, and `InfluenceCollectionClaim`) are public immutable data and
+  never trusted merely because they were constructed.
+- `HostAuthority`, `ValidatedHostAttestation`, `SecurityContext`,
+  `UserIntentEnvelope`, validated provenance/influence values, and
+  `EvaluationInput` expose no public initializer. Narrow validators construct
+  them after exact structural checks.
+- `HostAuthorityValidator` and `HostAttestationValidator` are authority-sensitive
+  host integration APIs. They implement no signature or caller authentication;
+  applications must prevent model-controlled code from reaching them.
+- `ValidityWindow` uses explicit bounded `EpochSeconds`, inclusive not-before,
+  and exclusive expiry. Every validation API requires explicit evaluation time.
+- `IntentTarget` is closed to an exact canonical request or an exact
+  snapshot-bound definition. Intended capability/resource scopes are nonempty,
+  bounded, sorted upper bounds—not grants.
+- `SecurityContext` contains closed unordered assurance and authentication-method
+  classifications plus an optional separately attested delegation reference.
+- `ValidatedProvenanceSet` makes missing coverage unknown. `hostVerified`
+  verifies a provenance record, not arbitrary content semantics, and is blocked
+  by unsupported transformations.
+- `ValidatedInfluenceSet` stores bounded acyclic relationships and separate
+  collection results. Validated complete status is constructible only with an
+  exact collector attestation.
+- `EvaluationInputValidator` performs exact identity, request, scope, renewal,
+  freshness, and lineage compatibility checks and returns no partial value.
+  `EvaluationInput` has no decision or execution API.
+
+All Phase 4 collections have public deterministic limits and output ordering.
+No actor is required because every transformation is pure over explicit values.
+The complete example is in [Examples/PHASE_4.md](Examples/PHASE_4.md).
+
 ## Errors and observability
 
 Security failures should be typed and stable enough for policy, tests, and audit correlation. Public diagnostics must separate safe operator detail from user-facing messages and secret/raw input. Error recovery must require an explicit new evaluation when any bound input changes.

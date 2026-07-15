@@ -1,0 +1,268 @@
+/// Explicit untrusted effect classifications requested for one evaluation.
+///
+/// The host derives this bounded data from its validated tool contract. It is
+/// checked against intent and definition maximums but is not a grant, policy
+/// intersection, authorization, or substitute for argument-to-resource policy.
+public struct EvaluationScopeClaim: Sendable, Hashable {
+    /// The exact requested capability classifications.
+    public let capabilityScope: IntentCapabilityScope
+    /// The exact requested resource identifiers.
+    public let resourceScope: IntentResourceScope
+
+    /// Creates bounded classification data without granting authority.
+    public init(
+        capabilityScope: IntentCapabilityScope,
+        resourceScope: IntentResourceScope
+    ) {
+        self.capabilityScope = capabilityScope
+        self.resourceScope = resourceScope
+    }
+}
+
+/// The complete immutable Phase 4 input for future deterministic policy evaluation.
+///
+/// There is no public initializer. This value binds one exact canonical request,
+/// authenticated intent, security context, provenance set, influence set,
+/// explicit requested scope, applicable attestations, versions, renewal, and
+/// evaluation time. It does not allow, deny, authorize, confirm, or execute.
+public struct EvaluationInput: Sendable, Hashable {
+    /// The exact understood Phase 4 input format.
+    public let version: EvaluationInputVersion
+    /// The exact Phase 3 canonical request, including registry and schema bindings.
+    public let canonicalRequest: CanonicalRequest
+    /// The exact immutable registry resolution matching the canonical request.
+    public let toolReference: ToolDefinitionReference
+    /// The validated host-originated structured intent.
+    public let intent: UserIntentEnvelope
+    /// The validated host-attested security context.
+    public let securityContext: SecurityContext
+    /// The requested bounded capability and resource classifications.
+    public let requestedScope: EvaluationScopeClaim
+    /// The validated provenance set; missing input remains unknown.
+    public let provenance: ValidatedProvenanceSet
+    /// The validated influence graph and boundary-local completeness states.
+    public let influences: ValidatedInfluenceSet
+    /// Unique applicable host attestations in deterministic ID order.
+    public let attestations: [ValidatedHostAttestation]
+    /// The explicit host-supplied comparison time used for this construction.
+    public let evaluationTime: EpochSeconds
+    /// The exact renewal generation required by this evaluation.
+    public let renewalGeneration: IntentRenewalGeneration
+
+    private init(
+        version: EvaluationInputVersion,
+        canonicalRequest: CanonicalRequest,
+        toolReference: ToolDefinitionReference,
+        intent: UserIntentEnvelope,
+        securityContext: SecurityContext,
+        requestedScope: EvaluationScopeClaim,
+        provenance: ValidatedProvenanceSet,
+        influences: ValidatedInfluenceSet,
+        attestations: [ValidatedHostAttestation],
+        evaluationTime: EpochSeconds,
+        renewalGeneration: IntentRenewalGeneration
+    ) {
+        self.version = version
+        self.canonicalRequest = canonicalRequest
+        self.toolReference = toolReference
+        self.intent = intent
+        self.securityContext = securityContext
+        self.requestedScope = requestedScope
+        self.provenance = provenance
+        self.influences = influences
+        self.attestations = attestations
+        self.evaluationTime = evaluationTime
+        self.renewalGeneration = renewalGeneration
+    }
+
+    fileprivate static func validated(
+        version: EvaluationInputVersion,
+        canonicalRequest: CanonicalRequest,
+        lookup: ToolLookupResult,
+        intent: UserIntentEnvelope,
+        securityContext: SecurityContext,
+        requestedScope: EvaluationScopeClaim,
+        provenance: ValidatedProvenanceSet,
+        influences: ValidatedInfluenceSet,
+        attestations: [ValidatedHostAttestation],
+        evaluationTime: EpochSeconds,
+        renewalGeneration: IntentRenewalGeneration
+    ) -> EvaluationInput {
+        EvaluationInput(
+            version: version,
+            canonicalRequest: canonicalRequest,
+            toolReference: lookup.reference,
+            intent: intent,
+            securityContext: securityContext,
+            requestedScope: requestedScope,
+            provenance: provenance,
+            influences: influences,
+            attestations: attestations,
+            evaluationTime: evaluationTime,
+            renewalGeneration: renewalGeneration
+        )
+    }
+}
+
+/// Pure deterministic construction of complete Phase 4 evaluation inputs.
+public enum EvaluationInputValidator: Sendable {
+    /// Validates every exact identity, scope, freshness, renewal, and lineage binding.
+    ///
+    /// Any mismatch throws a typed error and returns no partial value. The method
+    /// reads no clock or ambient state and implements no policy or authorization.
+    public static func validate(
+        version: EvaluationInputVersion,
+        canonicalRequest: CanonicalRequest,
+        lookup: ToolLookupResult,
+        intent: UserIntentEnvelope,
+        securityContext: SecurityContext,
+        requestedScope: EvaluationScopeClaim,
+        provenance: ValidatedProvenanceSet,
+        influences: ValidatedInfluenceSet,
+        evaluationTime: EpochSeconds,
+        renewalGeneration: IntentRenewalGeneration
+    ) throws -> EvaluationInput {
+        guard requestMatchesLookup(canonicalRequest, lookup: lookup) else {
+            throw Phase4Error.make(.requestMismatch, field: .evaluationInput)
+        }
+        guard intent.subjectID == securityContext.subjectID else {
+            throw Phase4Error.make(.subjectMismatch, field: .subject)
+        }
+        guard intent.tenantID == securityContext.tenantID else {
+            throw Phase4Error.make(.tenantMismatch, field: .tenant)
+        }
+        guard intent.sessionBinding == securityContext.sessionBinding else {
+            throw Phase4Error.make(.sessionMismatch, field: .session)
+        }
+        guard intent.renewalGeneration == renewalGeneration else {
+            throw Phase4Error.make(.renewalMismatch, field: .validity)
+        }
+        try Phase4Validation.validate(intent.validity, at: evaluationTime)
+        try Phase4Validation.validate(securityContext.validity, at: evaluationTime)
+        try validateIntentTarget(
+            intent.scope.target,
+            canonicalRequest: canonicalRequest,
+            lookup: lookup
+        )
+        try validateRequestedScope(
+            requestedScope,
+            intent: intent,
+            definition: lookup.definition
+        )
+
+        let scope = HostAttestationScope(
+            subjectID: intent.subjectID,
+            tenantID: intent.tenantID,
+            sessionBinding: intent.sessionBinding
+        )
+        guard provenance.scope == scope else {
+            throw Phase4Error.make(.attestationScopeMismatch, field: .provenance)
+        }
+        guard influences.scope == scope else {
+            throw Phase4Error.make(.attestationScopeMismatch, field: .influence)
+        }
+
+        let attestations = try applicableAttestations(
+            intent: intent,
+            securityContext: securityContext,
+            provenance: provenance,
+            influences: influences,
+            evaluationTime: evaluationTime
+        )
+        return EvaluationInput.validated(
+            version: version,
+            canonicalRequest: canonicalRequest,
+            lookup: lookup,
+            intent: intent,
+            securityContext: securityContext,
+            requestedScope: requestedScope,
+            provenance: provenance,
+            influences: influences,
+            attestations: attestations,
+            evaluationTime: evaluationTime,
+            renewalGeneration: renewalGeneration
+        )
+    }
+
+    private static func validateIntentTarget(
+        _ target: IntentTarget,
+        canonicalRequest: CanonicalRequest,
+        lookup: ToolLookupResult
+    ) throws {
+        switch target {
+        case .exactRequest(let boundRequest):
+            guard boundRequest == canonicalRequest else {
+                throw Phase4Error.make(.requestMismatch, field: .intentScope)
+            }
+        case .boundedTool(let reference):
+            guard reference == lookup.reference else {
+                throw Phase4Error.make(.requestMismatch, field: .intentScope)
+            }
+        }
+    }
+
+    private static func validateRequestedScope(
+        _ requested: EvaluationScopeClaim,
+        intent: UserIntentEnvelope,
+        definition: ToolDefinition
+    ) throws {
+        let intendedCapabilities = intent.scope.capabilityScope.capabilities
+        let maximumCapabilities = definition.maximumCapabilities.map(\.id)
+        guard
+            requested.capabilityScope.capabilities.allSatisfy(
+                intendedCapabilities.contains
+            ),
+            requested.capabilityScope.capabilities.allSatisfy(
+                maximumCapabilities.contains
+            )
+        else {
+            throw Phase4Error.make(.capabilityScopeMismatch, field: .capabilities)
+        }
+        let intendedResources = intent.scope.resourceScope.resources
+        guard requested.resourceScope.resources.allSatisfy(intendedResources.contains) else {
+            throw Phase4Error.make(.resourceScopeMismatch, field: .resources)
+        }
+    }
+
+    private static func applicableAttestations(
+        intent: UserIntentEnvelope,
+        securityContext: SecurityContext,
+        provenance: ValidatedProvenanceSet,
+        influences: ValidatedInfluenceSet,
+        evaluationTime: EpochSeconds
+    ) throws -> [ValidatedHostAttestation] {
+        var values = [intent.attestation, securityContext.authenticationAttestation]
+        if let delegation = securityContext.delegationAttestation {
+            values.append(delegation)
+        }
+        for record in provenance.records {
+            if let attestation = record.attestation {
+                values.append(attestation)
+            }
+        }
+        for collection in influences.collections {
+            if let attestation = collection.attestation {
+                values.append(attestation)
+            }
+        }
+        var unique: [ValidatedHostAttestation] = []
+        for value in values {
+            try Phase4Validation.validate(value.validity, at: evaluationTime)
+            if let existing = unique.first(where: { $0.id == value.id }) {
+                guard existing == value else {
+                    throw Phase4Error.make(.invalidAttestation, field: .attestation)
+                }
+            } else {
+                unique.append(value)
+            }
+        }
+        guard unique.count <= Phase4Limits.maximumAttestations else {
+            throw Phase4Error.make(
+                .resourceLimitExceeded,
+                field: .attestation,
+                limit: Phase4Limits.maximumAttestations
+            )
+        }
+        return unique.sorted { $0.id < $1.id }
+    }
+}
