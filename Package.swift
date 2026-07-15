@@ -15,7 +15,7 @@ let package = Package(
         .library(
             name: "SecureToolKitCore",
             targets: ["SecureToolKitCore"]
-        ),
+        )
     ],
     dependencies: [],
     targets: [

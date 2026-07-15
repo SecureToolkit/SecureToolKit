@@ -18,7 +18,7 @@ func makePhase3Schema(
             name: FieldName(validating: "reference"),
             requirement: .required,
             kind: .string
-        ),
+        )
     ])
     let defaultFields = [
         FieldDefinition(
@@ -65,9 +65,10 @@ func makePhase3Arguments(memo: String? = nil) throws -> StructuredObject {
         try phase3Field("approved", .bool(true)),
         try phase3Field(
             "details",
-            .object(StructuredObject(fields: [
-                try phase3Field("reference", .string("invoice-1042")),
-            ]))
+            .object(
+                StructuredObject(fields: [
+                    try phase3Field("reference", .string("invoice-1042"))
+                ]))
         ),
         try phase3Field("mode", .enumeration("standard")),
         try phase3Field("recipients", .array([.string("alice"), .string("bob")])),

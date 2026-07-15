@@ -4,13 +4,15 @@ import XCTest
 final class SchemaLimitsAndStringTests: XCTestCase {
     func testStringAcceptsPrintableASCIIWithoutTrimming() throws {
         let values = ["", " leading", "trailing ", "symbols-_.!", "  "]
-        let schema = try makePhase3Schema(id: "string-policy", fields: [
-            FieldDefinition(
-                name: FieldName(validating: "value"),
-                requirement: .required,
-                kind: .string
-            ),
-        ])
+        let schema = try makePhase3Schema(
+            id: "string-policy",
+            fields: [
+                FieldDefinition(
+                    name: FieldName(validating: "value"),
+                    requirement: .required,
+                    kind: .string
+                )
+            ])
         for value in values {
             let request = try makeCanonicalPhase3Request(
                 schema: schema,
@@ -21,13 +23,15 @@ final class SchemaLimitsAndStringTests: XCTestCase {
     }
 
     func testUnicodeValuesRejectWithoutNormalization() throws {
-        let schema = try makePhase3Schema(id: "unicode-exact", fields: [
-            FieldDefinition(
-                name: FieldName(validating: "value"),
-                requirement: .required,
-                kind: .string
-            ),
-        ])
+        let schema = try makePhase3Schema(
+            id: "unicode-exact",
+            fields: [
+                FieldDefinition(
+                    name: FieldName(validating: "value"),
+                    requirement: .required,
+                    kind: .string
+                )
+            ])
         for value in ["é", "é", "😀", " "] {
             assertSchemaError(.invalidString) {
                 _ = try makeCanonicalPhase3Request(
@@ -39,13 +43,15 @@ final class SchemaLimitsAndStringTests: XCTestCase {
     }
 
     func testStringRejectsControlsFormatPrivateUseAndEmbeddedNull() throws {
-        let schema = try makePhase3Schema(id: "string-reject", fields: [
-            FieldDefinition(
-                name: FieldName(validating: "value"),
-                requirement: .required,
-                kind: .string
-            ),
-        ])
+        let schema = try makePhase3Schema(
+            id: "string-reject",
+            fields: [
+                FieldDefinition(
+                    name: FieldName(validating: "value"),
+                    requirement: .required,
+                    kind: .string
+                )
+            ])
         for value in ["line\nbreak", "tab\tvalue", "nul\0value", "bidi‮", "private"] {
             assertSchemaError(.invalidString) {
                 _ = try makeCanonicalPhase3Request(
@@ -57,19 +63,22 @@ final class SchemaLimitsAndStringTests: XCTestCase {
     }
 
     func testStringUTF8ByteBoundaryIsExact() throws {
-        let schema = try makePhase3Schema(id: "string-bound", fields: [
-            FieldDefinition(
-                name: FieldName(validating: "value"),
-                requirement: .required,
-                kind: .string
-            ),
-        ])
+        let schema = try makePhase3Schema(
+            id: "string-bound",
+            fields: [
+                FieldDefinition(
+                    name: FieldName(validating: "value"),
+                    requirement: .required,
+                    kind: .string
+                )
+            ])
         let exact = String(repeating: "a", count: SchemaLimits.maximumStringLength)
         let excessive = exact + "a"
-        XCTAssertNoThrow(try makeCanonicalPhase3Request(
-            schema: schema,
-            arguments: StructuredObject(fields: [try phase3Field("value", .string(exact))])
-        ))
+        XCTAssertNoThrow(
+            try makeCanonicalPhase3Request(
+                schema: schema,
+                arguments: StructuredObject(fields: [try phase3Field("value", .string(exact))])
+            ))
         assertSchemaError(.invalidString) {
             _ = try makeCanonicalPhase3Request(
                 schema: schema,
@@ -79,21 +88,24 @@ final class SchemaLimitsAndStringTests: XCTestCase {
     }
 
     func testArrayBoundaryOrderingAndDuplicates() throws {
-        let schema = try makePhase3Schema(id: "array-bound", fields: [
-            FieldDefinition(
-                name: FieldName(validating: "values"),
-                requirement: .required,
-                kind: .array(.bool)
-            ),
-        ])
+        let schema = try makePhase3Schema(
+            id: "array-bound",
+            fields: [
+                FieldDefinition(
+                    name: FieldName(validating: "values"),
+                    requirement: .required,
+                    kind: .array(.bool)
+                )
+            ])
         let exact = Array(
             repeating: StructuredValue.bool(true),
             count: SchemaLimits.maximumArrayElements
         )
-        XCTAssertNoThrow(try makeCanonicalPhase3Request(
-            schema: schema,
-            arguments: StructuredObject(fields: [try phase3Field("values", .array(exact))])
-        ))
+        XCTAssertNoThrow(
+            try makeCanonicalPhase3Request(
+                schema: schema,
+                arguments: StructuredObject(fields: [try phase3Field("values", .array(exact))])
+            ))
         let excessive = exact + [.bool(false)]
         assertSchemaError(.valueLimitExceeded) {
             _ = try makeCanonicalPhase3Request(
@@ -118,13 +130,15 @@ final class SchemaLimitsAndStringTests: XCTestCase {
     }
 
     func testCanonicalSizeLimitRejectsWithoutTruncation() throws {
-        let schema = try makePhase3Schema(id: "canonical-bound", fields: [
-            FieldDefinition(
-                name: FieldName(validating: "values"),
-                requirement: .required,
-                kind: .array(.array(.string))
-            ),
-        ])
+        let schema = try makePhase3Schema(
+            id: "canonical-bound",
+            fields: [
+                FieldDefinition(
+                    name: FieldName(validating: "values"),
+                    requirement: .required,
+                    kind: .array(.array(.string))
+                )
+            ])
         let string = String(repeating: "a", count: SchemaLimits.maximumStringLength)
         let inner = StructuredValue.array(
             Array(
@@ -148,13 +162,15 @@ final class SchemaLimitsAndStringTests: XCTestCase {
             kind = .array(kind)
             value = .array([value])
         }
-        let schema = try makePhase3Schema(id: "value-depth", fields: [
-            FieldDefinition(
-                name: FieldName(validating: "value"),
-                requirement: .required,
-                kind: kind
-            ),
-        ])
+        let schema = try makePhase3Schema(
+            id: "value-depth",
+            fields: [
+                FieldDefinition(
+                    name: FieldName(validating: "value"),
+                    requirement: .required,
+                    kind: kind
+                )
+            ])
         XCTAssertNoThrow(
             try makeCanonicalPhase3Request(
                 schema: schema,

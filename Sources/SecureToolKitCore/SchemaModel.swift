@@ -329,7 +329,7 @@ enum SchemaModelValidation {
         switch kind {
         case .string, .bool, .signedInteger, .unsignedInteger, .enumeration:
             return
-        case let .array(element):
+        case .array(let element):
             let nextDepth = depth + 1
             guard nextDepth <= SchemaLimits.maximumNestingDepth else {
                 throw SchemaValidationError.make(
@@ -338,7 +338,7 @@ enum SchemaModelValidation {
                 )
             }
             try validateKind(element, depth: nextDepth, nodeCount: &nodeCount)
-        case let .object(object):
+        case .object(let object):
             let nextDepth = depth + 1
             guard nextDepth <= SchemaLimits.maximumNestingDepth else {
                 throw SchemaValidationError.make(

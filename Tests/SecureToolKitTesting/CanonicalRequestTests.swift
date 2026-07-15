@@ -39,20 +39,22 @@ final class CanonicalRequestTests: XCTestCase {
                 kind: .string
             ),
         ])
-        let schema = try makePhase3Schema(id: "nested-order", fields: [
-            FieldDefinition(
-                name: FieldName(validating: "object"),
-                requirement: .required,
-                kind: .object(nestedSchema)
-            ),
-        ])
+        let schema = try makePhase3Schema(
+            id: "nested-order",
+            fields: [
+                FieldDefinition(
+                    name: FieldName(validating: "object"),
+                    requirement: .required,
+                    kind: .object(nestedSchema)
+                )
+            ])
         let alpha = try phase3Field("alpha", .string("a"))
         let zulu = try phase3Field("zulu", .string("z"))
         let first = StructuredObject(fields: [
-            try phase3Field("object", .object(StructuredObject(fields: [alpha, zulu]))),
+            try phase3Field("object", .object(StructuredObject(fields: [alpha, zulu])))
         ])
         let second = StructuredObject(fields: [
-            try phase3Field("object", .object(StructuredObject(fields: [zulu, alpha]))),
+            try phase3Field("object", .object(StructuredObject(fields: [zulu, alpha])))
         ])
 
         XCTAssertEqual(
@@ -92,20 +94,24 @@ final class CanonicalRequestTests: XCTestCase {
     }
 
     func testSignedAndUnsignedValuesHaveDistinctTypeTags() throws {
-        let signedSchema = try makePhase3Schema(id: "numeric-tag", fields: [
-            FieldDefinition(
-                name: FieldName(validating: "value"),
-                requirement: .required,
-                kind: .signedInteger
-            ),
-        ])
-        let unsignedSchema = try makePhase3Schema(id: "numeric-tag", fields: [
-            FieldDefinition(
-                name: FieldName(validating: "value"),
-                requirement: .required,
-                kind: .unsignedInteger
-            ),
-        ])
+        let signedSchema = try makePhase3Schema(
+            id: "numeric-tag",
+            fields: [
+                FieldDefinition(
+                    name: FieldName(validating: "value"),
+                    requirement: .required,
+                    kind: .signedInteger
+                )
+            ])
+        let unsignedSchema = try makePhase3Schema(
+            id: "numeric-tag",
+            fields: [
+                FieldDefinition(
+                    name: FieldName(validating: "value"),
+                    requirement: .required,
+                    kind: .unsignedInteger
+                )
+            ])
         let signed = try makeCanonicalPhase3Request(
             schema: signedSchema,
             arguments: StructuredObject(fields: [try phase3Field("value", .signedInteger(1))])

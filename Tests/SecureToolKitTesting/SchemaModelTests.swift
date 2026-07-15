@@ -107,7 +107,7 @@ final class SchemaModelTests: XCTestCase {
                 name: FieldName(validating: "value"),
                 requirement: .required,
                 kind: kind
-            ),
+            )
         ])
         XCTAssertNoThrow(
             try SchemaDefinition(
@@ -126,7 +126,7 @@ final class SchemaModelTests: XCTestCase {
                 name: FieldName(validating: "value"),
                 requirement: .required,
                 kind: kind
-            ),
+            )
         ])
         assertSchemaError(.nestingLimitExceeded) {
             _ = try SchemaDefinition(id: SchemaID(validating: "too-deep"), version: .v1, root: root)
@@ -136,11 +136,12 @@ final class SchemaModelTests: XCTestCase {
     func testSchemaNodeLimitRejectsWideNestedTree() throws {
         var fields: [FieldDefinition] = []
         for index in 0..<64 {
-            fields.append(FieldDefinition(
-                name: try FieldName(validating: "field-(index)"),
-                requirement: .required,
-                kind: .array(.array(.array(.string)))
-            ))
+            fields.append(
+                FieldDefinition(
+                    name: try FieldName(validating: "field-(index)"),
+                    requirement: .required,
+                    kind: .array(.array(.array(.string)))
+                ))
         }
         let root = try ObjectSchema(fields: fields)
         assertSchemaError(.schemaLimitExceeded) {

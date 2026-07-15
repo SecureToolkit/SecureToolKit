@@ -29,7 +29,7 @@ final class Phase1ValueTests: XCTestCase {
             StructuredField(
                 name: try FieldName(validating: "resource"),
                 value: .string("invoice-1042")
-            ),
+            )
         ])
         let proposal = ToolProposal(
             id: ProposalID(rawValue: "proposal-1"),

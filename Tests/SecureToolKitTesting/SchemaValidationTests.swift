@@ -26,10 +26,14 @@ final class SchemaValidationTests: XCTestCase {
 
     func testUnknownNestedFieldFailsClosed() throws {
         var fields = try makePhase3Arguments().fields.filter { $0.name.rawValue != "details" }
-        fields.append(try phase3Field("details", .object(StructuredObject(fields: [
-            try phase3Field("reference", .string("invoice")),
-            try phase3Field("unexpected", .string("hidden")),
-        ]))))
+        fields.append(
+            try phase3Field(
+                "details",
+                .object(
+                    StructuredObject(fields: [
+                        try phase3Field("reference", .string("invoice")),
+                        try phase3Field("unexpected", .string("hidden")),
+                    ]))))
         assertSchemaError(.unknownField) {
             _ = try makeCanonicalPhase3Request(arguments: StructuredObject(fields: fields))
         }
@@ -45,10 +49,14 @@ final class SchemaValidationTests: XCTestCase {
 
     func testDuplicateNestedFieldFailsClosed() throws {
         var fields = try makePhase3Arguments().fields.filter { $0.name.rawValue != "details" }
-        fields.append(try phase3Field("details", .object(StructuredObject(fields: [
-            try phase3Field("reference", .string("one")),
-            try phase3Field("reference", .string("two")),
-        ]))))
+        fields.append(
+            try phase3Field(
+                "details",
+                .object(
+                    StructuredObject(fields: [
+                        try phase3Field("reference", .string("one")),
+                        try phase3Field("reference", .string("two")),
+                    ]))))
         assertSchemaError(.duplicateInputField) {
             _ = try makeCanonicalPhase3Request(arguments: StructuredObject(fields: fields))
         }
@@ -98,7 +106,7 @@ final class SchemaValidationTests: XCTestCase {
                         name: FieldName(validating: "value"),
                         requirement: .required,
                         kind: .signedInteger
-                    ),
+                    )
                 ])
             )
             let arguments = StructuredObject(fields: [try phase3Field("value", .string(text))])
@@ -137,12 +145,13 @@ final class SchemaValidationTests: XCTestCase {
             try phase3Field("signed-min", .signedInteger(Int64.min)),
             try phase3Field("unsigned-max", .unsignedInteger(UInt64.max)),
         ])
-        XCTAssertNoThrow(try SchemaValidator.canonicalRequest(
-            for: makePhase3Lookup(schemaID: "integer-bounds"),
-            schema: schema,
-            proposal: makePhase3Proposal(arguments: arguments),
-            canonicalizationVersion: .v1
-        ))
+        XCTAssertNoThrow(
+            try SchemaValidator.canonicalRequest(
+                for: makePhase3Lookup(schemaID: "integer-bounds"),
+                schema: schema,
+                proposal: makePhase3Proposal(arguments: arguments),
+                canonicalizationVersion: .v1
+            ))
     }
 
     func testUnknownEnumsCaseWhitespaceAndAliasesFail() throws {

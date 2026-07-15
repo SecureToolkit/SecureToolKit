@@ -183,26 +183,26 @@ public enum SchemaValidator: Sendable {
         }
 
         switch (kind, input) {
-        case let (.string, .string(value)):
+        case (.string, .string(let value)):
             try validateString(value, path: path)
             return .string(value)
 
-        case let (.bool, .bool(value)):
+        case (.bool, .bool(let value)):
             return .bool(value)
 
-        case let (.signedInteger, .signedInteger(value)):
+        case (.signedInteger, .signedInteger(let value)):
             return .signedInteger(value)
 
-        case let (.unsignedInteger, .unsignedInteger(value)):
+        case (.unsignedInteger, .unsignedInteger(let value)):
             return .unsignedInteger(value)
 
-        case let (.enumeration(enumSchema), .enumeration(value)):
+        case (.enumeration(let enumSchema), .enumeration(let value)):
             guard enumSchema.cases.contains(where: { $0.rawValue == value }) else {
                 throw SchemaValidationError.make(.unknownEnumValue, path: path)
             }
             return .enumeration(value)
 
-        case let (.array(elementKind), .array(values)):
+        case (.array(let elementKind), .array(let values)):
             let nextDepth = depth + 1
             guard nextDepth <= SchemaLimits.maximumNestingDepth else {
                 throw SchemaValidationError.make(
@@ -232,7 +232,7 @@ public enum SchemaValidator: Sendable {
             }
             return .array(canonicalValues)
 
-        case let (.object(objectSchema), .object(object)):
+        case (.object(let objectSchema), .object(let object)):
             let nextDepth = depth + 1
             return .object(
                 try validateObject(
@@ -374,27 +374,27 @@ private struct CanonicalByteWriter {
 
     mutating func appendValue(_ value: CanonicalValue) throws {
         switch value {
-        case let .string(string):
+        case .string(let string):
             try appendByte(0x10)
             try appendString(string)
-        case let .bool(boolean):
+        case .bool(let boolean):
             try appendByte(boolean ? 0x12 : 0x11)
-        case let .signedInteger(integer):
+        case .signedInteger(let integer):
             try appendByte(0x13)
             try appendUInt64(UInt64(bitPattern: integer))
-        case let .unsignedInteger(integer):
+        case .unsignedInteger(let integer):
             try appendByte(0x14)
             try appendUInt64(integer)
-        case let .enumeration(enumCase):
+        case .enumeration(let enumCase):
             try appendByte(0x15)
             try appendString(enumCase)
-        case let .array(values):
+        case .array(let values):
             try appendByte(0x16)
             try appendUInt32(UInt32(values.count))
             for element in values {
                 try appendValue(element)
             }
-        case let .object(fields):
+        case .object(let fields):
             try appendByte(0x17)
             try appendUInt16(UInt16(fields.count))
             for field in fields {
