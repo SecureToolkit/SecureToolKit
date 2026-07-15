@@ -118,7 +118,12 @@ final class SchemaLimitsAndStringTests: XCTestCase {
     func testObjectInputFieldLimitRejectsBeforeCanonicalization() throws {
         var fields: [StructuredField] = []
         for index in 0...SchemaLimits.maximumObjectFields {
-            fields.append(try phase3Field("field-(index)", .bool(true)))
+            fields.append(
+                StructuredField(
+                    name: try phase3BoundaryFieldName(index: index),
+                    value: .bool(true)
+                )
+            )
         }
         let schema = try makePhase3Schema(id: "object-bound", fields: [])
         assertSchemaError(.valueLimitExceeded) {

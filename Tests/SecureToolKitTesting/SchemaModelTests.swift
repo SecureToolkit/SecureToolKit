@@ -82,7 +82,7 @@ final class SchemaModelTests: XCTestCase {
     func testSchemaCollectionLimitsRejectWithoutTruncation() throws {
         let excessiveFields = try (0...SchemaLimits.maximumObjectFields).map { index in
             FieldDefinition(
-                name: try FieldName(validating: "field-(index)"),
+                name: try phase3BoundaryFieldName(index: index),
                 requirement: .required,
                 kind: .bool
             )
@@ -92,7 +92,7 @@ final class SchemaModelTests: XCTestCase {
         }
 
         let excessiveCases = try (0...SchemaLimits.maximumEnumCases).map { index in
-            try EnumCaseName(validating: "case-(index)")
+            try phase3BoundaryEnumCaseName(index: index)
         }
         assertSchemaError(.schemaLimitExceeded) {
             _ = try EnumSchema(cases: excessiveCases)
@@ -138,7 +138,7 @@ final class SchemaModelTests: XCTestCase {
         for index in 0..<64 {
             fields.append(
                 FieldDefinition(
-                    name: try FieldName(validating: "field-(index)"),
+                    name: try phase3BoundaryFieldName(index: index),
                     requirement: .required,
                     kind: .array(.array(.array(.string)))
                 ))
@@ -147,5 +147,27 @@ final class SchemaModelTests: XCTestCase {
         assertSchemaError(.schemaLimitExceeded) {
             _ = try SchemaDefinition(id: SchemaID(validating: "too-wide"), version: .v1, root: root)
         }
+    }
+
+    func testBoundaryFixtureFieldNamesAreValidUniqueAndBounded() throws {
+        let fieldNames = try (0...SchemaLimits.maximumObjectFields).map {
+            try phase3BoundaryFieldName(index: $0)
+        }
+        let enumNames = try (0...SchemaLimits.maximumEnumCases).map {
+            try phase3BoundaryEnumCaseName(index: $0)
+        }
+
+        XCTAssertEqual(fieldNames.last?.rawValue, "field-64")
+        XCTAssertEqual(enumNames.last?.rawValue, "case-64")
+        XCTAssertEqual(Set(fieldNames).count, fieldNames.count)
+        XCTAssertEqual(Set(enumNames).count, enumNames.count)
+        XCTAssertTrue(
+            fieldNames.allSatisfy {
+                $0.rawValue.utf8.count <= SchemaLimits.maximumNameLength
+            })
+        XCTAssertTrue(
+            enumNames.allSatisfy {
+                $0.rawValue.utf8.count <= SchemaLimits.maximumNameLength
+            })
     }
 }

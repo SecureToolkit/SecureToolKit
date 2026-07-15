@@ -5,6 +5,18 @@ func phase3Field(_ name: String, _ value: StructuredValue) throws -> StructuredF
     StructuredField(name: try FieldName(validating: name), value: value)
 }
 
+func phase3BoundaryFieldName(index: Int) throws -> FieldName {
+    try FieldName(validating: phase3BoundaryName(prefix: "field", index: index))
+}
+
+func phase3BoundaryEnumCaseName(index: Int) throws -> EnumCaseName {
+    try EnumCaseName(validating: phase3BoundaryName(prefix: "case", index: index))
+}
+
+private func phase3BoundaryName(prefix: String, index: Int) -> String {
+    prefix + "-" + String(index)
+}
+
 func makePhase3Schema(
     id: String = "payments-submit",
     fields: [FieldDefinition]? = nil
