@@ -1,64 +1,102 @@
-/// A minimal, caller-supplied reason-code shell for a policy decision.
-///
-/// Phase 1 defines no policy language, reason taxonomy, or evaluation behavior.
-/// The value may be untrusted and grants no authority. Stable reason semantics
-/// are completed in Phase 5.
-public struct PolicyReasonCode: Sendable, Hashable {
-    /// The caller-supplied, non-normative reason value.
-    public let rawValue: String
-
-    /// Creates an unvalidated reason code.
-    public init(rawValue: String) {
-        self.rawValue = rawValue
-    }
+/// Closed terminal evidence from deterministic policy evaluation.
+public enum PolicyOutcome: Sendable, Hashable {
+    case deny
+    case requireConfirmation
+    case allow
 }
 
-/// Non-authoritative evidence describing a policy outcome category.
-///
-/// Any caller can construct this Phase 1 shell, so it must be treated as
-/// untrusted. It is not an `Authorization`, cannot be converted into one, and
-/// cannot execute anything. Deterministic policy evaluation is completed in
-/// Phase 5; authorization issuance is completed separately in Phase 6.
-public struct PolicyDecision: Sendable, Hashable {
-    /// The architectural categories a future policy engine may produce.
-    public enum Outcome: Sendable, Hashable {
-        /// Policy evaluation denied the proposal.
-        case deny
+/// The only Phase 5 decision representation understood by this library version.
+public enum PolicyDecisionVersion: Sendable, Hashable {
+    case v1
 
-        /// Policy evaluation requires a separately bound host confirmation.
-        case requireConfirmation
+    /// The canonical positive generation.
+    public var generation: UInt16 { 1 }
+}
 
-        /// Policy evaluation permits future authorization issuance checks.
-        case allow
-    }
-
-    /// The caller-supplied decision correlation identifier.
-    public let id: DecisionID
-
-    /// The claimed policy identifier.
+/// Exact identity of the requested policy within one immutable snapshot.
+public struct PolicyDecisionBinding: Sendable, Hashable {
+    /// The exact immutable snapshot identity.
+    public let snapshotID: PolicySnapshotID
+    /// The exact immutable snapshot generation.
+    public let snapshotVersion: PolicySnapshotVersion
+    /// The exact requested policy identity.
     public let policyID: PolicyID
-
-    /// The claimed policy version.
+    /// The exact requested policy generation.
     public let policyVersion: PolicyVersion
 
-    /// The claimed outcome; Phase 1 does not evaluate it.
-    public let outcome: Outcome
+}
 
-    /// The claimed, non-normative reason code.
-    public let reason: PolicyReasonCode
+/// Immutable, non-authoritative evidence produced only by `PolicyEvaluator`.
+///
+/// There is no public initializer. Even `.allow` is not an `Authorization`, is
+/// not proof of entitlement, and cannot confirm or execute anything. Phase 6
+/// may consume this exact evidence while independently enforcing its contract.
+public struct PolicyDecision: Sendable, Hashable {
+    /// The closed decision representation version.
+    public let version: PolicyDecisionVersion
+    /// Caller-supplied correlation with no authenticity meaning.
+    public let id: DecisionID
+    /// Exact snapshot and policy identity binding.
+    public let binding: PolicyDecisionBinding
+    /// The complete immutable validated Phase 4 input.
+    public let evaluationInput: EvaluationInput
+    /// The closed non-authoritative terminal outcome.
+    public let outcome: PolicyOutcome
+    /// Unique stable reasons in deterministic corpus order.
+    public let reasons: [PolicyReasonCode]
+    /// Every matched rule identity in exact sorted order.
+    public let matchedRuleIDs: [PolicyRuleID]
+    /// Requested capabilities surviving every matched non-deny ceiling.
+    public let constrainedCapabilities: [CapabilityID]
+    /// Requested resources surviving every matched non-deny ceiling.
+    public let constrainedResources: [ResourceID]
+    /// Unique inert declarations in deterministic order.
+    public let obligations: [PolicyObligation]
 
-    /// Creates non-authoritative decision evidence without evaluating policy.
-    public init(
+    private init(
         id: DecisionID,
-        policyID: PolicyID,
-        policyVersion: PolicyVersion,
-        outcome: Outcome,
-        reason: PolicyReasonCode
+        binding: PolicyDecisionBinding,
+        evaluationInput: EvaluationInput,
+        outcome: PolicyOutcome,
+        reasons: [PolicyReasonCode],
+        matchedRuleIDs: [PolicyRuleID],
+        constrainedCapabilities: [CapabilityID],
+        constrainedResources: [ResourceID],
+        obligations: [PolicyObligation]
     ) {
+        version = .v1
         self.id = id
-        self.policyID = policyID
-        self.policyVersion = policyVersion
+        self.binding = binding
+        self.evaluationInput = evaluationInput
         self.outcome = outcome
-        self.reason = reason
+        self.reasons = reasons
+        self.matchedRuleIDs = matchedRuleIDs
+        self.constrainedCapabilities = constrainedCapabilities
+        self.constrainedResources = constrainedResources
+        self.obligations = obligations
+    }
+
+    static func evaluated(
+        id: DecisionID,
+        binding: PolicyDecisionBinding,
+        evaluationInput: EvaluationInput,
+        outcome: PolicyOutcome,
+        reasons: [PolicyReasonCode],
+        matchedRuleIDs: [PolicyRuleID],
+        constrainedCapabilities: [CapabilityID],
+        constrainedResources: [ResourceID],
+        obligations: [PolicyObligation]
+    ) -> Self {
+        Self(
+            id: id,
+            binding: binding,
+            evaluationInput: evaluationInput,
+            outcome: outcome,
+            reasons: reasons,
+            matchedRuleIDs: matchedRuleIDs,
+            constrainedCapabilities: constrainedCapabilities,
+            constrainedResources: constrainedResources,
+            obligations: obligations
+        )
     }
 }

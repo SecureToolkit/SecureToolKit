@@ -45,17 +45,10 @@ final class Phase1ValueTests: XCTestCase {
         XCTAssertEqual(copy.arguments, arguments)
     }
 
-    func testPolicyOutcomeIsOnlyNonAuthoritativeEvidence() {
-        let decision = PolicyDecision(
-            id: DecisionID(rawValue: "decision-1"),
-            policyID: PolicyID(rawValue: "policy-1"),
-            policyVersion: PolicyVersion(rawValue: "1"),
-            outcome: .allow,
-            reason: PolicyReasonCode(rawValue: "phase-1-placeholder")
-        )
-
-        acceptDecision(decision)
-        XCTAssertEqual(decision.outcome, .allow)
+    func testPolicyIdentifiersAreValidatedWithoutCreatingDecisionEvidence() throws {
+        XCTAssertEqual(try PolicyID(validating: "policy-1").rawValue, "policy-1")
+        XCTAssertEqual(try PolicyVersion(generation: 1).generation, 1)
+        XCTAssertEqual(try DecisionID(validating: "decision-1").rawValue, "decision-1")
     }
 
     func testPublicValuesSatisfyStrictConcurrencyContracts() {
@@ -77,8 +70,6 @@ final class Phase1ValueTests: XCTestCase {
     private func acceptSubject(_: SubjectID) {}
 
     private func acceptTenant(_: TenantID) {}
-
-    private func acceptDecision(_: PolicyDecision) {}
 
     private func requireSendable<Value: Sendable>(_: Value.Type) {}
 }

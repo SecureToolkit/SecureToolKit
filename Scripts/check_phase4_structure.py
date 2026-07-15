@@ -227,11 +227,13 @@ def check_sources() -> None:
 def check_tests_and_docs() -> None:
     test_count = 0
     for path in (ROOT / "Tests").rglob("*.swift"):
+        if path.name.startswith("Policy") or path.name == "Phase5Fixtures.swift":
+            continue
         test_count += len(
             re.findall(r"^\s*func\s+test", path.read_text(encoding="utf-8"), re.MULTILINE)
         )
-    if not 130 <= test_count <= 170:
-        fail(f"expected 130...170 XCTest methods, found {test_count}")
+    if test_count != 170:
+        fail(f"expected exact pre-Phase-5 baseline of 170 XCTest methods, found {test_count}")
 
     required = (
         ROOT / "docs" / "PHASE_4_DECISIONS.md",

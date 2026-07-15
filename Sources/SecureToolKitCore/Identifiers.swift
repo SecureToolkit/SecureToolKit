@@ -101,48 +101,6 @@ public struct IntentID: Sendable, Hashable {
     }
 }
 
-/// A host-supplied identifier for a policy.
-///
-/// It does not install policy or imply an allow decision. Policy loading and
-/// evaluation are completed in Phase 5.
-public struct PolicyID: Sendable, Hashable {
-    /// The host-supplied identifier value.
-    public let rawValue: String
-
-    /// Creates an unvalidated policy identifier.
-    public init(rawValue: String) {
-        self.rawValue = rawValue
-    }
-}
-
-/// A host-supplied policy version identifier.
-///
-/// Phase 1 assigns no ordering or compatibility semantics. Those semantics are
-/// completed with deterministic policy evaluation in Phase 5.
-public struct PolicyVersion: Sendable, Hashable {
-    /// The host-supplied version value.
-    public let rawValue: String
-
-    /// Creates an unvalidated policy version.
-    public init(rawValue: String) {
-        self.rawValue = rawValue
-    }
-}
-
-/// An identifier for a policy-decision record.
-///
-/// It is correlation data only, may be supplied by an untrusted caller in
-/// Phase 1, and is not execution authority. Decision creation moves to Phase 5.
-public struct DecisionID: Sendable, Hashable {
-    /// The host-supplied identifier value.
-    public let rawValue: String
-
-    /// Creates a decision identifier without creating a trusted decision.
-    public init(rawValue: String) {
-        self.rawValue = rawValue
-    }
-}
-
 /// An identifier reserved for a future authorization artifact.
 ///
 /// The identifier is not an authorization and grants no authority. Issuance,

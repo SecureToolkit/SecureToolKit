@@ -153,6 +153,24 @@ All Phase 4 collections have public deterministic limits and output ordering.
 No actor is required because every transformation is pure over explicit values.
 The complete example is in [Examples/PHASE_4.md](Examples/PHASE_4.md).
 
+## Phase 5 Policy API
+
+- `PolicyID`, `PolicyVersion`, `PolicySnapshotID`, `PolicySnapshotVersion`,
+  `PolicyRuleID`, and `DecisionID` are exact bounded values.
+- `PolicyCondition` is closed to unordered `all`, `any`, and typed predicates;
+  `PolicyRule` validates and normalizes the full bounded tree.
+- `PolicyScopeConstraint` is an exact ceiling. Empty means none, not unrestricted.
+- `PolicyDefinition` sorts unique rules. `PolicyDraft` publishes immutable exact
+  snapshots; `lookup` requires ID and version and rejects retired policy.
+- `PolicyEvaluator.evaluate` is a pure namespace operation over explicit values.
+  It evaluates all rules and constructs the only evaluated `PolicyDecision`.
+- `PolicyDecision` has no public initializer. Its `.allow` outcome is evidence
+  for possible Phase 6 processing, not an authorization or executable capability.
+
+Every Phase 5 collection is bounded and deterministically ordered. No actor is
+needed because evaluation and publication are value transformations with no shared
+mutable state. See [Examples/PHASE_5.md](Examples/PHASE_5.md).
+
 ## Errors and observability
 
 Security failures should be typed and stable enough for policy, tests, and audit correlation. Public diagnostics must separate safe operator detail from user-facing messages and secret/raw input. Error recovery must require an explicit new evaluation when any bound input changes.

@@ -136,6 +136,20 @@ The host parser must not erase duplicate fields or coerce ambiguous numeral text
 Phase 4 performs no policy evaluation, capability grant, resource entitlement,
 authorization, confirmation, trusted-time lookup, cryptography, or execution.
 
+## Phase 5 policy boundary
+
+`PolicyDraft` stages host-administered typed definitions and publishes an
+all-or-nothing immutable `PolicySnapshot`; the core does not authenticate,
+persist, distribute, or select a global snapshot. `PolicyEvaluator` is stateless
+and reads only one explicit snapshot plus one validated `EvaluationInput`.
+
+Every rule is evaluated. Strict indeterminate propagation denies globally;
+otherwise deny dominates confirmation and confirmation dominates allow. Exact
+capability/resource ceilings intersect the already bounded Phase 4 request.
+Display/descriptive metadata and canonical byte contents are not policy-visible.
+`PolicyDecision` is immutable evidence, never authority. Execution remains outside
+the trust boundary and authorization remains Phase 6.
+
 ## Host adapter principles
 
 - Each adapter exposes the least authority needed for one role.
@@ -153,7 +167,7 @@ authorization, confirmation, trusted-time lookup, cryptography, or execution.
 | Schema ID/version reused for different content | The same reference could validate under a substituted contract | Host configuration must enforce immutable schema content; decide schema publication/attestation before production policy deployment |
 | Atomic single-use enforcement across processes | Replay or duplicate side effects | Define storage/transaction contract and failure semantics before Phase 6 |
 | Trusted time rollback or skew | Expired authorization may appear valid | Specify clock trust and monotonic/wall-clock use before Phase 6 |
-| Policy language complexity or nondeterminism | Inconsistent critical decisions | Constrain policy representation and conformance tests before Phase 5 |
+| Policy vocabulary expansion introduces ambiguity or nondeterminism | Inconsistent critical decisions | Preserve the Phase 5 closed bounded model; require an ADR, versioning decision, and permutation/limit tests for every extension |
 | Metadata accidentally treated as authority | Tool-controlled labels influence allow decisions | Phase 2 separates closed security classifications from non-authoritative display/description; Phase 5 must accept only reviewed security fields |
 | Host exposes authority/attestation validators to model-controlled code | Model claims could be accepted as host evidence despite controlled value construction | Integration must restrict these authority-sensitive entry points; cryptographic caller/evidence authentication remains Phase 6 |
 | Bounded-tool intent lacks argument-to-resource semantics | Requested resource classifications could disagree with semantic fields inside canonical arguments | Phase 5 must define reviewed schema/policy mapping and deny when resource derivation is missing or indeterminate |
@@ -171,7 +185,7 @@ These are intentionally undecided; implementations must not invent answers silen
 2. Is `Authorization` an opaque in-memory capability, a signed portable artifact, or both?
 3. What atomic consumption interface supports single-process and distributed hosts?
 4. Which trusted time semantics and maximum lifetimes apply by trust class/capability?
-5. What policy representation provides determinism, bounded evaluation, reviewability, and migration?
+5. How will policy snapshot origin, administrative authenticity, revocation, and rollback be protected operationally before production use?
 6. What closed schema/policy mapping derives requested resource classifications
    from canonical argument fields?
 7. Which assurance, provenance, completeness, and intent combinations must each
@@ -187,4 +201,10 @@ Phase 4 resolved structured intent granularity, non-cryptographic host
 attestations, security-context construction, conservative provenance upgrades,
 boundary-local influence completeness, explicit freshness, and complete input
 binding in [docs/PHASE_4_DECISIONS.md](docs/PHASE_4_DECISIONS.md) and ADR-0020
-through ADR-0024. Policy meaning and authorization remain deferred.
+through ADR-0024. At that boundary, policy meaning and authorization were deferred.
+
+Phase 5 resolved the bounded typed policy representation, exact snapshot
+publication, full-rule precedence, scope intersection, stable reasons, and inert
+obligations in [docs/PHASE_5_DECISIONS.md](docs/PHASE_5_DECISIONS.md) and ADR-0025
+through ADR-0029. Authorization, trusted time, cryptographic authenticity,
+revocation, confirmation behavior, and execution remain deferred.

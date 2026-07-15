@@ -204,6 +204,21 @@ provenance, user-prompt/document influences, attested completeness, successful
 input construction, and typed mismatch rejection. It evaluates no policy and
 produces no authorization or side effect.
 
+## Phase 5 deterministic policy
+
+Phase 5 publishes bounded immutable policy snapshots and evaluates every rule
+against one exact `EvaluationInput`. Conditions use a closed typed vocabulary;
+missing or unknown policy, no eligible match, indeterminate evidence, or scope
+excess denies. Conflict precedence is deny, then confirmation, then allow.
+Capabilities and exact resources are intersected through every matched non-deny
+rule and are never added or unioned.
+
+`PolicyDecision` has no public initializer and binds the exact input and policy
+snapshot. Its reasons, matched rules, constraints, and inert obligations are
+deterministically ordered. **An allow decision is not Authorization and cannot
+execute a tool.** See [Examples/PHASE_5.md](Examples/PHASE_5.md) and
+[docs/PHASE_5_DECISIONS.md](docs/PHASE_5_DECISIONS.md).
+
 ## Threat model overview
 
 SecureToolKit assumes model proposals, retrieved content, tool output, and absent provenance are untrusted. It addresses prompt injection, tool confusion and substitution, confused-deputy behavior, argument/schema abuse, replay, duplicate execution, time-of-check/time-of-use races, and capability or privilege escalation through explicit bindings and fail-closed decisions. It cannot make a compromised host, dishonest adapter, or incorrectly registered tool safe. See [THREAT_MODEL.md](THREAT_MODEL.md).

@@ -32,11 +32,7 @@ The exact Phase 2 contract is recorded in [PHASE_2_DECISIONS.md](PHASE_2_DECISIO
 
 **Exit criteria:** Unknown and duplicate fields reject; host-parser contract and canonicalization conformance vectors exist; locale/order/numeric/Unicode ambiguity and resource limits have negative tests; canonical bytes are reusable by host verification.
 
-<<<<<<< HEAD
-**Implementation status:** The closed schema/value model, exact definition binding, pure validation, canonical representation version 1, limits, 87-test source suite, structural checker, ADRs, and traceability are implemented. Phase 1–3 structural checks pass locally. A supported Swift 6 build, complete test run, and formatting validation remain required before Phase 3 is declared complete.
-=======
 **Implementation status:** The closed schema/value model, exact definition binding, pure validation, canonical representation version 1, limits, 88 Phase 1–3 tests, structural checker, ADRs, and traceability are implemented. The fixed canonical byte vector passes in the complete 170-test suite under Swift 6.0.3 in the official Ubuntu container. macOS CI validation remains separate.
->>>>>>> e8a687f (feat: implement Phase 4 authenticated intent binding)
 
 The exact Phase 3 contract is recorded in [PHASE_3_DECISIONS.md](PHASE_3_DECISIONS.md) and ADR-0016 through ADR-0019.
 
@@ -62,6 +58,17 @@ The exact Phase 4 contract is recorded in
 **Scope:** Adopt a bounded versioned policy representation; deterministic evaluation; deny/confirmation/allow outcomes; reason codes; obligations; policy snapshot administration contract.
 
 **Exit criteria:** Missing/unknown/invalid policy denies; determinism corpus passes across supported platforms; no semantic model result can allow; complexity/resource bounds and policy migration are documented.
+
+**Implementation status:** The bounded typed policy model, immutable exact-version
+snapshots, full-rule deterministic evaluator, fail-closed precedence, stable
+reasons, inert obligations, constrained scope evidence, tests, ADRs, and structural
+checker are implemented. On 2026-07-15, package description, build, 256 normal and
+verbose XCTest methods, strict formatter lint, and Phase 1–5 structural checks
+passed with Swift 6.0.3 in the official Ubuntu container. macOS validation remains
+pending and must not be inferred from this Linux run.
+
+The exact Phase 5 contract is recorded in
+[PHASE_5_DECISIONS.md](PHASE_5_DECISIONS.md) and ADR-0025 through ADR-0029.
 
 ## Phase 6 — Authorization
 

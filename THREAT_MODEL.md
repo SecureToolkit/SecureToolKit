@@ -127,6 +127,22 @@ Phase 4 attestations are not cryptographic. `hostVerified` verifies a bounded
 record, not content semantics. No policy enforcement, authorization, trusted
 time, or execution protection is claimed.
 
+## Phase 5 mitigation mapping
+
+The bounded typed policy vocabulary reduces T-001/T-002 prompt-injection impact
+because raw or semantic model output cannot become a predicate or allow source.
+Exact tool/snapshot predicates and decision binding strengthen T-003/T-011.
+Exact subject/tenant/session/delegation facts and explicit scope ceilings strengthen
+T-004/T-009/T-010. Exact immutable input/policy binding reduces T-006 substitution
+windows, though no trusted time or revocation exists. Provenance and boundary-local
+influence predicates help contain T-012. Exact resources, bounded trees, and no
+canonical-byte parsing reduce T-013 schema/resource abuse.
+
+Residual risks remain: a malicious or incorrect administrator can publish unsafe
+policy; a host can omit an influence boundary, misclassify tool metadata, or supply
+false time; no policy authenticity, entitlement proof, revocation, authorization,
+atomic consumption, or execution verification exists in Phase 5.
+
 ## Validation strategy
 
 Each threat maps to at least one invariant in [SECURITY_INVARIANTS.md](SECURITY_INVARIANTS.md). Later phase test plans must include malicious inputs, boundary values, concurrency/replay tests, parser differential tests, dependency failures, and executor conformance tests. Passing happy paths is not sufficient.

@@ -97,6 +97,20 @@ canonical request/lookup, subject, tenant, session, intent, requested scope,
 provenance, influence, attestation, renewal, and explicit evaluation time. It is
 not a `PolicyDecision`, does not allow or deny, and cannot authorize or execute.
 
+## Phase 5 policy decisions
+
+Policy is explicit host-administered configuration, not model output. Publication
+rejects invalid, ambiguous, or oversized definitions atomically. Evaluation has
+no ambient policy, time, locale, randomness, storage, or network input. Missing or
+unknown policy, retired versions, no eligible match, indeterminate evidence, and
+scope excess deny. Full-rule precedence is deny > confirmation > allow.
+
+Assurance is exact set membership, not a ranking. Provenance verification does
+not imply safe content. Influence completeness remains boundary-local and omitted
+boundaries are never inferred complete. Exact capabilities/resources can only be
+filtered from Phase 4 upper bounds. `PolicyDecision.allow` is non-authoritative
+evidence; Phase 5 issues no authorization or confirmation and performs no action.
+
 ## Audit
 
 Audit events describe security transitions without containing secrets or raw prompts by default. Events must support tamper evidence, ordering, correlation, policy/version attribution, and redaction-safe argument commitments. Tamper-evident does not mean tamper-proof; durability and external anchoring are host deployment responsibilities.

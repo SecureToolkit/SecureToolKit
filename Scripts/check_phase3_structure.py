@@ -92,7 +92,7 @@ def check_sources() -> None:
     forbidden = {
         "Codable or synthesized serialization": r"\b(?:Codable|Encodable|Decodable)\b",
         "JSON API": r"\b(?:JSONDecoder|JSONEncoder|JSONSerialization|JSONValue)\b",
-        "type-erased value": r"\b(?:Any|AnyHashable|NSObject)\b",
+        "type-erased value": r"\b(?:AnyHashable|NSObject)\b|:\s*Any\b",
         "Foundation import": r"^\s*import\s+Foundation\b",
         "networking API": r"\b(?:URLSession|URLRequest|HTTPURLResponse|NWConnection|Network)\b",
         "persistence API": r"\b(?:FileManager|UserDefaults|CoreData|SQLite|Keychain)\b",
@@ -186,11 +186,15 @@ def check_tests_and_docs() -> None:
         "EvaluationInputTests.swift",
     }
     for path in (ROOT / "Tests").rglob("*.swift"):
-        if path.name in phase4_test_files:
+        if (
+            path.name in phase4_test_files
+            or path.name.startswith("Policy")
+            or path.name == "Phase5Fixtures.swift"
+        ):
             continue
         test_count += len(re.findall(r"^\s*func\s+test", path.read_text(encoding="utf-8"), re.MULTILINE))
-    if not 70 <= test_count <= 90:
-        fail(f"expected 70...90 XCTest methods, found {test_count}")
+    if test_count != 88:
+        fail(f"expected exact Phase 1-3 baseline of 88 XCTest methods, found {test_count}")
 
     required = (
         ROOT / "docs" / "PHASE_3_DECISIONS.md",

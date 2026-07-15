@@ -54,6 +54,12 @@ A change requires a new or superseding ADR when it alters a trust boundary, auth
   time in Phase 4.
 - Provenance verification must not imply trusted content, and influence
   completeness must remain local to an exact named collection boundary.
+- Phase 5 policy changes must preserve full-rule evaluation, strict indeterminate
+  denial, deny > confirmation > allow precedence, exact version lookup, bounded
+  trees, and intersection-only capability/resource semantics.
+- Never add a public `PolicyDecision` initializer, default/global policy, dynamic
+  predicate, canonical-byte parser, hidden clock, or conversion from allow to
+  authorization.
 
 ## Review checklist
 
