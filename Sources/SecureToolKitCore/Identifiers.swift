@@ -101,20 +101,6 @@ public struct IntentID: Sendable, Hashable {
     }
 }
 
-/// An identifier reserved for a future authorization artifact.
-///
-/// The identifier is not an authorization and grants no authority. Issuance,
-/// verification, protection, expiry, and consumption are completed in Phase 6.
-public struct AuthorizationID: Sendable, Hashable {
-    /// The host-supplied identifier value.
-    public let rawValue: String
-
-    /// Creates an identifier value; it does not create an authorization.
-    public init(rawValue: String) {
-        self.rawValue = rawValue
-    }
-}
-
 /// An identifier reserved for a future host-confirmation challenge.
 ///
 /// It does not prove presentation, user presence, approval, or canonical

@@ -143,6 +143,22 @@ policy; a host can omit an influence boundary, misclassify tool metadata, or sup
 false time; no policy authenticity, entitlement proof, revocation, authorization,
 atomic consumption, or execution verification exists in Phase 5.
 
+## Phase 6 mitigation mapping
+
+| Threat | Phase 6 mitigation | Residual risk |
+|---|---|---|
+| T-003/T-011 tool confusion/substitution | Authorization retains exact canonical request, definition, and complete registry snapshot; validation requires exact host expectations | Structural values are not cryptographically authentic and cannot attest deployed implementation code |
+| T-004/T-009 confused deputy/privilege escalation | Subject, tenant, session, delegation, evaluation input, and policy decision are exact repeated bindings | A compromised host or false authenticated context remains outside the guarantee |
+| T-006 TOCTOU | Immutable full-value bindings, explicit validation time, and short bounded expiry reject structural/time mutation | External resource state, revocation, trusted time, and atomic execution preconditions do not exist |
+| T-007/T-008 duplicate execution/replay | Exact replay and consumption identities plus `atomicSingleUseRequired` make the host obligation explicit | No store or consumption exists; repeated validation succeeds and replay remains possible until the host atomically enforces the contract |
+| T-010 capability escalation | Issuance recomputes `definition ∩ intent ∩ requested ∩ policy`; resources use `intent ∩ requested ∩ policy`; exact equality rejects divergence | Incorrect broad inputs/policy remain broad within their common intersection |
+| T-013 schema/resource abuse | Phase 6 identifiers, scope collections, lifetime, and validation context are closed and bounded | Complete structural snapshots increase artifact size within earlier bounded limits |
+
+Phase 6 deliberately does not mitigate tampering by cryptographic means, provide
+trusted time, store replay state, satisfy confirmation, produce audit evidence,
+or verify execution. A deployment claiming those properties from Phase 6 alone
+would be insecure.
+
 ## Validation strategy
 
 Each threat maps to at least one invariant in [SECURITY_INVARIANTS.md](SECURITY_INVARIANTS.md). Later phase test plans must include malicious inputs, boundary values, concurrency/replay tests, parser differential tests, dependency failures, and executor conformance tests. Passing happy paths is not sufficient.

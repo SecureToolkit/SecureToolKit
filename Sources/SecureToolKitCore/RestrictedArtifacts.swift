@@ -1,19 +1,3 @@
-/// A reserved shell for a future scoped authorization artifact.
-///
-/// There is deliberately no public initializer: ordinary value construction
-/// must never imply valid execution authority. Phase 6 will define protection,
-/// issuance, verification, finite expiry, exact request binding, and atomic
-/// single-use consumption. This Phase 1 shell cannot authorize or execute.
-public struct Authorization: Sendable, Hashable {
-    /// The future authorization identifier.
-    public let id: AuthorizationID
-
-    /// Prevents all ordinary construction before secure issuance exists.
-    private init(id: AuthorizationID) {
-        self.id = id
-    }
-}
-
 /// A reserved shell for a future host-confirmation challenge.
 ///
 /// There is deliberately no public initializer because ordinary construction

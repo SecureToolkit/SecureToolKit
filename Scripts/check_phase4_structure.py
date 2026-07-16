@@ -227,7 +227,11 @@ def check_sources() -> None:
 def check_tests_and_docs() -> None:
     test_count = 0
     for path in (ROOT / "Tests").rglob("*.swift"):
-        if path.name.startswith("Policy") or path.name == "Phase5Fixtures.swift":
+        if (
+            path.name.startswith("Policy")
+            or path.name.startswith("Authorization")
+            or path.name in {"Phase5Fixtures.swift", "Phase6Fixtures.swift"}
+        ):
             continue
         test_count += len(
             re.findall(r"^\s*func\s+test", path.read_text(encoding="utf-8"), re.MULTILINE)

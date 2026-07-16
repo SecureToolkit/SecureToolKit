@@ -48,26 +48,36 @@ Missing policy is denial. An indeterminate result is denial unless an installed 
 
 ## Authorization artifact
 
-An `Authorization` is evidence that a specific, versioned decision permitted one action. Its conceptual bindings include:
+An `Authorization` is immutable structural evidence that a specific, versioned
+decision permitted one exact action. In Phase 6 it binds:
 
 - authorization and decision identifiers;
 - authenticated subject and relevant security-context identity;
 - exact registered tool identity and definition version;
-- exact canonical arguments or their collision-resistant commitment;
-- granted capabilities, never exceeding the tool definition and host authority;
-- intent-envelope identity;
-- policy identity and version;
-- issue and expiry bounds from a trusted clock;
-- single-use consumption identity and idempotency scope;
-- confirmation binding when confirmation was required.
+- the complete exact canonical request and tool definition;
+- the complete exact evaluation input, registry snapshot, policy snapshot, and
+  policy decision;
+- capabilities intersected across definition, intent, request, and policy;
+- resources intersected across intent, request, and policy;
+- explicit issue, expiry, maximum lifetime, evaluation time, and renewal facts;
+- replay and future consumption identities bound to subject, tenant, session,
+  delegation, and request scope.
 
-The artifact format, cryptographic protection, and atomic consumption mechanism are deliberately open Phase 0 decisions. No implementation may claim single-use security until the host/storage protocol can enforce atomic consumption.
+Only `AuthorizationIssuer` can construct the artifact through the public API.
+An allow decision alone is not authorization. Phase 6 has no cryptographic
+protection, trusted clock, or atomic consumption mechanism and makes no claim of
+authenticity or enforced single use. `atomicSingleUseRequired` is an explicit host
+contract only.
 
 ## Canonical binding
 
 Approval and authorization bind to a canonical representation produced only after strict schema validation. Canonicalization must be versioned, deterministic, locale-independent, reject ambiguous numeric or textual forms, and cover the tool identity plus every security-relevant argument. Display rendering is not the canonical representation.
 
-Any change to tool identity, definition version, schema version, canonicalization version, arguments, subject, intent, policy, capabilities, or required context invalidates an earlier approval or authorization.
+Any change to tool identity, definition, registry snapshot, schema version,
+canonicalization version, arguments, subject, tenant, session, delegation,
+intent, evaluation input, policy snapshot, decision, capability/resource scope,
+lifetime, replay identity, consumption identity, version, or generation
+invalidates Phase 6 authorization validation.
 
 ## Provenance and influence
 
@@ -111,6 +121,18 @@ boundaries are never inferred complete. Exact capabilities/resources can only be
 filtered from Phase 4 upper bounds. `PolicyDecision.allow` is non-authoritative
 evidence; Phase 5 issues no authorization or confirmation and performs no action.
 
+## Phase 6 authorization
+
+Issuance is a pure fail-closed transformation over exact Phase 4–5 values. It
+rejects deny, confirmation, mismatched snapshots or identities, scope divergence,
+unsupported obligations, invalid generation, and invalid lifetime. Confirmation
+and audit obligations cannot be claimed satisfied by Phase 6.
+
+Validation receives complete expected bindings and explicit time. It can return a
+structural reference and single-use requirement, but cannot consume or execute.
+Repeated validation is intentionally deterministic and demonstrates why replay
+identity without atomic host storage is not replay prevention.
+
 ## Audit
 
 Audit events describe security transitions without containing secrets or raw prompts by default. Events must support tamper evidence, ordering, correlation, policy/version attribution, and redaction-safe argument commitments. Tamper-evident does not mean tamper-proof; durability and external anchoring are host deployment responsibilities.
@@ -128,6 +150,8 @@ The architecture assumes:
 - Executors refuse absent, invalid, expired, mismatched, or consumed authorization.
 - Host authority/attestation validator entry points are reachable only from an
   authenticated integration path and never directly from model-controlled code.
-- A trusted time source and atomic consumption facility will be selected before Phase 6.
+- Hosts treat Phase 6 explicit time as untrusted unless their integration supplies
+  a trustworthy source, and they do not perform side effects until a future atomic
+  consumption facility enforces the returned contract.
 
 SecureToolKit cannot prevent malicious behavior by a compromised host, executor, policy administrator, build pipeline, or adapter. It reduces blast radius and creates evidence; it does not replace host hardening or operational controls.

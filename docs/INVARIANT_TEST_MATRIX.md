@@ -1,25 +1,25 @@
-# Invariant Test Matrix Through Phase 5
+# Invariant Test Matrix Through Phase 6
 
-Phase 4 constructs authenticated intent/context and explicit lineage inputs for
-future policy. “Structurally supported” means the API preserves a later
-invariant; it does not claim policy, confirmation, authorization, cryptographic
-attestation, trusted-time, audit-chain, or execution enforcement.
+Phase 6 constructs structural authorization evidence over authenticated input and
+deterministic policy. “Structurally supported” does not claim confirmation,
+cryptographic authenticity, trusted time, replay storage, atomic consumption,
+audit-chain, or execution enforcement.
 
 | Invariant | Status through Phase 4 | Evidence or deferral |
 |---|---|---|
-| INV-001 Models never authorize | Directly strengthened | Raw claims cannot directly construct validated context, intent, host evidence, lineage sets, or `EvaluationInput`; all Phase 4 outputs explicitly grant no authority. Structural checks prohibit decision/authorization/execution creation. Full policy/issuance enforcement: Phases 5–6. |
-| INV-002 Authorization originates in authenticated host context | Authenticated-input boundary implemented | `SecurityContext` and `UserIntentEnvelope` have no public initializer and require exact-role host evidence. Host validators are authority-sensitive integration paths; cryptographic caller/evidence authentication and authorization issuance remain Phase 6. |
+| INV-001 Models never authorize | Directly covered | Controlled Phase 4/5 values and `AuthorizationIssuer` are required; proposal/model data has no authorization constructor. |
+| INV-002 Authorization originates in authenticated host context | Structurally covered | Issuance requires the exact controlled `EvaluationInput`; host restriction of authority-sensitive APIs and cryptographic authentication remain integration duties. |
 | INV-003 Missing policy is denial | Directly covered | Exact lookup/evaluation of an absent policy ID or unknown version produces deterministic denial with a stable reason. There is no global/default/latest policy. |
 | INV-004 Policy evaluation is deterministic | Directly covered | The stateless evaluator consumes one explicit immutable snapshot/input, evaluates every bounded rule, normalizes unordered conditions, and sorts matches/reasons/obligations. |
 | INV-005 Unknown content fails closed | Covered for Phase 4 closed types | Unknown versions reject; malformed IDs/windows, wrong/missing attestation facts/roles/scopes, unsupported trust upgrades, duplicate lineage, cycles, missing parents, and limits reject. Unknown provenance/influence remains explicit rather than permissive. |
 | INV-006 Approval binds to canonical arguments | Structurally strengthened | Exact intent and `EvaluationInput` retain the complete `CanonicalRequest`; request mutation tests reject. Approval behavior remains Phase 7. |
-| INV-007 Authorization binds to the exact request | Structurally strengthened | `EvaluationInput` binds the exact canonical request, lookup reference, intent/context, lineage, time, and renewal. Authorization issuance/verification remains Phase 6. |
+| INV-007 Authorization binds to the exact request | Directly covered | Artifact and replay scope retain the complete canonical request; canonical mutation validation rejects. |
 | INV-008 Provenance defaults to untrusted | Covered for Phase 4 | Empty provenance is `.unknown`; known sources without evidence are `.untrusted`; registered tool output and host-generated values do not upgrade. Exact-role evidence can only produce record-level `.hostVerified`, blocked by unsupported transformations. |
-| INV-009 Authorization expires | Deferred to Phase 6 | Phase 4 implements explicit intent/context/attestation freshness, not authorization lifetime or trusted time. |
-| INV-010 Approval and authorization are single use | Deferred to Phases 6–7 | Renewal generation is exact but is not consumption or replay protection. |
+| INV-009 Authorization expires | Structurally covered | Inclusive issue/exclusive expiry, 3,600-second ceiling, bound-input expiries, and explicit-time boundary tests. Trusted time is absent. |
+| INV-010 Approval and authorization are single use | Contract only | Authorization always carries replay/consumption identity and `atomicSingleUseRequired`; no storage or consumption enforcement exists. Approval remains Phase 7. |
 | INV-011 Execution requires a valid authorization artifact | Structurally supported | `EvaluationInput` contains no execution/callback API and cannot be passed as authority. Verification remains Phases 6 and 9. |
 | INV-012 Execution remains outside SecureToolKit | Covered through Phase 4 | Package and all structural scripts prohibit executable targets, callbacks, endpoints, networking, persistence, and execution methods. |
-| INV-013 Capabilities cannot escalate | Policy-decision portion covered | Phase 4 bounds requests by intent and definition maximum. Every matched non-deny rule intersects an explicit ceiling; excess denies and no rule can add or union capability. Authorization issuance remains Phase 6. |
+| INV-013 Capabilities cannot escalate | Directly covered | Issuance recomputes definition/intent/request/policy intersection and exact equality; resource intersection excludes definition only by contract. |
 | INV-014 Tool identity is unambiguous and version-bound | Covered through input binding | Phase 2 exact lookup and Phase 3 canonical identity remain; Phase 4 exact/bounded intent and `EvaluationInput` reject tool/version/snapshot/definition/request substitution. |
 | INV-015 Audit events are tamper-evident | Deferred to Phase 8 | Phase 4 adds no audit event or integrity chain. |
 | INV-016 Audit minimizes sensitive content | Structurally strengthened | Phase 4 stores privacy-safe evidence IDs, never raw prompts/documents, credentials, or secrets. Errors expose only reason, safe field, and public limit. Audit behavior remains Phase 8. |
@@ -36,6 +36,20 @@ attestation, trusted-time, audit-chain, or execution enforcement.
 | T-009/T-010 escalation | Non-deny ceilings intersect every requested capability/resource; empty is never wildcard | Incorrect policy can still be overly broad within input bounds |
 | T-012 malicious tool output | Tool/model output remains visible provenance/influence and can drive deny/confirmation | Omitted lineage or collection boundary cannot be detected |
 | T-013 schema/resource abuse | Closed bounded conditions, exact resource IDs, and no canonical-byte parsing | Argument-to-resource mapping is deliberately deferred |
+
+## Phase 6 negative-test groups
+
+- Controlled authority: allow is not authorization, issuer-only construction,
+  deny/confirmation/unsupported obligations, and no public controlled initializer.
+- Exact binding: decision, input, canonical request, tool, registry, policy,
+  subject, tenant, session, delegation, version, and renewal generation mutation.
+- Scope: deterministic ordering, duplicates, syntax/count limits, capability and
+  resource mismatch, equality, and intersection-only issuance.
+- Lifetime: zero/over-limit maximum, issue/expiry boundaries, bound-input expiry,
+  future/expired validation, and explicit-time determinism.
+- Replay/consumption: exact identities and scope, mandatory contract, repeatable
+  non-consuming validation, equality/inequality, privacy, `Sendable`, and
+  `Hashable` behavior.
 
 ## Phase 5 negative-test groups
 
@@ -90,3 +104,8 @@ attestation, trusted-time, audit-chain, or execution enforcement.
 - `Scripts/check_phase5_structure.py` preserves the exact 256-test baseline, controlled
   decision/snapshot construction, closed bounded conditions, full-rule precedence,
   exact bindings, intersection-only scope, and the absence of Phase 6 or I/O behavior.
+- `Scripts/check_phase6_structure.py` preserves the exact 361-test suite, sole
+  issuer construction, immutable controlled authorization values, visible
+  intersection proof, explicit validation time, single-use contract, required
+  ADRs/example, and absence of execution, callback, persistence, networking,
+  hashing, cryptography, trust store, ambient time, randomness, and Phase 7 behavior.

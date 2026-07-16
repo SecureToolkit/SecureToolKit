@@ -59,16 +59,21 @@ Authenticated intent + provenance/influence + security context + policy version
 4. Produce a versioned canonical request binding tool identity and all arguments.
 5. Require an authenticated `UserIntentEnvelope`, explicit `Provenance`/`Influence`, and complete `SecurityContext` appropriate to policy.
 6. Evaluate one explicit policy version against immutable inputs.
-7. Emit a `PolicyDecision` and corresponding audit event.
-8. If required, create an `ApprovalChallenge` bound to the decision and canonical request; accept only a matching, fresh, authenticated host response.
-9. Issue an `Authorization` with the narrowest capabilities, expiry, and single-use identity.
-10. Return it to the host. The host independently verifies it, atomically consumes it, and only then executes.
+7. Emit a `PolicyDecision`; an allow is evidence, not authority.
+8. Phase 6 rejects confirmation and unsatisfied audit obligations because their
+   behavior is not implemented.
+9. `AuthorizationIssuer` revalidates exact bindings, computes intersection-only
+   scope, applies explicit lifetime limits, and issues one immutable structural
+   `Authorization`.
+10. The host may structurally validate the artifact. Atomic consumption and any
+    later execution remain separate host responsibilities and are not implemented
+    by Phase 6.
 
 Every step may deny. No later step can repair ambiguity or upgrade untrusted input into authenticated fact.
 
 ## State and concurrency
 
-Public domain records should be immutable `struct` or closed `enum` values conforming to `Sendable`. Actors are appropriate for mutable, shared coordinators such as a future registry publisher, authorization issuer, or audit sequencer. Pure validation, canonicalization, and policy evaluation should remain deterministic value transformations and should not require actors.
+Public domain records should be immutable `struct` or closed `enum` values conforming to `Sendable`. Actors are appropriate only for future mutable shared host facilities such as atomic consumption or audit sequencing. Pure validation, canonicalization, policy evaluation, and Phase 6 issuance remain deterministic value transformations and do not require actors.
 
 No API may depend on hidden global state. Dependencies such as clocks, policy snapshots, registry snapshots, nonce sources, and consumption stores must be explicit, narrowly typed, and supplied by the host. This is constructor/protocol composition, not a dependency-injection framework.
 
@@ -148,7 +153,26 @@ otherwise deny dominates confirmation and confirmation dominates allow. Exact
 capability/resource ceilings intersect the already bounded Phase 4 request.
 Display/descriptive metadata and canonical byte contents are not policy-visible.
 `PolicyDecision` is immutable evidence, never authority. Execution remains outside
-the trust boundary and authorization remains Phase 6.
+the trust boundary.
+
+## Phase 6 authorization boundary
+
+- `Authorization` is immutable, `Sendable`, and has no public initializer.
+- `AuthorizationIssuer` is the sole construction path and accepts only an exact
+  eligible allow decision with all obligations Phase 6 can prove satisfied.
+- `AuthorizationBinding` retains exact decision, input, canonical request, tool
+  definition, registry snapshot, policy snapshot, and authenticated identities.
+- Capabilities are `definition ∩ intent ∩ requested ∩ policy`; resources are
+  `intent ∩ requested ∩ policy`. Filtering never adds authority.
+- `AuthorizationLifetime` uses explicit epoch seconds, inclusive issue, exclusive
+  expiry, a 3,600-second ceiling, and all bound input expiries.
+- Replay and consumption identities are host-supplied correlation values.
+  `atomicSingleUseRequired` is a contract, not storage enforcement.
+- `AuthorizationValidator` compares complete host expectations at an explicit
+  time and returns no executable capability or consumption record.
+
+Phase 6 contains no clock, randomness, persistence, replay database, networking,
+hashing, cryptography, trust store, confirmation behavior, callback, or execution.
 
 ## Host adapter principles
 
@@ -165,8 +189,8 @@ the trust boundary and authorization remains Phase 6.
 | Host parser loses duplicates or coerces values before validation | SecureToolKit cannot recover ambiguity erased before its typed boundary | Require host parsing conformance and preserve field occurrences/exact integer types before Phase 9 |
 | Canonicalization implementation drift | Approval or artifact may bind to a different request than execution | Phase 3 freezes version 1 tags/lengths/order and a fixed vector; add cross-platform conformance execution before declaring the phase complete |
 | Schema ID/version reused for different content | The same reference could validate under a substituted contract | Host configuration must enforce immutable schema content; decide schema publication/attestation before production policy deployment |
-| Atomic single-use enforcement across processes | Replay or duplicate side effects | Define storage/transaction contract and failure semantics before Phase 6 |
-| Trusted time rollback or skew | Expired authorization may appear valid | Specify clock trust and monotonic/wall-clock use before Phase 6 |
+| Atomic single-use enforcement across processes | Replay or duplicate side effects | Phase 6 exposes only a contract; define and validate host storage/transaction failure semantics before integration |
+| Trusted time rollback or skew | Expired authorization may appear valid | Phase 6 uses explicit time only; specify host clock trust and rollback handling before integration |
 | Policy vocabulary expansion introduces ambiguity or nondeterminism | Inconsistent critical decisions | Preserve the Phase 5 closed bounded model; require an ADR, versioning decision, and permutation/limit tests for every extension |
 | Metadata accidentally treated as authority | Tool-controlled labels influence allow decisions | Phase 2 separates closed security classifications from non-authoritative display/description; Phase 5 must accept only reviewed security fields |
 | Host exposes authority/attestation validators to model-controlled code | Model claims could be accepted as host evidence despite controlled value construction | Integration must restrict these authority-sensitive entry points; cryptographic caller/evidence authentication remains Phase 6 |
@@ -182,9 +206,9 @@ the trust boundary and authorization remains Phase 6.
 These are intentionally undecided; implementations must not invent answers silently.
 
 1. Which digest and cryptographic algorithm-agility rules will later commit to Phase 3 canonical bytes?
-2. Is `Authorization` an opaque in-memory capability, a signed portable artifact, or both?
+2. What future protected or portable artifact format, if any, will wrap the Phase 6 structural value?
 3. What atomic consumption interface supports single-process and distributed hosts?
-4. Which trusted time semantics and maximum lifetimes apply by trust class/capability?
+4. Which trusted time semantics and capability-specific lifetimes further narrow the Phase 6 global 3,600-second ceiling?
 5. How will policy snapshot origin, administrative authenticity, revocation, and rollback be protected operationally before production use?
 6. What closed schema/policy mapping derives requested resource classifications
    from canonical argument fields?
@@ -206,5 +230,12 @@ through ADR-0024. At that boundary, policy meaning and authorization were deferr
 Phase 5 resolved the bounded typed policy representation, exact snapshot
 publication, full-rule precedence, scope intersection, stable reasons, and inert
 obligations in [docs/PHASE_5_DECISIONS.md](docs/PHASE_5_DECISIONS.md) and ADR-0025
-through ADR-0029. Authorization, trusted time, cryptographic authenticity,
+through ADR-0029. Trusted time, cryptographic authenticity,
 revocation, confirmation behavior, and execution remain deferred.
+
+Phase 6 resolved controlled structural authorization construction, exact full-value
+binding, intersection-only effective scope, a 3,600-second global lifetime ceiling,
+explicit-time validation, replay identity, and a declarative atomic single-use
+contract in [docs/PHASE_6_DECISIONS.md](docs/PHASE_6_DECISIONS.md) and ADR-0030
+through ADR-0034. Cryptographic authenticity, trusted time, replay persistence,
+actual consumption, confirmation, audit evidence, and execution remain deferred.

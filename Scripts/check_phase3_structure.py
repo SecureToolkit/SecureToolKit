@@ -189,7 +189,9 @@ def check_tests_and_docs() -> None:
         if (
             path.name in phase4_test_files
             or path.name.startswith("Policy")
+            or path.name.startswith("Authorization")
             or path.name == "Phase5Fixtures.swift"
+            or path.name == "Phase6Fixtures.swift"
         ):
             continue
         test_count += len(re.findall(r"^\s*func\s+test", path.read_text(encoding="utf-8"), re.MULTILINE))

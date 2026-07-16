@@ -1,0 +1,24 @@
+# ADR-0031: Exact Authorization Binding
+
+- Status: Accepted
+- Date: 2026-07-15
+
+## Context
+
+Binding only identifiers would permit substitution when mutable or differently
+published content reuses related names.
+
+## Decision
+
+An authorization retains exact values for one `PolicyDecision`,
+`EvaluationInput`, `CanonicalRequest`, `ToolDefinition`, registry snapshot, and
+policy snapshot, plus exact subject, tenant, session, and delegation facts.
+Phase 6 re-evaluates the supplied snapshot and requires exact decision equality,
+preventing same-ID/different-content policy substitution. Validation compares
+exact value equality. There is no latest-version lookup or partial matching.
+
+## Consequences
+
+Any bound mutation invalidates validation. Artifacts may be larger than an
+identifier-only envelope, but Phase 6 remains deterministic and makes no hashing
+or cryptographic commitment claim.

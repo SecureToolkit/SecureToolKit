@@ -48,7 +48,7 @@ PUBLIC_SHELLS = IDENTIFIERS + (
 NON_PUBLICLY_CONSTRUCTIBLE = {
     "UserIntentEnvelope": CORE / "AuthenticatedContext.swift",
     "SecurityContext": CORE / "AuthenticatedContext.swift",
-    "Authorization": CORE / "RestrictedArtifacts.swift",
+    "Authorization": CORE / "AuthorizationArtifacts.swift",
     "ApprovalChallenge": CORE / "RestrictedArtifacts.swift",
     "AuditEvent": CORE / "RestrictedArtifacts.swift",
 }

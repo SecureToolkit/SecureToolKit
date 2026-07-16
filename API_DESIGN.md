@@ -100,8 +100,10 @@ The public surface should make the safe path natural:
 2. Validation against a registry snapshot produces a canonical request or a typed rejection.
 3. Evaluation requires all authenticated and provenance inputs explicitly.
 4. A policy decision can be audited but cannot be passed directly to an executor.
-5. Authorization issuance accepts only eligible decisions and matching confirmation evidence.
-6. The host verifier/consumer accepts authorization plus the exact execution request.
+5. Phase 6 authorization issuance accepts only eligible allow decisions and
+   rejects confirmation or other obligations it cannot prove satisfied.
+6. Host structural validation requires exact expectations; future consumption
+   and execution remain separate and outside this API.
 
 The API must not expose convenience initializers that synthesize trusted provenance, authenticated intent, allow decisions, or non-expiring/reusable authorization.
 
@@ -170,6 +172,28 @@ The complete example is in [Examples/PHASE_4.md](Examples/PHASE_4.md).
 Every Phase 5 collection is bounded and deterministically ordered. No actor is
 needed because evaluation and publication are value transformations with no shared
 mutable state. See [Examples/PHASE_5.md](Examples/PHASE_5.md).
+
+## Phase 6 Authorization API
+
+- `AuthorizationID`, replay/consumption identities, versions, and generations are
+  small validated immutable values.
+- `Authorization` and every authority-bearing subvalue expose only `let`
+  properties and no public initializer. `AuthorizationIssuer.issue` is the only
+  construction path.
+- Issuance accepts complete concrete Phase 4/5 values rather than protocols,
+  closures, service locators, or hidden global state.
+- `AuthorizationScopeClaim` and `AuthorizationLifetimeExpectation` are explicitly
+  non-authoritative host expectations. Constructing either grants nothing.
+- `AuthorizationValidationContext` is intentionally verbose: every security
+  expectation is visible at the call site and exact equality is the contract.
+- `AuthorizationValidator.validate` requires explicit `EpochSeconds` and returns
+  an immutable `AuthorizationValidationResult`; it does not consume or persist.
+- `AuthorizationError` contains only stable closed reasons, safe field categories,
+  and public limits. It never returns raw arguments or rejected identifiers.
+
+No actor is used because issuance and validation are pure deterministic value
+transformations. A future atomic consumption facility would own mutable isolation
+outside this Phase 6 API. See [Examples/PHASE_6.md](Examples/PHASE_6.md).
 
 ## Errors and observability
 

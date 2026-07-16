@@ -72,9 +72,28 @@ The exact Phase 5 contract is recorded in
 
 ## Phase 6 — Authorization
 
-**Scope:** Decide artifact form and protection; implement issuance/verification contracts, exact bindings, expiry, capability intersection, idempotency identity, and atomic single-use consumption protocol.
+**Scope:** Implement an in-memory structural artifact, controlled issuance and
+validation contracts, exact full-value bindings, explicit expiry, capability and
+resource intersection, replay/consumption identity, and a declarative atomic
+single-use host contract. Protection, trusted time, and actual consumption remain
+outside Phase 6.
 
-**Exit criteria:** Formal artifact and trust-store ADRs; replay/concurrent consumption/restart/time-skew/tamper tests; host verifier conformance kit; no execution code in core.
+**Exit criteria:** Controlled construction; exact mutation rejection; deterministic
+scope and lifetime tests; explicit replay limitations; structural prohibition of
+storage, clock, cryptography, confirmation, and execution; complete supported
+platform validation.
+
+**Implementation status:** Controlled immutable authorization artifacts, exact
+issuance/validation, intersection-only scope, explicit-time bounded lifetime,
+replay/consumption identities, a single-use host contract, 105 Phase 6 negative
+and contract tests, ADRs, example, and structural checker are present. On
+2026-07-15, package description, build, 361 normal and verbose XCTest methods,
+strict formatter lint, and Phase 1–6 structural checks passed with Swift 6.0.3 in
+the official Ubuntu container. macOS validation remains pending and must not be
+inferred from this Linux run.
+
+The exact Phase 6 contract is recorded in
+[PHASE_6_DECISIONS.md](PHASE_6_DECISIONS.md) and ADR-0030 through ADR-0034.
 
 ## Phase 7 — Confirmation
 
@@ -104,4 +123,4 @@ The exact Phase 5 contract is recorded in
 
 The toolchain/platform baseline, module boundary, serialization policy, CI/formatting policy, and Apache-2.0 license are recorded in [PHASE_1_DECISIONS.md](PHASE_1_DECISIONS.md) and ADR-0007 through ADR-0011.
 
-The private security contact and code-of-conduct choice remain release-governance blockers. Canonicalization, policy representation, cryptographic format, storage, trusted time, and adapters remain deliberately deferred to their named phases.
+The private security contact and code-of-conduct choice remain release-governance blockers. Cryptographic format, replay/consumption storage, trusted time, confirmation, audit, and adapters remain deliberately deferred to separately approved work.

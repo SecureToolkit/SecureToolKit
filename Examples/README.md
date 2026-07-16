@@ -1,6 +1,6 @@
 # Examples
 
-The registry example below remains valid in Phase 3 and demonstrates deterministic host-configured publication and exact lookup only:
+The registry example below remains valid and demonstrates deterministic host-configured publication and exact lookup only. The complete Phase 6 structural issuance and validation pipeline is in [PHASE_6.md](PHASE_6.md).
 
 ```swift
 import SecureToolKitCore

@@ -4,7 +4,14 @@ SecureToolKit is a proposed Swift security library for placing a deterministic a
 
 The model proposes. SecureToolKit decides whether authority may be issued. The host application executes.
 
-> Project status: **Phase 4 — Authenticated Intent Binding, Provenance, Influence, and Security Context.** The package constructs deterministic immutable `EvaluationInput` values from exact canonical requests and controlled host facts. The 170-test suite, build, verbose tests, and strict formatter lint pass with Swift 6.0.3 in the official Ubuntu container. It contains no policy engine, allow/deny evaluation, authorization, confirmation behavior, adapter, trusted clock, or execution.
+> Project status: **Phase 6 — Authorization.** The package implements controlled
+> immutable structural authorization artifacts, exact issuance and validation,
+> intersection-only scope, explicit lifetime, and a declarative single-use host
+> consumption contract. The 361-test suite, build, verbose tests, strict formatter
+> lint, and Phase 1–6 structural checks pass with Swift 6.0.3 in the official
+> Ubuntu container. It contains no confirmation behavior,
+> execution, persistence, replay store, networking, hashing, cryptography, trusted
+> clock, or platform adapter.
 
 ## Problem statement
 
@@ -24,17 +31,14 @@ flowchart LR
     V --> B
     X["Attested context + provenance + influence"] --> B
     B --> EI["EvaluationInput"]
-    EI --> E["Future policy engine"]
+    EI --> E["Deterministic policy evaluator"]
     E -->|"deny"| D["Denial"]
-    E -->|"confirmation required"| C["Host confirmation adapter"]
-    C --> A["Authorization"]
-    E -->|"allow without confirmation"| A
-    E --> Q["Audit events"]
-    C --> Q
-    A --> Q
+    E -->|"confirmation required"| C["Future Phase 7 host flow"]
+    E -->|"allow"| A["AuthorizationIssuer"]
+    A --> Z["Authorization"]
 
-    A --> H["Host application"]
-    H -->|"verifies and consumes artifact"| T["Side-effecting tool execution"]
+    Z --> H["Host validates structural artifact"]
+    H -->|"future atomic consumption"| T["Host-owned side-effecting execution"]
 
     subgraph STK["SecureToolKit trust boundary"]
       R
@@ -43,7 +47,7 @@ flowchart LR
       EI
       E
       A
-      Q
+      Z
     end
 
     subgraph HOST["Host-controlled boundary"]
@@ -73,7 +77,9 @@ Execution, authentication, UI, secret storage, and platform facilities remain ho
 
 - An agent framework, planner, model client, prompt framework, or tool executor.
 - Semantic determination of whether a user “really meant” an action.
-- JSON/text parsing, general serialization, networking, persistence, confirmation UI, cryptography, hashing, trusted-clock infrastructure, Face ID, Secure Enclave, or platform adapters in Phase 4.
+- JSON/text parsing, general serialization, networking, persistence, confirmation
+  UI, cryptography, hashing, trusted-clock infrastructure, replay storage, Face
+  ID, Secure Enclave, or platform adapters in Phase 6.
 - Silent recovery from missing policy, provenance, secure storage, verification, or unknown schema content.
 
 ## Phase 2 usage
@@ -219,6 +225,22 @@ deterministically ordered. **An allow decision is not Authorization and cannot
 execute a tool.** See [Examples/PHASE_5.md](Examples/PHASE_5.md) and
 [docs/PHASE_5_DECISIONS.md](docs/PHASE_5_DECISIONS.md).
 
+## Phase 6 authorization
+
+Phase 6 turns one exact eligible allow decision into immutable structural
+authorization evidence through the only construction path,
+`AuthorizationIssuer`. Issuance rechecks the exact input, canonical request, tool
+definition, registry snapshot, policy snapshot, subject, tenant, session,
+delegation, generation, obligations, scope, and lifetime. Capability scope is the
+intersection of definition, intent, request, and policy; resource scope is the
+intersection of intent, request, and policy.
+
+`AuthorizationValidator` receives complete host expectations and an explicit
+time. It returns a reference plus `atomicSingleUseRequired`; it does not consume,
+persist, confirm, or execute. Replay storage, trusted time, and cryptographic
+authenticity do not exist in Phase 6. See [Examples/PHASE_6.md](Examples/PHASE_6.md)
+and [docs/PHASE_6_DECISIONS.md](docs/PHASE_6_DECISIONS.md).
+
 ## Threat model overview
 
 SecureToolKit assumes model proposals, retrieved content, tool output, and absent provenance are untrusted. It addresses prompt injection, tool confusion and substitution, confused-deputy behavior, argument/schema abuse, replay, duplicate execution, time-of-check/time-of-use races, and capability or privilege escalation through explicit bindings and fail-closed decisions. It cannot make a compromised host, dishonest adapter, or incorrectly registered tool safe. See [THREAT_MODEL.md](THREAT_MODEL.md).
@@ -233,7 +255,7 @@ SecureToolKit assumes model proposals, retrieved content, tool output, and absen
 | 3 — Schema Validation | Closed typed schemas, fail-closed validation, canonical request representation |
 | 4 — Intent Binding | Authenticated intent envelopes and explicit influence/provenance binding |
 | 5 — Policy Engine | Deterministic, fail-closed evaluation and explainable decisions |
-| 6 — Authorization | Scoped, expiring, single-use artifacts bound to canonical requests |
+| 6 — Authorization | Scoped, expiring structural artifacts with exact bindings and a single-use host contract |
 | 7 — Confirmation | Adapter contracts and challenge/response binding; no library-owned UI |
 | 8 — Audit | Privacy-minimized, tamper-evident event chain and export contracts |
 | 9 — Demo | Host-owned reference integration with a non-production executor |
