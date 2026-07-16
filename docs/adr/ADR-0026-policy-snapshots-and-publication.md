@@ -15,3 +15,10 @@ lifecycle transitions; retired entries are inspectable but ineligible.
 Evaluation is reproducible against an explicit snapshot. The API validates policy
 shape but does not authenticate administrators, persist, distribute, sign, or
 revoke snapshots.
+
+## RC0.1 amendment
+
+Policy publication requires the opaque host capability boundary and each snapshot
+retains its exact identity. Authorization issuance rejects a structurally valid
+policy snapshot published under a parallel boundary, even when IDs, versions,
+rules, and decisions are otherwise equal.

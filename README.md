@@ -4,14 +4,15 @@ SecureToolKit is a proposed Swift security library for placing a deterministic a
 
 The model proposes. SecureToolKit decides whether authority may be issued. The host application executes.
 
-> Project status: **Phase 6 — Authorization.** The package implements controlled
+> Project status: **RC0.1 security remediation over Phase 6.** The package implements controlled
 > immutable structural authorization artifacts, exact issuance and validation,
-> intersection-only scope, explicit lifetime, and a declarative single-use host
-> consumption contract. The 361-test suite, build, verbose tests, strict formatter
-> lint, and Phase 1–6 structural checks pass with Swift 6.0.3 in the official
-> Ubuntu container. It contains no confirmation behavior,
-> execution, persistence, replay store, networking, hashing, cryptography, trusted
-> clock, or platform adapter.
+> intersection-only scope including authenticated host authority, exact schema
+> and definition continuity, typed argument/resource binding, explicit lifetime,
+> and a declarative single-use host consumption contract. The 372-test suite,
+> build, verbose tests, strict formatter lint, and Phase 1–6 structural checks
+> pass under Swift 6.0.3 in the official Ubuntu container. macOS validation remains
+> pending. The package contains no confirmation behavior, execution, persistence,
+> replay store, networking, hashing, cryptography, trusted clock, or platform adapter.
 
 ## Problem statement
 
@@ -24,6 +25,9 @@ SecureToolKit defines a narrow layer that validates a registered tool proposal, 
 ```mermaid
 flowchart LR
     U["User / authenticated host context"] --> I["User intent"]
+    K["Retained HostCapabilityBoundary"] --> B
+    K --> A
+    K --> H
     M["Model output (untrusted)"] --> P["Tool proposal"]
     R["Tool registry"] --> V["Validation and canonicalization"]
     P --> V
@@ -52,6 +56,7 @@ flowchart LR
 
     subgraph HOST["Host-controlled boundary"]
       U
+      K
       I
       X
       C
@@ -111,9 +116,21 @@ let activeDefinition = try ToolDefinition(
     toolID: toolID,
     version: version,
     lifecycle: .active,
-    schemaReference: SchemaReference(
-        id: try SchemaID(validating: "payments-submit"),
-        version: .v1
+    schemaDefinition: try SchemaDefinition(
+        id: SchemaID(validating: "payments-submit"),
+        version: .v1,
+        root: ObjectSchema(fields: [
+            FieldDefinition(
+                name: FieldName(validating: "amount"),
+                requirement: .required,
+                kind: .signedInteger
+            ),
+            FieldDefinition(
+                name: FieldName(validating: "memo"),
+                requirement: .optional,
+                kind: .string
+            ),
+        ])
     ),
     maximumCapabilities: [Capability(id: .financialTransfer)],
     metadata: metadata
@@ -151,22 +168,7 @@ The exact identifier, lifecycle, snapshot, metadata, capability, and resource-li
 The host parses external input and preserves object field occurrences. SecureToolKit validates the resulting typed values against the exact schema bound to the resolved definition:
 
 ```swift
-let schema = try SchemaDefinition(
-    id: SchemaID(validating: "payments-submit"),
-    version: .v1,
-    root: ObjectSchema(fields: [
-        FieldDefinition(
-            name: FieldName(validating: "amount"),
-            requirement: .required,
-            kind: .signedInteger
-        ),
-        FieldDefinition(
-            name: FieldName(validating: "memo"),
-            requirement: .optional,
-            kind: .string
-        ),
-    ])
-)
+let schema = result.definition.schemaDefinition
 
 let arguments = StructuredObject(fields: [
     StructuredField(
@@ -232,8 +234,15 @@ authorization evidence through the only construction path,
 `AuthorizationIssuer`. Issuance rechecks the exact input, canonical request, tool
 definition, registry snapshot, policy snapshot, subject, tenant, session,
 delegation, generation, obligations, scope, and lifetime. Capability scope is the
-intersection of definition, intent, request, and policy; resource scope is the
-intersection of intent, request, and policy.
+intersection of definition, authenticated host authority, intent, request, and
+policy. Resource scope is derived from reviewed typed canonical arguments and
+intersected with host authority, intent, request, and policy.
+
+RC0.1 requires the host to retain one opaque `HostCapabilityBoundary` and pass it
+independently to authority bootstrap, issuance, and validation. Equal descriptive
+IDs from another boundary are not equivalent. See
+[docs/RC0_1_SECURITY_REMEDIATION.md](docs/RC0_1_SECURITY_REMEDIATION.md) and
+[docs/RC0_1_MIGRATION.md](docs/RC0_1_MIGRATION.md).
 
 `AuthorizationValidator` receives complete host expectations and an explicit
 time. It returns a reference plus `atomicSingleUseRequired`; it does not consume,

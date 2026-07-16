@@ -45,3 +45,10 @@ intersection or resource entitlement.
   and Phase 3 already defines exact canonical meaning.
 - **Return partial input with warnings:** rejected because missing or mismatched
   security facts must fail closed.
+
+## RC0.1 amendment
+
+The prior deferral of argument-to-resource semantics is closed. Requested
+resources must exactly equal resources derived by reviewed Phase 3 schema kinds,
+and both capabilities and resources must remain inside authenticated host
+authority. Exact tool-reference and schema equality replace partial ID matching.

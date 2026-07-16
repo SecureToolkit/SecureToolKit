@@ -232,11 +232,12 @@ public struct CapabilityID: Sendable, Hashable {
     }
 }
 
-/// A host-supplied identifier for a resource referenced by a proposal or capability.
+/// An exact identifier value for a resource referenced by schema-bound arguments or scope.
 ///
 /// Construction does not prove that the resource exists or that the subject may
-/// access it. Phase 2 capability declarations deliberately do not accept this
-/// type; resource constraint and policy semantics are deferred to Phase 5.
+/// access it. Public construction is an unvalidated claim; Phase 3 creates
+/// authority-relevant values only from reviewed `FieldKind.resourceID` nodes,
+/// and later scope types validate the identifier before policy can use it.
 public struct ResourceID: Sendable, Hashable {
     /// The host-supplied identifier value.
     public let rawValue: String

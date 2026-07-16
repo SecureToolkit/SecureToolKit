@@ -1,5 +1,14 @@
 # Invariant Test Matrix Through Phase 6
 
+## RC0.1 additions
+
+| Invariant | Enforcement | Negative regression evidence |
+|---|---|---|
+| INV-018 exact schema/tool continuity | `ToolDefinition.schemaDefinition`, `CanonicalRequest.toolReference`, exact Phase 3/4 equality | same schema ID/version with different structure; same tool identity with changed metadata |
+| INV-019 argument-derived resources | `FieldKind.resourceID`, `CanonicalRequest.boundResources`, exact Phase 4 resource equality | plain string yields no authority; requested/canonical resource mismatch rejects |
+| INV-020 capability-bound host authority | `HostCapabilityBoundary`, `HostAuthorityScope`, common-attestation authority, explicit issuance/validation boundary | capability/resource broadening and same-ID/different-boundary substitution reject |
+| INV-021 nonempty policy operands | publication validation for every collection predicate | table-driven empty operand regression for all collection predicates |
+
 Phase 6 constructs structural authorization evidence over authenticated input and
 deterministic policy. “Structurally supported” does not claim confirmation,
 cryptographic authenticity, trusted time, replay storage, atomic consumption,
@@ -72,7 +81,7 @@ audit-chain, or execution enforcement.
 | T-004 Confused deputy | Exact subject, tenant, session, structured intent, request, renewal, capability, and resource checks | Incorrect host authentication/delegation data remains outside the core guarantee |
 | T-006 TOCTOU | Explicit validity and evaluation time; freshness rechecked at complete input construction | No trusted clock, revocation, external resource precondition, or authorization-time validation yet |
 | T-009 Privilege escalation | Least-authority fact roles and exact attestation scope; separately attested delegation | Host authority publication is structural, not cryptographically authenticated |
-| T-010 Capability escalation | Requested/intended subsets and definition maximum tests; no wildcard/all capabilities | Final policy intersection and resource derivation are Phase 5 |
+| T-010 Capability escalation | Definition, host-authority, requested, intended, canonical-resource, and policy intersection tests; no wildcard/all capabilities | Host capability distribution remains an integration duty |
 | T-012 Malicious tool output | Tool output remains untrusted provenance/influence without exact evidence; transport does not upgrade content | Host pipelines may lose lineage; future policy must use the evidence conservatively |
 
 ## Phase 4 negative-test groups
@@ -99,12 +108,12 @@ audit-chain, or execution enforcement.
 
 - `Scripts/check_phase1_structure.py` preserves Phase 1 authority and package boundaries.
 - `Scripts/check_phase2_structure.py` preserves deterministic registry and non-execution boundaries.
-- `Scripts/check_phase3_structure.py` preserves closed schema/canonicalization behavior and the 88 Phase 1–3 test-method baseline while excluding named Phase 4 test files from that historical count.
-- `Scripts/check_phase4_structure.py` checks controlled constructors, all Phase 4 public `Sendable` values, exact `EvaluationInput` bindings, bounded collections, complete-influence evidence, trust-transformation guards, the exact 170-test pre-Phase-5 baseline, required ADRs, documentation, and absence of policy, authorization, execution, callback, raw content, secret, clock, randomness, Foundation, serialization, networking, persistence, hashing, and cryptography APIs.
-- `Scripts/check_phase5_structure.py` preserves the exact 256-test baseline, controlled
+- `Scripts/check_phase3_structure.py` preserves exact schema/resource binding and the 90-test RC0.1 Phase 1–3 baseline.
+- `Scripts/check_phase4_structure.py` checks controlled constructors, all Phase 4 public `Sendable` values, exact host authority and `EvaluationInput` bindings, bounded collections, complete-influence evidence, trust-transformation guards, the exact 178-test RC0.1 pre-Phase-5 baseline, required ADRs, documentation, and absence of policy, authorization, execution, callback, raw content, secret, clock, randomness, Foundation, serialization, networking, persistence, cryptographic hashing, and cryptography APIs.
+- `Scripts/check_phase5_structure.py` preserves the exact 265-test RC0.1 baseline, controlled
   decision/snapshot construction, closed bounded conditions, full-rule precedence,
   exact bindings, intersection-only scope, and the absence of Phase 6 or I/O behavior.
-- `Scripts/check_phase6_structure.py` preserves the exact 361-test suite, sole
+- `Scripts/check_phase6_structure.py` preserves the exact 372-test RC0.1 suite, sole
   issuer construction, immutable controlled authorization values, visible
   intersection proof, explicit validation time, single-use contract, required
   ADRs/example, and absence of execution, callback, persistence, networking,

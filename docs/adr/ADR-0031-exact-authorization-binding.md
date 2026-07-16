@@ -22,3 +22,10 @@ exact value equality. There is no latest-version lookup or partial matching.
 Any bound mutation invalidates validation. Artifacts may be larger than an
 identifier-only envelope, but Phase 6 remains deterministic and makes no hashing
 or cryptographic commitment claim.
+
+## RC0.1 amendment
+
+Exact binding includes the complete schema, Phase 3 tool-definition reference,
+argument-derived resource set, and authenticated host authority. Validation also
+requires the external host-retained capability boundary rather than trusting a
+value recovered from the artifact.

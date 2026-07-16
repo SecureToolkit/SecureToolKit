@@ -57,6 +57,8 @@ final class Phase1ValueTests: XCTestCase {
         requireSendable(ToolProposal.self)
         requireSendable(UserIntentEnvelope.self)
         requireSendable(SecurityContext.self)
+        requireSendable(HostCapabilityBoundary.self)
+        requireSendable(HostAuthorityScope.self)
         requireSendable(Provenance.self)
         requireSendable(Influence.self)
         requireSendable(TrustClass.self)

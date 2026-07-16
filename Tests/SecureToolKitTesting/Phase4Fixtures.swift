@@ -4,6 +4,7 @@ import XCTest
 let phase4Subject = SubjectID(rawValue: "subject-1")
 let phase4Tenant = TenantID(rawValue: "tenant-1")
 let phase4Session = SessionID(rawValue: "session-1")
+let phase4HostCapabilityBoundary = HostCapabilityBoundary()
 
 func phase4Time(_ value: UInt64 = 100) throws -> EpochSeconds {
     try EpochSeconds(value)
@@ -34,6 +35,8 @@ func phase4Scope(
 }
 
 func phase4Authority(
+    capabilityBoundary: HostCapabilityBoundary = phase4HostCapabilityBoundary,
+    scope: HostAuthorityScope? = nil,
     roles: [HostAttestationRole] = [
         .authenticationAuthority,
         .intentCaptureAuthority,
@@ -45,8 +48,14 @@ func phase4Authority(
     try HostAuthorityValidator.validate(
         HostAuthorityClaim(
             id: HostAuthorityID(validating: "host-authority"),
-            roles: roles
-        )
+            roles: roles,
+            scope: try scope
+                ?? HostAuthorityScope(
+                    capabilities: [.financialTransfer],
+                    resources: [ResourceID(rawValue: "invoice-1042")]
+                )
+        ),
+        capabilityBoundary: capabilityBoundary
     )
 }
 
@@ -93,6 +102,8 @@ func phase4IntentBinding(
     id: String = "intent-1",
     target: IntentTarget? = nil,
     session: SecuritySessionBinding = .session(phase4Session),
+    capabilities: [CapabilityID] = [.financialTransfer],
+    resources: [ResourceID] = [ResourceID(rawValue: "invoice-1042")],
     validity: ValidityWindow? = nil
 ) throws -> UserIntentAttestationBinding {
     try UserIntentClaim(
@@ -103,10 +114,8 @@ func phase4IntentBinding(
         sessionBinding: session,
         scope: IntentScope(
             target: try target ?? .exactRequest(makeCanonicalPhase3Request()),
-            capabilityScope: IntentCapabilityScope(capabilities: [.financialTransfer]),
-            resourceScope: IntentResourceScope(resources: [
-                ResourceID(rawValue: "invoice-1042")
-            ])
+            capabilityScope: IntentCapabilityScope(capabilities: capabilities),
+            resourceScope: IntentResourceScope(resources: resources)
         ),
         validity: validity ?? phase4Validity(),
         renewalGeneration: IntentRenewalGeneration(1),
@@ -115,6 +124,8 @@ func phase4IntentBinding(
 }
 
 func phase4ValidatedAttestations(
+    authority: HostAuthority? = nil,
+    capabilityBoundary: HostCapabilityBoundary = phase4HostCapabilityBoundary,
     scope: HostAttestationScope = phase4Scope(),
     validity: ValidityWindow? = nil,
     contextBinding: SecurityContextAttestationBinding? = nil,
@@ -126,6 +137,7 @@ func phase4ValidatedAttestations(
     includeDelegation: Bool = false,
     evaluationTime: EpochSeconds? = nil
 ) throws -> [ValidatedHostAttestation] {
+    let resolvedAuthority = try authority ?? phase4Authority()
     let resolvedValidity = try validity ?? phase4Validity()
     let resolvedContextBinding =
         try contextBinding
@@ -232,7 +244,8 @@ func phase4ValidatedAttestations(
     }
     return try HostAttestationValidator.validate(
         claims,
-        authority: phase4Authority(),
+        authority: resolvedAuthority,
+        capabilityBoundary: capabilityBoundary,
         evaluationTime: evaluationTime ?? phase4Time()
     )
 }
@@ -432,12 +445,35 @@ struct Phase4Fixture {
     let influences: ValidatedInfluenceSet
     let requestedScope: EvaluationScopeClaim
 
-    init(session: SecuritySessionBinding = .session(phase4Session)) throws {
+    init(
+        session: SecuritySessionBinding = .session(phase4Session),
+        capabilityBoundary: HostCapabilityBoundary = phase4HostCapabilityBoundary,
+        authorityScope: HostAuthorityScope? = nil,
+        intentCapabilities: [CapabilityID] = [.financialTransfer],
+        intentResources: [ResourceID] = [ResourceID(rawValue: "invoice-1042")],
+        requestedCapabilities: [CapabilityID] = [.financialTransfer],
+        requestedResources: [ResourceID] = [ResourceID(rawValue: "invoice-1042")]
+    ) throws {
         evaluationTime = try phase4Time()
         lookup = try makePhase3Lookup()
         canonicalRequest = try makeCanonicalPhase3Request()
         let scope = phase4Scope(session: session)
-        attestations = try phase4ValidatedAttestations(scope: scope)
+        let authority = try phase4Authority(
+            capabilityBoundary: capabilityBoundary,
+            scope: authorityScope
+        )
+        let intentBinding = try phase4IntentBinding(
+            target: .exactRequest(canonicalRequest),
+            session: session,
+            capabilities: intentCapabilities,
+            resources: intentResources
+        )
+        attestations = try phase4ValidatedAttestations(
+            authority: authority,
+            capabilityBoundary: capabilityBoundary,
+            scope: scope,
+            intentBinding: intentBinding
+        )
         securityContext = try phase4SecurityContext(
             session: session,
             attestations: attestations
@@ -446,6 +482,8 @@ struct Phase4Fixture {
             target: .exactRequest(canonicalRequest),
             lookup: lookup,
             session: session,
+            capabilities: intentCapabilities,
+            resources: intentResources,
             attestations: attestations
         )
         provenance = try phase4Provenance(scope: scope, attestations: attestations)
@@ -455,14 +493,13 @@ struct Phase4Fixture {
             attestations: attestations
         )
         requestedScope = try EvaluationScopeClaim(
-            capabilityScope: IntentCapabilityScope(capabilities: [.financialTransfer]),
-            resourceScope: IntentResourceScope(resources: [
-                ResourceID(rawValue: "invoice-1042")
-            ])
+            capabilityScope: IntentCapabilityScope(capabilities: requestedCapabilities),
+            resourceScope: IntentResourceScope(resources: requestedResources)
         )
     }
 
     func evaluationInput(
+        lookup: ToolLookupResult? = nil,
         canonicalRequest: CanonicalRequest? = nil,
         intent: UserIntentEnvelope? = nil,
         securityContext: SecurityContext? = nil,
@@ -475,7 +512,7 @@ struct Phase4Fixture {
         try EvaluationInputValidator.validate(
             version: .v1,
             canonicalRequest: canonicalRequest ?? self.canonicalRequest,
-            lookup: lookup,
+            lookup: lookup ?? self.lookup,
             intent: intent ?? self.intent,
             securityContext: securityContext ?? self.securityContext,
             requestedScope: requestedScope ?? self.requestedScope,

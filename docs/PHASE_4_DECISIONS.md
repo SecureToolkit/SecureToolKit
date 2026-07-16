@@ -1,5 +1,12 @@
 # Phase 4 Decisions
 
+## RC0.1 host capability boundary
+
+Authenticated bootstrap retains one opaque `HostCapabilityBoundary` and publishes
+`HostAuthority` with immutable capability/resource ceilings. Every applicable
+attestation in an `EvaluationInput` binds that exact authority. Requested
+resources equal the canonical argument-derived set.
+
 Phase 4 implements deterministic validation and exact binding of authenticated
 intent, security context, provenance, influence, host attestations, and one
 complete `EvaluationInput`. It does not implement policy evaluation, allow/deny

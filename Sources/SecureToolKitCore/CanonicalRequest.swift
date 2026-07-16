@@ -5,6 +5,12 @@
 /// authenticated context, credential, callback, implementation, or execution
 /// reference. Only `SchemaValidator` can construct it.
 public struct CanonicalRequest: Sendable, Hashable {
+    /// The exact snapshot-bound tool definition used during validation.
+    public let toolReference: ToolDefinitionReference
+
+    /// The complete exact schema structure used during validation.
+    public let schemaDefinition: SchemaDefinition
+
     /// The exact registry snapshot identity used for resolution.
     public let registrySnapshotID: ToolRegistrySnapshotID
 
@@ -32,6 +38,9 @@ public struct CanonicalRequest: Sendable, Hashable {
     /// The number of validated root fields present in the canonical request.
     public let validatedFieldCount: Int
 
+    /// Exact resources derived from reviewed resource-valued schema nodes.
+    public let boundResources: [ResourceID]
+
     private let representation: [UInt8]
 
     /// Returns an independent copy of the deterministic canonical bytes.
@@ -47,8 +56,11 @@ public struct CanonicalRequest: Sendable, Hashable {
         schema: SchemaDefinition,
         canonicalizationVersion: CanonicalizationVersion,
         validatedFieldCount: Int,
+        canonicalValue: CanonicalValue,
         representation: [UInt8]
     ) {
+        toolReference = lookup.reference
+        schemaDefinition = schema
         registrySnapshotID = lookup.reference.snapshotID
         registrySnapshotVersion = lookup.reference.snapshotVersion
         toolID = lookup.definition.toolID
@@ -58,7 +70,14 @@ public struct CanonicalRequest: Sendable, Hashable {
         schemaVersion = schema.version
         self.canonicalizationVersion = canonicalizationVersion
         self.validatedFieldCount = validatedFieldCount
+        boundResources = CanonicalRequest.collectResources(from: canonicalValue)
         self.representation = representation
+    }
+
+    private static func collectResources(from value: CanonicalValue) -> [ResourceID] {
+        var resources = Set<ResourceID>()
+        value.collectResources(into: &resources)
+        return resources.sorted { $0.rawValue < $1.rawValue }
     }
 }
 
@@ -83,8 +102,7 @@ public enum SchemaValidator: Sendable {
             throw SchemaValidationError.make(.proposalIdentityMismatch)
         }
         guard
-            lookup.definition.schemaReference.id == schema.id,
-            lookup.definition.schemaReference.version == schema.version
+            lookup.definition.schemaDefinition == schema
         else {
             throw SchemaValidationError.make(.schemaReferenceMismatch)
         }
@@ -109,6 +127,7 @@ public enum SchemaValidator: Sendable {
             schema: schema,
             canonicalizationVersion: canonicalizationVersion,
             validatedFieldCount: canonicalFields.count,
+            canonicalValue: canonicalRoot,
             representation: representation
         )
     }
@@ -186,6 +205,19 @@ public enum SchemaValidator: Sendable {
         case (.string, .string(let value)):
             try validateString(value, path: path)
             return .string(value)
+
+        case (.resourceID, .string(let value)):
+            try validateString(value, path: path)
+            do {
+                try SchemaModelValidation.validateRestrictedName(
+                    value,
+                    reason: .invalidString,
+                    maximumLength: SchemaLimits.maximumNameLength
+                )
+            } catch {
+                throw SchemaValidationError.make(.invalidString, path: path)
+            }
+            return .resourceID(ResourceID(rawValue: value))
 
         case (.bool, .bool(let value)):
             return .bool(value)
@@ -270,12 +302,30 @@ private struct CanonicalField: Sendable, Hashable {
 
 private indirect enum CanonicalValue: Sendable, Hashable {
     case string(String)
+    case resourceID(ResourceID)
     case bool(Bool)
     case signedInteger(Int64)
     case unsignedInteger(UInt64)
     case enumeration(String)
     case array([CanonicalValue])
     case object([CanonicalField])
+
+    func collectResources(into resources: inout Set<ResourceID>) {
+        switch self {
+        case .resourceID(let resource):
+            resources.insert(resource)
+        case .array(let values):
+            for value in values {
+                value.collectResources(into: &resources)
+            }
+        case .object(let fields):
+            for field in fields {
+                field.value.collectResources(into: &resources)
+            }
+        case .string, .bool, .signedInteger, .unsignedInteger, .enumeration:
+            break
+        }
+    }
 }
 
 private enum CanonicalEncoding {
@@ -377,6 +427,9 @@ private struct CanonicalByteWriter {
         case .string(let string):
             try appendByte(0x10)
             try appendString(string)
+        case .resourceID(let resource):
+            try appendByte(0x18)
+            try appendString(resource.rawValue)
         case .bool(let boolean):
             try appendByte(boolean ? 0x12 : 0x11)
         case .signedInteger(let integer):

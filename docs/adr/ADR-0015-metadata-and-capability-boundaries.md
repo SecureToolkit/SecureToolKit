@@ -35,3 +35,10 @@ Use a closed five-item capability scaffolding vocabulary. A definition declares 
 - Production capability taxonomy ownership, versioning, and compatibility.
 - Resource constraint representation and deterministic intersection in Phase 5.
 - Host localization and accessible confirmation rendering without allowing display text to influence authorization.
+
+## RC0.1 amendment
+
+The definition's maximum remains a ceiling, but authorization additionally
+requires authenticated host authority, intent, request, and policy membership.
+The exact definition, including metadata and lifecycle, is retained from Phase 3
+through authorization so same-identity substitution cannot change classification.

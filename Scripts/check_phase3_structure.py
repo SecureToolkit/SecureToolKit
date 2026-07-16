@@ -98,7 +98,7 @@ def check_sources() -> None:
         "persistence API": r"\b(?:FileManager|UserDefaults|CoreData|SQLite|Keychain)\b",
         "ambient state": r"\b(?:Locale|TimeZone|Date|UUID|ProcessInfo|getenv|random)\b",
         "parser API": r"\b(?:Parser|parse|decode|deserialize)\b",
-        "hashing or cryptography": r"\b(?:Hasher|CryptoKit|CommonCrypto|SHA\w*|HMAC|digest)\b",
+        "hashing or cryptography": r"\b(?:CryptoKit|CommonCrypto|SHA\w*|HMAC|digest)\b",
         "tool execution API": r"\bfunc\s+(?:execute|invoke|runTool|callTool)\b",
         "stored executable function": r"\b(?:let|var)\s+\w+\s*:\s*[^\n=]*->",
         "escaping callback": r"@escaping",
@@ -107,6 +107,8 @@ def check_sources() -> None:
     for description, pattern in forbidden.items():
         if re.search(pattern, code, flags=re.MULTILINE | re.IGNORECASE):
             fail(f"core source contains prohibited {description}")
+    if any("Hasher" in path.read_text(encoding="utf-8") for path in source_files):
+        fail("core source must not use explicit hashing")
 
     phase3_paths = [
         CORE / "SchemaErrors.swift",
@@ -165,8 +167,17 @@ def check_sources() -> None:
 
     definition_source = (CORE / "ToolDefinitions.swift").read_text(encoding="utf-8")
     definition_body = strip_comments(declaration_body(definition_source, "ToolDefinition"))
-    if "public let schemaReference: SchemaReference" not in definition_body:
-        fail("ToolDefinition must bind one exact schema reference")
+    if "public let schemaDefinition: SchemaDefinition" not in definition_body:
+        fail("ToolDefinition must bind complete exact schema content")
+    for token in (
+        "public let toolReference: ToolDefinitionReference",
+        "public let schemaDefinition: SchemaDefinition",
+        "public let boundResources: [ResourceID]",
+        "case resourceID",
+        "lookup.definition.schemaDefinition == schema",
+    ):
+        if token not in combined:
+            fail(f"missing RC0.1 exact Phase 3 binding {token!r}")
 
     for path in source_files:
         lines = path.read_text(encoding="utf-8").splitlines()
@@ -195,8 +206,15 @@ def check_tests_and_docs() -> None:
         ):
             continue
         test_count += len(re.findall(r"^\s*func\s+test", path.read_text(encoding="utf-8"), re.MULTILINE))
-    if test_count != 88:
-        fail(f"expected exact Phase 1-3 baseline of 88 XCTest methods, found {test_count}")
+    if test_count != 90:
+        fail(f"expected exact RC0.1 Phase 1-3 baseline of 90 XCTest methods, found {test_count}")
+    canonical_tests = (ROOT / "Tests" / "SecureToolKitTesting" / "CanonicalRequestTests.swift").read_text(encoding="utf-8")
+    for test in (
+        "testSameSchemaIdentityAndVersionWithDifferentContentRejects",
+        "testReviewedResourceKindDerivesExactResourcesAndDistinctBytes",
+    ):
+        if test not in canonical_tests:
+            fail(f"missing RC0.1 regression test {test}")
 
     required = (
         ROOT / "docs" / "PHASE_3_DECISIONS.md",

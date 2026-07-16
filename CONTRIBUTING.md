@@ -1,9 +1,11 @@
 # Contributing to SecureToolKit
 
-SecureToolKit is currently in Phase 4. Contributions must preserve the
-architecture contract, registry, canonical-request format, controlled host-fact
-construction, intent/provenance/influence bindings, and execution boundary. Do
-not introduce Phase 5 policy or later behavior without explicit phase approval.
+SecureToolKit is currently in RC0.1 security remediation over Phase 6.
+Contributions must preserve the architecture contract, exact registry/schema/tool
+continuity, argument-derived resources, capability-bound host authority,
+intent/provenance/influence bindings, deterministic policy, structural
+authorization, and execution boundary. Do not introduce Phase 7 confirmation or
+later behavior without explicit phase approval.
 
 ## Before contributing
 

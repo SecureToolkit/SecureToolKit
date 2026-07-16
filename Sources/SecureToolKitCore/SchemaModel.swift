@@ -146,6 +146,12 @@ public indirect enum FieldKind: Sendable, Hashable {
     /// An exact printable ASCII string subject to the Phase 3 string policy.
     case string
 
+    /// An exact resource identifier whose validated value is authority-relevant.
+    ///
+    /// This reviewed semantic kind is the only Phase 3 path from arguments to
+    /// resource policy. It is not a caller-supplied field path or host assertion.
+    case resourceID
+
     /// An exact Boolean.
     case bool
 
@@ -327,7 +333,7 @@ enum SchemaModelValidation {
         }
 
         switch kind {
-        case .string, .bool, .signedInteger, .unsignedInteger, .enumeration:
+        case .string, .resourceID, .bool, .signedInteger, .unsignedInteger, .enumeration:
             return
         case .array(let element):
             let nextDepth = depth + 1

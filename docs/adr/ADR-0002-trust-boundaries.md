@@ -29,3 +29,9 @@ Missing provenance is untrusted. Missing policy denies. An adapter is trusted on
 ## Open questions
 
 The exact verifier/consumer boundary, portable artifact option, and host conformance mechanism are deferred to Phase 6.
+
+## RC0.1 amendment
+
+An opaque in-process `HostCapabilityBoundary` now separates authenticated host
+bootstrap from parallel same-process authority chains. The host must retain and
+least-privilege that capability; it is not cryptographic or process isolation.

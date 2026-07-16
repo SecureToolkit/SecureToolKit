@@ -117,12 +117,14 @@ def check_sources() -> None:
         "toolID",
         "version",
         "lifecycle",
-        "schemaReference",
+        "schemaDefinition",
         "maximumCapabilities",
         "metadata",
     }
     if definition_properties != expected_definition_properties:
         fail("ToolDefinition stored-property boundary changed without structural review")
+    if "public var schemaReference: SchemaReference" not in definition_body:
+        fail("ToolDefinition must derive its schema reference from exact stored schema content")
     for token in (
         "URL",
         "endpoint",

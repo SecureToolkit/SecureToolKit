@@ -21,7 +21,7 @@ This document defines semantic responsibilities and API philosophy. Phase 1 intr
 
 ### `ToolDefinition`
 
-An immutable, versioned declaration registered by an authorized host path. It identifies one exact tool/version, lifecycle, exact schema reference, maximum capabilities, and typed metadata. It contains no schema implementation, executable closure, endpoint, or implicit authority. Later authorization binds the exact definition and snapshot.
+An immutable, versioned declaration registered by an authorized host path. It identifies one exact tool/version and owns its complete immutable schema, lifecycle, maximum capabilities, and typed metadata. It contains no parser, executable closure, endpoint, or implicit authority. Later authorization binds the exact definition and snapshot.
 
 ### `ToolProposal`
 
@@ -69,8 +69,8 @@ A host-attested snapshot of authenticated subject, tenant, session, delegated au
 
 ## Supporting conceptual types
 
-- **CanonicalRequest:** validated tool identity plus canonical arguments and all applicable version bindings.
-- **EvaluationInput:** complete immutable bundle of canonical request, intent, provenance/influence, security context, registry snapshot, policy snapshot, and trusted time.
+- **CanonicalRequest:** validated exact tool definition, complete schema, canonical arguments, reviewed argument-derived resources, and all applicable version bindings.
+- **EvaluationInput:** complete immutable bundle of canonical request, host authority, intent, provenance/influence, security context, registry/policy bindings, and explicit host-supplied comparison time.
 - **DecisionReason:** stable machine-readable reason code plus safe diagnostics; free text is never an authorization input.
 - **ConfirmationResponse:** host-attested response bound to an exact challenge and authenticated subject.
 - **ConsumptionReceipt:** host evidence that one authorization was atomically consumed; design deferred to Phase 6.
@@ -112,12 +112,12 @@ The API must not expose convenience initializers that synthesize trusted provena
 - `SchemaID`, `SchemaVersion`, and `SchemaReference` identify one exact schema contract. `CanonicalizationVersion` is separate and has no inferred compatibility with schema versions.
 - `FieldName` and `EnumCaseName` are restricted exact lowercase ASCII values. Construction never trims, folds case, normalizes, or repairs.
 - `FieldRequirement` makes required versus optional presence explicit. Optional absence supplies no default; null is never accepted.
-- `FieldKind` is a finite inline closed vocabulary: string, Boolean, signed `Int64`, unsigned `UInt64`, closed enum, ordered array, and closed object.
+- `FieldKind` is a finite inline closed vocabulary: ordinary string, reviewed resource identifier, Boolean, signed `Int64`, unsigned `UInt64`, closed enum, ordered array, and closed object.
 - `StructuredObject` uses `[StructuredField]`, not a dictionary, to preserve duplicate occurrences for rejection. `StructuredValue` contains typed host-parsed values and has no parser or coercion API.
 - `SchemaDefinition` validates maximum depth and schema-node bounds at construction. `ObjectSchema` and `EnumSchema` reject duplicates and establish exact ordering.
 - `SchemaValidator.canonicalRequest` accepts only a non-publicly constructible `ToolLookupResult`, an exact matching schema, the exact `ToolProposal`, and an understood canonicalization version. Proposal tool/version must match the lookup before argument validation.
 - `SchemaValidationError` contains a stable reason, optional safe schema-derived path, and optional public limit. It never echoes rejected input.
-- `CanonicalRequest` has no public initializer and exposes no canonical field collection. Its `canonicalBytes()` method returns an independent copy of its opaque deterministic representation.
+- `CanonicalRequest` has no public initializer, retains the exact snapshot-bound definition and schema plus resources derived only from `resourceID` nodes, and exposes no canonical field collection. Its `canonicalBytes()` method returns an independent copy of its opaque deterministic representation.
 
 All Phase 3 types are immutable `Sendable` values. No actor is needed because schema construction, validation, and canonicalization have no shared mutable state.
 
@@ -132,8 +132,9 @@ All Phase 3 types are immutable `Sendable` values. No actor is needed because sc
   `EvaluationInput` expose no public initializer. Narrow validators construct
   them after exact structural checks.
 - `HostAuthorityValidator` and `HostAttestationValidator` are authority-sensitive
-  host integration APIs. They implement no signature or caller authentication;
-  applications must prevent model-controlled code from reaching them.
+  host integration APIs requiring the independently retained
+  `HostCapabilityBoundary`. They implement no signature or caller authentication;
+  applications must prevent model-controlled code from obtaining that boundary.
 - `ValidityWindow` uses explicit bounded `EpochSeconds`, inclusive not-before,
   and exclusive expiry. Every validation API requires explicit evaluation time.
 - `IntentTarget` is closed to an exact canonical request or an exact
@@ -163,7 +164,8 @@ The complete example is in [Examples/PHASE_4.md](Examples/PHASE_4.md).
   `PolicyRule` validates and normalizes the full bounded tree.
 - `PolicyScopeConstraint` is an exact ceiling. Empty means none, not unrestricted.
 - `PolicyDefinition` sorts unique rules. `PolicyDraft` publishes immutable exact
-  snapshots; `lookup` requires ID and version and rejects retired policy.
+  snapshots bound to the host capability boundary; `lookup` requires ID and
+  version and rejects retired policy.
 - `PolicyEvaluator.evaluate` is a pure namespace operation over explicit values.
   It evaluates all rules and constructs the only evaluated `PolicyDecision`.
 - `PolicyDecision` has no public initializer. Its `.allow` outcome is evidence
@@ -202,3 +204,17 @@ Security failures should be typed and stable enough for policy, tests, and audit
 ## Evolution
 
 Security-critical encodings, schemas, identifiers, policies, and artifacts require explicit versions. Forward compatibility does not mean accepting unknown fields or enums: a consumer that does not understand a version rejects it. Additive changes require a new understood schema/version or a field explicitly designated as non-security-relevant by the contract.
+
+## RC0.1 capability and structural APIs
+
+- `HostCapabilityBoundary` is a reference-identity capability retained by the
+  host; authoritative values expose no method to recover it.
+- `HostAuthorityScope` is an immutable, nonempty upper bound, never a default or
+  grant.
+- `ToolDefinition` requires complete schema content. Identifier-only construction
+  is unavailable.
+- `FieldKind.resourceID` is the reviewed resource-binding vocabulary. There is no
+  generic key path, closure, parser hook, or caller-defined extractor.
+- Issuance and validation require the independently retained host boundary.
+  Convenience overloads that derive it from an artifact are prohibited.
+- Collection-valued policy predicates reject empty operands at construction.

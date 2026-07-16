@@ -26,6 +26,11 @@ same-ID substitution. Model content cannot create or upgrade them. Phase 4 attes
 non-cryptographic evidence; trusted time, signatures, trust stores, and identity
 provider integration remain host/later-phase responsibilities.
 
+RC0.1 adds one opaque `HostCapabilityBoundary` retained by authenticated host
+bootstrap. `HostAuthority` binds that exact in-process identity plus immutable
+capability and resource ceilings. Every applicable attestation must carry the
+same authority. A parallel boundary with reused descriptive IDs is not equal.
+
 ### SecureToolKit
 
 Within its trust boundary, SecureToolKit is responsible for registry lookup, strict validation of host-parsed structured values, canonicalization, intent/provenance binding, deterministic policy evaluation, authorization construction, idempotency contracts, and privacy-minimized audit event production. Wire parsing remains a host responsibility and must preserve duplicates and exact value types.
@@ -57,8 +62,10 @@ decision permitted one exact action. In Phase 6 it binds:
 - the complete exact canonical request and tool definition;
 - the complete exact evaluation input, registry snapshot, policy snapshot, and
   policy decision;
-- capabilities intersected across definition, intent, request, and policy;
-- resources intersected across intent, request, and policy;
+- capabilities intersected across definition, host authority, intent, request,
+  and policy;
+- resources derived from reviewed typed arguments and intersected across host
+  authority, intent, request, and policy;
 - explicit issue, expiry, maximum lifetime, evaluation time, and renewal facts;
 - replay and future consumption identities bound to subject, tenant, session,
   delegation, and request scope.
@@ -78,6 +85,11 @@ canonicalization version, arguments, subject, tenant, session, delegation,
 intent, evaluation input, policy snapshot, decision, capability/resource scope,
 lifetime, replay identity, consumption identity, version, or generation
 invalidates Phase 6 authorization validation.
+
+Schema identity includes exact schema content. `ToolDefinition` owns that
+content, and `CanonicalRequest` retains it plus the exact tool reference.
+Authority-relevant resources originate only from `FieldKind.resourceID` nodes;
+Phase 4 denies when requested resources do not exactly equal that derived set.
 
 ## Provenance and influence
 
@@ -148,8 +160,9 @@ The architecture assumes:
 - The host correctly authenticates subjects and protects its roots of trust.
 - Tool definitions and policies are provisioned through an authorized administrative path.
 - Executors refuse absent, invalid, expired, mismatched, or consumed authorization.
-- Host authority/attestation validator entry points are reachable only from an
-  authenticated integration path and never directly from model-controlled code.
+- The host creates and retains its exact `HostCapabilityBoundary` in authenticated
+  bootstrap code, withholds it from model-controlled and untrusted plugin paths,
+  and supplies it independently to issuance and validation.
 - Hosts treat Phase 6 explicit time as untrusted unless their integration supplies
   a trustworthy source, and they do not perform side effects until a future atomic
   consumption facility enforces the returned contract.

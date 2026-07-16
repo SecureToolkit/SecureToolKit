@@ -1,5 +1,11 @@
 # Phase 2 Decisions
 
+## RC0.1 amendment
+
+The earlier schema-reference-only separation is superseded for exact continuity:
+`ToolDefinition` now retains one complete immutable `SchemaDefinition` while
+remaining non-executable and non-authoritative. See `RC0_1_MIGRATION.md`.
+
 Phase 2 implements the deterministic Tool Registry only. It does not implement schema validation, canonical arguments, authenticated intent, provenance verification, policy, authorization, confirmation, audit integrity, adapters, persistence, networking, or execution.
 
 ## Identity syntax

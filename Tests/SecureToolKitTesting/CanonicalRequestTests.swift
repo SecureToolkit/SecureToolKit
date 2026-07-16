@@ -163,7 +163,7 @@ final class CanonicalRequestTests: XCTestCase {
 
     func testEmptyObjectHasStableDocumentedV1Vector() throws {
         let schema = try makePhase3Schema(id: "empty", fields: [])
-        let lookup = try makePhase3Lookup(schemaID: "empty")
+        let lookup = try makePhase3Lookup(schemaID: "empty", schemaDefinition: schema)
         let request = try SchemaValidator.canonicalRequest(
             for: lookup,
             schema: schema,
@@ -200,6 +200,125 @@ final class CanonicalRequestTests: XCTestCase {
         XCTAssertEqual(request.schemaID.rawValue, "payments-submit")
         XCTAssertEqual(request.schemaVersion, .v1)
         XCTAssertEqual(request.canonicalizationVersion, .v1)
+        XCTAssertEqual(request.toolReference.definition.id, request.definitionID)
+        XCTAssertEqual(request.schemaDefinition, request.toolReference.definition.schemaDefinition)
+        XCTAssertEqual(request.boundResources, [ResourceID(rawValue: "invoice-1042")])
+    }
+
+    func testSameSchemaIdentityAndVersionWithDifferentContentRejects() throws {
+        let bound = try makePhase3Schema(
+            id: "resource-schema",
+            fields: [
+                FieldDefinition(
+                    name: FieldName(validating: "target"),
+                    requirement: .required,
+                    kind: .resourceID
+                )
+            ]
+        )
+        let substituted = try makePhase3Schema(
+            id: "resource-schema",
+            fields: [
+                FieldDefinition(
+                    name: FieldName(validating: "target"),
+                    requirement: .required,
+                    kind: .string
+                )
+            ]
+        )
+        let arguments = StructuredObject(fields: [
+            try phase3Field("target", .string("invoice-1042"))
+        ])
+        let lookup = try makePhase3Lookup(
+            schemaID: "resource-schema",
+            schemaDefinition: bound
+        )
+
+        assertSchemaError(.schemaReferenceMismatch) {
+            _ = try SchemaValidator.canonicalRequest(
+                for: lookup,
+                schema: substituted,
+                proposal: makePhase3Proposal(arguments: arguments),
+                canonicalizationVersion: .v1
+            )
+        }
+    }
+
+    func testReviewedResourceKindDerivesExactResourcesAndDistinctBytes() throws {
+        let resourceSchema = try makePhase3Schema(
+            id: "typed-resource",
+            fields: [
+                FieldDefinition(
+                    name: FieldName(validating: "target"),
+                    requirement: .required,
+                    kind: .resourceID
+                )
+            ]
+        )
+        let stringSchema = try makePhase3Schema(
+            id: "plain-string",
+            fields: [
+                FieldDefinition(
+                    name: FieldName(validating: "target"),
+                    requirement: .required,
+                    kind: .string
+                )
+            ]
+        )
+        let arguments = StructuredObject(fields: [
+            try phase3Field("target", .string("invoice-1042"))
+        ])
+        let resourceRequest = try makeCanonicalPhase3Request(
+            schema: resourceSchema,
+            arguments: arguments
+        )
+        let stringRequest = try makeCanonicalPhase3Request(
+            schema: stringSchema,
+            arguments: arguments
+        )
+
+        XCTAssertEqual(resourceRequest.boundResources, [ResourceID(rawValue: "invoice-1042")])
+        XCTAssertTrue(stringRequest.boundResources.isEmpty)
+        XCTAssertNotEqual(resourceRequest.canonicalBytes(), stringRequest.canonicalBytes())
+
+        let collectionSchema = try makePhase3Schema(
+            id: "resource-collection",
+            fields: [
+                FieldDefinition(
+                    name: FieldName(validating: "targets"),
+                    requirement: .required,
+                    kind: .array(.resourceID)
+                )
+            ]
+        )
+        let collectionRequest = try makeCanonicalPhase3Request(
+            schema: collectionSchema,
+            arguments: StructuredObject(fields: [
+                try phase3Field(
+                    "targets",
+                    .array([
+                        .string("invoice-2"),
+                        .string("invoice-1"),
+                        .string("invoice-2"),
+                    ])
+                )
+            ])
+        )
+        XCTAssertEqual(
+            collectionRequest.boundResources,
+            [ResourceID(rawValue: "invoice-1"), ResourceID(rawValue: "invoice-2")]
+        )
+
+        for invalid in ["Invoice-1042", String(repeating: "a", count: 65)] {
+            assertSchemaError(.invalidString) {
+                _ = try makeCanonicalPhase3Request(
+                    schema: resourceSchema,
+                    arguments: StructuredObject(fields: [
+                        try phase3Field("target", .string(invalid))
+                    ])
+                )
+            }
+        }
     }
 }
 

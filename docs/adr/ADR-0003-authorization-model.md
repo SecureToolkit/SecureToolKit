@@ -11,7 +11,11 @@ A boolean allow result is easy to replay, misapply, or detach from the exact act
 
 SecureToolKit will issue a scoped `Authorization` only after all invariant checks and any required confirmation succeed. It binds authenticated subject/context, exact tool and definition versions, canonical arguments, intent, granted capabilities, policy/decision, confirmation where applicable, finite lifetime, and a single-use/idempotency identity.
 
-Authorization is never reusable and never broader than the intersection of definition maximum, host authority, user intent, and policy. The executor requires the artifact, verifies exact request matching, and atomically consumes it before side effects.
+Authorization is never reusable and never broader than the intersection of
+definition maximum, host authority, user intent, requested scope, and policy.
+Resource authority must additionally originate in reviewed canonical arguments.
+The executor requires the artifact, verifies exact request matching, and
+atomically consumes it before side effects.
 
 ## Consequences
 
@@ -28,3 +32,9 @@ Authorization is never reusable and never broader than the intersection of defin
 ## Open questions
 
 Opaque versus portable artifact, protection algorithms, trusted time semantics, revocation, atomic consumption, and distributed idempotency must be decided before Phase 6 implementation.
+
+## RC0.1 amendment
+
+The host-authority term is now an explicit immutable capability/resource ceiling
+bound to one opaque host capability boundary. Resource scope additionally comes
+from reviewed typed canonical arguments and cannot be supplied solely by the host.

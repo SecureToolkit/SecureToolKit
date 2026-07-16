@@ -123,9 +123,17 @@ public enum AuthorizationValidator: Sendable {
     /// Validates all bindings and explicit lifetime without consuming authority.
     public static func validate(
         _ authorization: Authorization,
+        hostCapabilityBoundary: HostCapabilityBoundary,
         context: AuthorizationValidationContext,
         evaluationTime: EpochSeconds
     ) throws -> AuthorizationValidationResult {
+        guard
+            authorization.binding.evaluationInput.hostAuthority.isBound(
+                to: hostCapabilityBoundary
+            ), authorization.binding.policySnapshot.isBound(to: hostCapabilityBoundary)
+        else {
+            throw AuthorizationError.make(.hostAuthorityMismatch, field: .hostAuthority)
+        }
         try validateVersionAndGeneration(authorization, context: context)
         try validateBinding(authorization, context: context)
         try validateScope(authorization, context: context)
@@ -169,6 +177,9 @@ public enum AuthorizationValidator: Sendable {
         guard binding.toolDefinition == context.toolDefinition,
             binding.toolDefinition == binding.evaluationInput.toolReference.definition
         else { throw AuthorizationError.make(.toolMismatch, field: .tool) }
+        guard binding.hostAuthority == binding.evaluationInput.hostAuthority else {
+            throw AuthorizationError.make(.hostAuthorityMismatch, field: .hostAuthority)
+        }
         guard binding.registrySnapshot == context.registrySnapshot else {
             throw AuthorizationError.make(.registryMismatch, field: .registry)
         }

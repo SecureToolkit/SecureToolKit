@@ -21,3 +21,9 @@ capability.
 Callers can inspect and validate issued values but cannot construct them through
 the public API. A compromised host remains outside the guarantee. Cryptographic
 authenticity is not claimed.
+
+## RC0.1 amendment
+
+Issuance requires possession of the exact opaque host capability boundary bound
+to the evaluation input. A parallel boundary cannot issue over an existing input.
+This is an in-process capability contract, not cryptographic authentication.

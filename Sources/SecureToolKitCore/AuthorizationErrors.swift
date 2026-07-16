@@ -13,6 +13,7 @@ public enum AuthorizationFailureReason: Sendable, Hashable {
     case canonicalRequestMismatch
     case toolMismatch
     case registryMismatch
+    case hostAuthorityMismatch
     case subjectMismatch
     case tenantMismatch
     case sessionMismatch
@@ -37,6 +38,7 @@ public enum AuthorizationField: Sendable, Hashable {
     case canonicalRequest
     case tool
     case registry
+    case hostAuthority
     case subject
     case tenant
     case session

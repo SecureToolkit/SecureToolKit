@@ -2,8 +2,7 @@
 ///
 /// This immutable registry value is classification metadata only. Construction
 /// does not grant the capability, authenticate host authority, express user
-/// intent, evaluate policy, or authorize execution. Resource constraints and
-/// capability intersection remain deferred to Phase 5.
+/// intent, evaluate policy, or authorize execution.
 public struct Capability: Sendable, Hashable {
     /// The closed Phase 2 capability category.
     public let id: CapabilityID
@@ -198,9 +197,8 @@ public struct ToolMetadata: Sendable, Hashable {
 /// An immutable, non-executable declaration published in a registry snapshot.
 ///
 /// An authorized host configuration path supplies definitions. The type stores
-/// exact identity, lifecycle, schema reference, maximum capability
-/// classifications, and typed metadata only. It contains no schema
-/// implementation, canonical arguments,
+/// exact identity, lifecycle, complete immutable schema, maximum capability
+/// classifications, and typed metadata only. It contains no canonical arguments,
 /// policy, authorization state, endpoint, URL, callback, closure, or executor.
 public struct ToolDefinition: Sendable, Hashable {
     /// The host-supplied identity of this immutable definition.
@@ -215,8 +213,13 @@ public struct ToolDefinition: Sendable, Hashable {
     /// The explicit lifecycle state in the containing snapshot.
     public let lifecycle: ToolLifecycleState
 
-    /// The exact immutable schema identity and version required by this definition.
-    public let schemaReference: SchemaReference
+    /// The complete exact immutable schema required by this definition.
+    public let schemaDefinition: SchemaDefinition
+
+    /// The exact schema identity and version derived from the complete definition.
+    public var schemaReference: SchemaReference {
+        SchemaReference(id: schemaDefinition.id, version: schemaDefinition.version)
+    }
 
     /// Sorted unique maximum capability declarations, never granted capabilities.
     public let maximumCapabilities: [Capability]
@@ -232,7 +235,7 @@ public struct ToolDefinition: Sendable, Hashable {
         toolID: ToolID,
         version: ToolVersion,
         lifecycle: ToolLifecycleState,
-        schemaReference: SchemaReference,
+        schemaDefinition: SchemaDefinition,
         maximumCapabilities: [Capability],
         metadata: ToolMetadata
     ) throws {
@@ -260,7 +263,7 @@ public struct ToolDefinition: Sendable, Hashable {
         self.toolID = toolID
         self.version = version
         self.lifecycle = lifecycle
-        self.schemaReference = schemaReference
+        self.schemaDefinition = schemaDefinition
         self.maximumCapabilities = maximumCapabilities.sorted {
             $0.id.rawValue < $1.id.rawValue
         }
@@ -271,7 +274,7 @@ public struct ToolDefinition: Sendable, Hashable {
         id == other.id
             && toolID == other.toolID
             && version == other.version
-            && schemaReference == other.schemaReference
+            && schemaDefinition == other.schemaDefinition
             && maximumCapabilities == other.maximumCapabilities
             && metadata == other.metadata
     }

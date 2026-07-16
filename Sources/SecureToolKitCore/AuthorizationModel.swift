@@ -174,6 +174,8 @@ public struct AuthorizationBinding: Sendable, Hashable {
     public let canonicalRequest: CanonicalRequest
     /// Exact immutable tool definition.
     public let toolDefinition: ToolDefinition
+    /// Exact authenticated host authority and its immutable ceilings.
+    public let hostAuthority: HostAuthority
     /// Complete immutable registry snapshot.
     public let registrySnapshot: ToolRegistrySnapshot
     /// Complete immutable policy snapshot.
@@ -197,6 +199,7 @@ public struct AuthorizationBinding: Sendable, Hashable {
         self.evaluationInput = evaluationInput
         canonicalRequest = evaluationInput.canonicalRequest
         toolDefinition = evaluationInput.toolReference.definition
+        hostAuthority = evaluationInput.hostAuthority
         self.registrySnapshot = registrySnapshot
         self.policySnapshot = policySnapshot
         subjectID = evaluationInput.securityContext.subjectID

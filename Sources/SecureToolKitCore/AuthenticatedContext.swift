@@ -598,11 +598,6 @@ func validateScopeIdentifiers(
 }
 
 func requestMatchesLookup(_ request: CanonicalRequest, lookup: ToolLookupResult) -> Bool {
-    request.registrySnapshotID == lookup.reference.snapshotID
-        && request.registrySnapshotVersion == lookup.reference.snapshotVersion
-        && request.toolID == lookup.definition.toolID
-        && request.toolVersion == lookup.definition.version
-        && request.definitionID == lookup.definition.id
-        && request.schemaID == lookup.definition.schemaReference.id
-        && request.schemaVersion == lookup.definition.schemaReference.version
+    request.toolReference == lookup.reference
+        && request.schemaDefinition == lookup.definition.schemaDefinition
 }

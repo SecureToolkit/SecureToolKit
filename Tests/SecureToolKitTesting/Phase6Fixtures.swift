@@ -35,9 +35,11 @@ struct Phase6Fixture {
         registrySnapshot: ToolRegistrySnapshot? = nil,
         policySnapshot: PolicySnapshot? = nil,
         expiresAt: UInt64 = 105,
-        maximumLifetime: UInt64 = 10
+        maximumLifetime: UInt64 = 10,
+        hostCapabilityBoundary: HostCapabilityBoundary = phase4HostCapabilityBoundary
     ) throws -> Authorization {
         try AuthorizationIssuer.issue(
+            hostCapabilityBoundary: hostCapabilityBoundary,
             id: AuthorizationID(validating: id),
             replayID: AuthorizationReplayID(validating: replayID),
             consumptionID: AuthorizationConsumptionID(validating: consumptionID),
@@ -120,4 +122,18 @@ func assertAuthorizationError(
         }
         XCTAssertEqual(authorizationError.reason, reason, file: file, line: line)
     }
+}
+
+func phase6Validate(
+    _ authorization: Authorization,
+    hostCapabilityBoundary: HostCapabilityBoundary = phase4HostCapabilityBoundary,
+    context: AuthorizationValidationContext,
+    evaluationTime: EpochSeconds
+) throws -> AuthorizationValidationResult {
+    try AuthorizationValidator.validate(
+        authorization,
+        hostCapabilityBoundary: hostCapabilityBoundary,
+        context: context,
+        evaluationTime: evaluationTime
+    )
 }

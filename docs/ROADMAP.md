@@ -2,6 +2,18 @@
 
 Each phase requires explicit approval. Scope does not roll forward automatically. Before a phase is declared complete, all public APIs introduced in that phase must be documented with usage examples, every applicable security invariant must have negative tests, and the complete suite must pass.
 
+## RC0.1 security remediation
+
+RC0.1 repairs accepted findings F-01 through F-06 without beginning Phase 7.
+It adds exact schema/tool continuity, reviewed argument-derived resources,
+authenticated host capability/resource ceilings, an opaque host capability
+boundary, and fail-closed collection predicates. The resulting baselines are 90
+Phase 1–3 tests, 178 Phase 1–4 tests, 265 Phase 1–5 tests, and 372 total tests.
+On 2026-07-16, package description, build, normal and verbose tests, strict
+formatter lint, and Phase 1–6 structural checks passed under Swift 6.0.3 in the
+official Ubuntu container. macOS validation remains required; earlier phase
+validation counts below remain historical evidence only.
+
 ## Phase 0 — Architecture
 
 **Scope:** Repository contract, vocabulary, trust boundaries, threat model, invariants, API philosophy, roadmap, and ADRs.
@@ -85,7 +97,7 @@ platform validation.
 
 **Implementation status:** Controlled immutable authorization artifacts, exact
 issuance/validation, intersection-only scope, explicit-time bounded lifetime,
-replay/consumption identities, a single-use host contract, 105 Phase 6 negative
+replay/consumption identities, a single-use host contract, 107 Phase 6 negative
 and contract tests, ADRs, example, and structural checker are present. On
 2026-07-15, package description, build, 361 normal and verbose XCTest methods,
 strict formatter lint, and Phase 1–6 structural checks passed with Swift 6.0.3 in
@@ -93,7 +105,8 @@ the official Ubuntu container. macOS validation remains pending and must not be
 inferred from this Linux run.
 
 The exact Phase 6 contract is recorded in
-[PHASE_6_DECISIONS.md](PHASE_6_DECISIONS.md) and ADR-0030 through ADR-0034.
+[PHASE_6_DECISIONS.md](PHASE_6_DECISIONS.md), ADR-0030 through ADR-0035, and
+[RC0_1_SECURITY_REMEDIATION.md](RC0_1_SECURITY_REMEDIATION.md).
 
 ## Phase 7 — Confirmation
 

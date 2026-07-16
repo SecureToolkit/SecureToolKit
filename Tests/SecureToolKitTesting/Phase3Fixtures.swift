@@ -29,7 +29,7 @@ func makePhase3Schema(
         FieldDefinition(
             name: FieldName(validating: "reference"),
             requirement: .required,
-            kind: .string
+            kind: .resourceID
         )
     ])
     let defaultFields = [
@@ -93,13 +93,16 @@ func makePhase3Arguments(memo: String? = nil) throws -> StructuredObject {
 
 func makePhase3Lookup(
     schemaID: String = "payments-submit",
+    schemaDefinition: SchemaDefinition? = nil,
     toolID: String = "payments.submit",
     version: UInt64 = 1
 ) throws -> ToolLookupResult {
+    let resolvedSchema = try schemaDefinition ?? makePhase3Schema(id: schemaID)
     let definition = try makeDefinition(
         toolID: toolID,
         version: version,
-        schemaID: schemaID
+        schemaID: schemaID,
+        schemaDefinition: resolvedSchema
     )
     let snapshot = try makeInitialSnapshot(definitions: [definition])
     return try snapshot.lookup(toolID: definition.toolID, version: definition.version)
@@ -137,7 +140,10 @@ func makeCanonicalPhase3Request(
         resolvedArguments = try makePhase3Arguments()
     }
     return try SchemaValidator.canonicalRequest(
-        for: makePhase3Lookup(schemaID: resolvedSchema.id.rawValue),
+        for: makePhase3Lookup(
+            schemaID: resolvedSchema.id.rawValue,
+            schemaDefinition: resolvedSchema
+        ),
         schema: resolvedSchema,
         proposal: makePhase3Proposal(arguments: resolvedArguments),
         canonicalizationVersion: .v1

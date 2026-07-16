@@ -75,6 +75,11 @@ def check_sources() -> None:
     for controlled in ("PolicySnapshot", "PolicyDecision"):
         if re.search(r"\bpublic\s+init\b", declaration_body(combined, controlled)):
             fail(f"{controlled} must not expose a public initializer")
+    snapshot = declaration_body(combined, "PolicySnapshot")
+    if "private let capabilityIdentity: ObjectIdentifier" not in snapshot:
+        fail("PolicySnapshot must retain the host capability boundary identity")
+    if code.count("capabilityBoundary: HostCapabilityBoundary") < 4:
+        fail("policy publication paths must require the host capability boundary")
 
     forbidden = {
         "Foundation": r"^\s*import\s+Foundation\b",
@@ -131,6 +136,14 @@ def check_sources() -> None:
     if "filter(constraint.capabilities.contains)" not in evaluator \
             or "filter(constraint.resources.contains)" not in evaluator:
         fail("intersection-only capability/resource constraints are missing")
+    for token in (
+        "filter(input.hostAuthority.scope.capabilities.contains)",
+        "filter(input.hostAuthority.scope.resources.contains)",
+        "guard !values.isEmpty",
+        ".emptyPredicateOperand",
+    ):
+        if token not in code:
+            fail(f"missing RC0.1 fail-closed policy token {token!r}")
 
 
 def check_tests_and_docs() -> None:
@@ -139,8 +152,11 @@ def check_tests_and_docs() -> None:
         for path in (ROOT / "Tests").rglob("*.swift")
         if not path.name.startswith("Authorization") and path.name != "Phase6Fixtures.swift"
     )
-    if test_count != 256:
-        fail(f"expected exact 256 XCTest methods, found {test_count}")
+    if test_count != 265:
+        fail(f"expected exact RC0.1 265 XCTest methods, found {test_count}")
+    predicate_tests = (ROOT / "Tests" / "SecureToolKitTesting" / "PolicyPredicateTests.swift").read_text(encoding="utf-8")
+    if "testEveryCollectionPredicateRejectsAnEmptyOperand" not in predicate_tests:
+        fail("missing empty collection predicate regression test")
     required = (
         ROOT / "docs" / "PHASE_5_DECISIONS.md",
         ROOT / "Examples" / "PHASE_5.md",

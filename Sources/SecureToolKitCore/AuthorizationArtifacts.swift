@@ -49,6 +49,7 @@ public struct Authorization: Sendable, Hashable {
 public enum AuthorizationIssuer: Sendable {
     /// Issues one exact authorization or rejects without partial output.
     public static func issue(
+        hostCapabilityBoundary: HostCapabilityBoundary,
         id: AuthorizationID,
         replayID: AuthorizationReplayID,
         consumptionID: AuthorizationConsumptionID,
@@ -59,6 +60,12 @@ public enum AuthorizationIssuer: Sendable {
         policySnapshot: PolicySnapshot,
         lifetimeRequest: AuthorizationLifetimeRequest
     ) throws -> Authorization {
+        guard evaluationInput.hostAuthority.isBound(to: hostCapabilityBoundary) else {
+            throw AuthorizationError.make(.hostAuthorityMismatch, field: .hostAuthority)
+        }
+        guard policySnapshot.isBound(to: hostCapabilityBoundary) else {
+            throw AuthorizationError.make(.hostAuthorityMismatch, field: .policy)
+        }
         guard decision.outcome == .allow else {
             let reason: AuthorizationFailureReason =
                 decision.outcome == .requireConfirmation
@@ -169,8 +176,11 @@ public enum AuthorizationIssuer: Sendable {
         guard request.toolID == definition.toolID,
             request.toolVersion == definition.version,
             request.definitionID == definition.id,
-            request.schemaID == definition.schemaReference.id,
-            request.schemaVersion == definition.schemaReference.version
+            request.toolReference.definition == definition,
+            request.schemaDefinition == definition.schemaDefinition,
+            request.schemaID == definition.schemaDefinition.id,
+            request.schemaVersion == definition.schemaDefinition.version,
+            request.boundResources == input.requestedScope.resourceScope.resources
         else {
             throw AuthorizationError.make(.canonicalRequestMismatch, field: .canonicalRequest)
         }
@@ -208,8 +218,10 @@ public enum AuthorizationIssuer: Sendable {
         let intendedCapabilities = input.intent.scope.capabilityScope.capabilities
         let requestedCapabilities = input.requestedScope.capabilityScope.capabilities
         let policyCapabilities = decision.constrainedCapabilities
+        let hostCapabilities = input.hostAuthority.scope.capabilities
         let capabilities = requestedCapabilities.filter {
             definition.contains($0)
+                && hostCapabilities.contains($0)
                 && intendedCapabilities.contains($0)
                 && policyCapabilities.contains($0)
         }
@@ -220,8 +232,12 @@ public enum AuthorizationIssuer: Sendable {
         let intendedResources = input.intent.scope.resourceScope.resources
         let requestedResources = input.requestedScope.resourceScope.resources
         let policyResources = decision.constrainedResources
+        let hostResources = input.hostAuthority.scope.resources
         let resources = requestedResources.filter {
-            intendedResources.contains($0) && policyResources.contains($0)
+            hostResources.contains($0)
+                && intendedResources.contains($0)
+                && policyResources.contains($0)
+                && input.canonicalRequest.boundResources.contains($0)
         }
         guard resources == policyResources else {
             throw AuthorizationError.make(.resourceMismatch, field: .resources)

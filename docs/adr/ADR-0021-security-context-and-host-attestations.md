@@ -46,3 +46,11 @@ secret.
 - **One omnipotent host role:** rejected because it violates least authority.
 - **Signatures/trust stores now:** deferred to Phase 6 because algorithm,
   distribution, revocation, and key governance are unresolved.
+
+## RC0.1 amendment
+
+Host bootstrap now requires an opaque `HostCapabilityBoundary` and explicit
+immutable `HostAuthorityScope`. Every validated attestation retains the exact
+authority, and a complete evaluation rejects mixed boundaries. Parallel
+same-identity authority chains cannot validate against the host-retained
+boundary. Same-process capability theft remains a host residual risk.

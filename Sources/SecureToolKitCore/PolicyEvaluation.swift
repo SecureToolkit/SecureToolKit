@@ -190,6 +190,8 @@ public enum PolicyEvaluator: Sendable {
     ) -> (capabilities: [CapabilityID], resources: [ResourceID]) {
         var capabilities = input.requestedScope.capabilityScope.capabilities
         var resources = input.requestedScope.resourceScope.resources
+        capabilities = capabilities.filter(input.hostAuthority.scope.capabilities.contains)
+        resources = resources.filter(input.hostAuthority.scope.resources.contains)
         for rule in rules {
             guard let constraint = rule.constraints else {
                 capabilities = []

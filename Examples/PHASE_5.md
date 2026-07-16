@@ -7,6 +7,7 @@ no model call, parsing, confirmation, authorization, execution, I/O, or persiste
 let transferInput: EvaluationInput = validatedTransferInput
 let messageInput: EvaluationInput = validatedExternalMessageInput
 let readInput: EvaluationInput = validatedReadInput
+let hostCapabilityBoundary: HostCapabilityBoundary = retainedAuthenticatedHostBoundary
 
 let transferScope = try PolicyScopeConstraint(
     capabilities: [.financialTransfer],
@@ -62,7 +63,8 @@ let policy = try PolicyDefinition(
 var draft = PolicyDraft()
 try draft.add(policy)
 let snapshot = try draft.publishInitial(
-    id: PolicySnapshotID(validating: "production-policy")
+    id: PolicySnapshotID(validating: "production-policy"),
+    capabilityBoundary: hostCapabilityBoundary
 )
 let exact = try snapshot.lookup(id: policy.id, version: policy.version)
 

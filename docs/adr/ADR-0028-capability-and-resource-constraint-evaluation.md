@@ -15,3 +15,9 @@ inference exists. Canonical bytes are not parsed.
 
 Policy cannot add or union scope. Argument-derived resource facts remain deferred
 until a separately reviewed typed binding exists.
+
+## RC0.1 amendment
+
+The deferral is closed by `FieldKind.resourceID`. Resource constraints operate
+only on the exact argument-derived set carried by `CanonicalRequest`, after host
+authority and intent ceilings. Canonical bytes are still never parsed.

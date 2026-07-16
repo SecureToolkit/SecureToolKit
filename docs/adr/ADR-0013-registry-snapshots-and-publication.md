@@ -36,3 +36,9 @@ Publication is an authority-sensitive host configuration call, but the core does
 - Enforcement of global snapshot ID/version uniqueness across independent publishers.
 - Whether later deployments require cryptographic snapshot attestations; that decision must not reuse non-cryptographic Phase 2 equality as proof.
 - History compaction beyond the bounded in-memory model.
+
+## RC0.1 amendment
+
+A registry definition now retains the complete exact `SchemaDefinition`, not
+only its ID/version reference. Successor equality includes that schema content.
+This closes same-ID/schema-version structural substitution without hashing.

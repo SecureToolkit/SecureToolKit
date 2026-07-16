@@ -29,3 +29,10 @@ Phase 3 accepts only host-parsed `StructuredValue` values: string, Boolean, sign
 ## Open questions
 
 Schema publication, administrative authentication, and migration governance remain host concerns. A future schema-model version must be a separate reviewed decision and is not implicitly compatible with version 1.
+
+## RC0.1 amendment
+
+The closed vocabulary adds `resourceID`, a reviewed typed semantic for exact
+authority-relevant resource values. It is not an arbitrary field path. A
+`ToolDefinition` retains the complete schema tree, and validation rejects equal
+schema ID/version with different structure.

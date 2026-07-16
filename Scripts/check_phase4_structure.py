@@ -13,6 +13,7 @@ PHASE4_FILES = (
     CORE / "Phase4Errors.swift",
     CORE / "Phase4Identifiers.swift",
     CORE / "HostAttestations.swift",
+    CORE / "HostCapabilityBoundary.swift",
     CORE / "AuthenticatedContext.swift",
     CORE / "Phase4Lineage.swift",
     CORE / "EvaluationInput.swift",
@@ -136,6 +137,11 @@ def check_sources() -> None:
             combined,
         ) is None:
             fail(f"{type_name} is missing or not explicitly Sendable")
+    boundary_source = (CORE / "HostCapabilityBoundary.swift").read_text(encoding="utf-8")
+    if re.search(r"public\s+final\s+class\s+HostCapabilityBoundary\b[^\{]*\bSendable\b", boundary_source) is None:
+        fail("HostCapabilityBoundary must be an explicit Sendable final class")
+    if "public struct HostAuthorityScope: Sendable, Hashable" not in boundary_source:
+        fail("HostAuthorityScope is missing or not immutable")
 
     for type_name in CONTROLLED_VALUES:
         body = declaration_body(combined, type_name)
@@ -151,7 +157,7 @@ def check_sources() -> None:
         "persistence": r"\b(?:FileManager|UserDefaults|CoreData|SQLite|Keychain)\b",
         "clock or ambient time": r"\b(?:Date|ContinuousClock|SuspendingClock|uptime|TimeZone|Locale)\b",
         "randomness": r"\b(?:UUID|random|SystemRandomNumberGenerator)\b",
-        "cryptography or hashing": r"\b(?:Hasher|CryptoKit|CommonCrypto|SHA\w*|HMAC|digest|signature)\b",
+        "cryptography or hashing": r"\b(?:CryptoKit|CommonCrypto|SHA\w*|HMAC|digest|signature)\b",
         "callback or executable closure": r"@escaping|\b(?:let|var)\s+\w+\s*:\s*[^\n=]*->",
         "execution method": r"\bfunc\s+(?:execute|invoke|runTool|callTool)\b",
         "global mutable state": r"^\s*(?:public\s+|internal\s+)?static\s+var\s+",
@@ -162,6 +168,8 @@ def check_sources() -> None:
     for description, pattern in forbidden.items():
         if re.search(pattern, code, flags=re.MULTILINE | re.IGNORECASE):
             fail(f"Phase 4 source contains prohibited {description}")
+    if "Hasher" in combined:
+        fail("Phase 4 must not introduce explicit hashing")
 
     if re.search(
         r"\bpublic\s+let\s+(?:rawPrompt|rawDocument|rawContent|content|secret|token|privateKey)\b",
@@ -188,6 +196,7 @@ def check_sources() -> None:
     required_bindings = (
         "canonicalRequest",
         "toolReference",
+        "hostAuthority",
         "intent",
         "securityContext",
         "requestedScope",
@@ -200,6 +209,21 @@ def check_sources() -> None:
     for binding in required_bindings:
         if re.search(rf"\bpublic\s+let\s+{binding}\b", evaluation_body) is None:
             fail(f"EvaluationInput is missing exact binding {binding}")
+    for token in (
+        "capabilityBoundary: HostCapabilityBoundary",
+        "public let scope: HostAuthorityScope",
+        "public let hostAuthority: HostAuthority",
+        "attestations.allSatisfy({ $0.hostAuthority == hostAuthority })",
+        "requested.resourceScope.resources == canonicalRequest.boundResources",
+        "hostAuthority.scope.capabilities.contains",
+        "hostAuthority.scope.resources.contains",
+        "request.toolReference == lookup.reference",
+    ):
+        if token not in combined:
+            fail(f"missing RC0.1 host/exact binding {token!r}")
+    attestation_validator = declaration_body(combined, "HostAttestationValidator")
+    if attestation_validator.count("capabilityBoundary: HostCapabilityBoundary") != 2:
+        fail("both host attestation validation paths must require the capability boundary")
 
     limit_tokens = (
         "maximumIntentCapabilities",
@@ -236,8 +260,21 @@ def check_tests_and_docs() -> None:
         test_count += len(
             re.findall(r"^\s*func\s+test", path.read_text(encoding="utf-8"), re.MULTILINE)
         )
-    if test_count != 170:
-        fail(f"expected exact pre-Phase-5 baseline of 170 XCTest methods, found {test_count}")
+    if test_count != 178:
+        fail(f"expected exact RC0.1 pre-Phase-5 baseline of 178 XCTest methods, found {test_count}")
+    evaluation_tests = (ROOT / "Tests" / "SecureToolKitTesting" / "EvaluationInputTests.swift").read_text(encoding="utf-8")
+    for test in (
+        "testHostAuthorityCapabilityCeilingRejectsRequestedBroadening",
+        "testHostAuthorityResourceCeilingRejectsRequestedBroadening",
+        "testRequestedResourceMustEqualArgumentDerivedResources",
+        "testSameClaimsFromDifferentHostCapabilityBoundaryReject",
+        "testSameIdentityToolDefinitionMetadataSubstitutionRejects",
+    ):
+        if test not in evaluation_tests:
+            fail(f"missing RC0.1 regression test {test}")
+    host_tests = (ROOT / "Tests" / "SecureToolKitTesting" / "HostAttestationTests.swift").read_text(encoding="utf-8")
+    if "testHostAuthorityScopeBoundariesAreExactAndDeterministic" not in host_tests:
+        fail("missing host authority scope boundary regression")
 
     required = (
         ROOT / "docs" / "PHASE_4_DECISIONS.md",

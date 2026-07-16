@@ -154,6 +154,15 @@ atomic consumption, or execution verification exists in Phase 5.
 | T-010 capability escalation | Issuance recomputes `definition ∩ intent ∩ requested ∩ policy`; resources use `intent ∩ requested ∩ policy`; exact equality rejects divergence | Incorrect broad inputs/policy remain broad within their common intersection |
 | T-013 schema/resource abuse | Phase 6 identifiers, scope collections, lifetime, and validation context are closed and bounded | Complete structural snapshots increase artifact size within earlier bounded limits |
 
+## RC0.1 remediation impact
+
+| Threat | Added mitigation | Residual risk |
+|---|---|---|
+| T-004/T-009/T-010 confused deputy and escalation | Immutable host capability/resource ceilings participate in Phase 4, policy, issuance, and validation; the exact opaque host boundary must match | A plugin that obtains the real in-process boundary can exercise its authority |
+| T-005/T-013 argument and schema abuse | Reviewed `resourceID` schema nodes derive policy resources without parsing canonical bytes; requested resources must equal the derived set | Incorrect schema governance can omit a resource semantic and must be caught in tool review |
+| T-003/T-006/T-011 substitution and TOCTOU | Complete schema and snapshot-bound tool-definition values survive Phase 3 through authorization | Structural bindings are not cryptographic authenticity or deployed-code attestation |
+| T-010 empty-set escalation | Empty collection-valued predicates reject at policy publication instead of matching through vacuous truth | No residual risk identified in the closed predicate vocabulary |
+
 Phase 6 deliberately does not mitigate tampering by cryptographic means, provide
 trusted time, store replay state, satisfy confirmation, produce audit evidence,
 or verify execution. A deployment claiming those properties from Phase 6 alone

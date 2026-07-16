@@ -112,7 +112,7 @@ final class SchemaValidationTests: XCTestCase {
             let arguments = StructuredObject(fields: [try phase3Field("value", .string(text))])
             assertSchemaError(.typeMismatch) {
                 _ = try SchemaValidator.canonicalRequest(
-                    for: makePhase3Lookup(schemaID: "number"),
+                    for: makePhase3Lookup(schemaID: "number", schemaDefinition: schema),
                     schema: schema,
                     proposal: makePhase3Proposal(arguments: arguments),
                     canonicalizationVersion: .v1
@@ -147,7 +147,10 @@ final class SchemaValidationTests: XCTestCase {
         ])
         XCTAssertNoThrow(
             try SchemaValidator.canonicalRequest(
-                for: makePhase3Lookup(schemaID: "integer-bounds"),
+                for: makePhase3Lookup(
+                    schemaID: "integer-bounds",
+                    schemaDefinition: schema
+                ),
                 schema: schema,
                 proposal: makePhase3Proposal(arguments: arguments),
                 canonicalizationVersion: .v1

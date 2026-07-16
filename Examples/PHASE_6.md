@@ -8,8 +8,10 @@ let evaluationInput: EvaluationInput = /* controlled Phase 4 result */
 let policyDecision: PolicyDecision = /* deterministic Phase 5 result */
 let registrySnapshot: ToolRegistrySnapshot = /* exact bound snapshot */
 let policySnapshot: PolicySnapshot = /* exact bound snapshot */
+let hostCapabilityBoundary: HostCapabilityBoundary = retainedAuthenticatedHostBoundary
 
 let authorization = try AuthorizationIssuer.issue(
+    hostCapabilityBoundary: hostCapabilityBoundary,
     id: try AuthorizationID(validating: "authorization-1042"),
     replayID: try AuthorizationReplayID(validating: "replay-1042"),
     consumptionID: try AuthorizationConsumptionID(validating: "consume-1042"),
@@ -31,6 +33,7 @@ let expectedScope = try AuthorizationScopeClaim(
 
 let validation = try AuthorizationValidator.validate(
     authorization,
+    hostCapabilityBoundary: hostCapabilityBoundary,
     context: AuthorizationValidationContext(
         version: .v1,
         generation: try AuthorizationGeneration(1),

@@ -9,7 +9,7 @@ SecureToolKit is an authorization library, not an execution environment. Its out
 | Component | Responsibility | Security boundary |
 |---|---|---|
 | Tool Registry | Resolve stable tool identity and version to exactly one immutable definition; reject absence, ambiguity, and collision | Core |
-| Tool Definitions | Declare name, version, schema references, capabilities, and authorization-relevant constraints | Core data supplied through authorized host configuration |
+| Tool Definitions | Declare name, version, complete exact schema content, capabilities, and authorization-relevant constraints | Core data supplied through authorized host configuration |
 | Tool Metadata | Human-facing title, risk explanation, data classifications, and safe display hints; never grants authority | Core data; untrusted for authorization unless policy explicitly uses a validated field |
 | Tool Capabilities | Express the maximum privilege classes a definition may request; grants are the intersection of definition, host authority, intent, and policy | Core |
 | User Intent | Bind a host-captured request to an authenticated subject, scope, freshness, and context; never inferred authoritatively from model text | Host-originated, evaluated by core |
@@ -57,7 +57,7 @@ Authenticated intent + provenance/influence + security context + policy version
 2. Resolve one exact tool definition and version from an immutable registry snapshot.
 3. Validate arguments against the exact schema and constraints.
 4. Produce a versioned canonical request binding tool identity and all arguments.
-5. Require an authenticated `UserIntentEnvelope`, explicit `Provenance`/`Influence`, and complete `SecurityContext` appropriate to policy.
+5. Require capability-bound authenticated host authority, an authenticated `UserIntentEnvelope`, explicit `Provenance`/`Influence`, and complete `SecurityContext` appropriate to policy.
 6. Evaluate one explicit policy version against immutable inputs.
 7. Emit a `PolicyDecision`; an allow is evidence, not authority.
 8. Phase 6 rejects confirmation and unsatisfied audit obligations because their
@@ -91,7 +91,7 @@ Registry definitions, schemas, canonicalization rules, and policies are evaluate
 - Exact lookup requires both `ToolID` and `ToolVersion`; no latest, alias, normalization, or fallback API exists.
 - Snapshot-bound references reject stale snapshot or mismatched definition use.
 - Lifecycle transitions publish successors: active may remain active or become deprecated/retired; deprecated may remain deprecated or become retired; retired remains retired.
-- Successors retain prior definitions and cannot change same-version identity, schema reference, capabilities, or metadata. A changed contract requires a new `ToolVersion` and `ToolDefinitionID`.
+- Successors retain prior definitions and cannot change same-version identity, complete schema content, capabilities, or metadata. A changed contract requires a new `ToolVersion` and `ToolDefinitionID`.
 - Ordinary lookup returns active or deprecated definitions and rejects retired definitions. Historical inspection is a separate non-authoritative API.
 - The library does not authenticate registry administrators. A host must expose publication only through an authenticated configuration path; missing or indeterminate administrative authority means the host must not call publication.
 
@@ -99,13 +99,13 @@ Registry metadata and maximum capabilities classify a tool but do not grant host
 
 ### Phase 3 schema and canonical request contract
 
-- `ToolDefinition` binds one exact `SchemaReference`; changing it changes immutable registration content.
+- `ToolDefinition` owns one complete exact `SchemaDefinition`; its `SchemaReference` is derived from that stored value.
 - `SchemaDefinition` is a finite inline closed tree rooted at an object. It has no references, cycles, unions, maps, defaults, nullable fields, or additional properties.
 - `StructuredValue` accepts host-parsed string, Boolean, `Int64`, `UInt64`, closed enum candidate, array, object, and an explicit rejected null marker. It performs no JSON/text parsing or coercion.
 - Objects preserve field occurrences in arrays so duplicates reject. Schema fields are sorted by exact restricted ASCII name; input order never affects canonical output.
 - Arrays preserve order and duplicate elements. Object order is insignificant.
 - `SchemaValidator` is a pure value transformation with typed privacy-safe failures and deterministic resource limits.
-- `CanonicalRequest` is opaque and constructible only after complete validation. It binds registry snapshot, tool/version, definition, schema/version, canonicalization version, field names, types, and values.
+- `CanonicalRequest` is opaque and constructible only after complete validation. It binds the exact snapshot-bound definition, complete schema, reviewed argument-derived resources, canonicalization version, field names, types, and values.
 - Canonicalization version 1 uses tagged, length-delimited bytes, UTF-8 strings, and network-byte-order integers. It performs no hashing or cryptography.
 - Schema and canonicalization versions are separate and closed. Unknown versions reject without fallback.
 
@@ -162,8 +162,9 @@ the trust boundary.
   eligible allow decision with all obligations Phase 6 can prove satisfied.
 - `AuthorizationBinding` retains exact decision, input, canonical request, tool
   definition, registry snapshot, policy snapshot, and authenticated identities.
-- Capabilities are `definition ∩ intent ∩ requested ∩ policy`; resources are
-  `intent ∩ requested ∩ policy`. Filtering never adds authority.
+- Capabilities are `definition ∩ host authority ∩ intent ∩ requested ∩ policy`;
+  resources are `canonical arguments ∩ host authority ∩ intent ∩ requested ∩
+  policy`. Filtering never adds authority.
 - `AuthorizationLifetime` uses explicit epoch seconds, inclusive issue, exclusive
   expiry, a 3,600-second ceiling, and all bound input expiries.
 - Replay and consumption identities are host-supplied correlation values.
@@ -188,13 +189,13 @@ hashing, cryptography, trust store, confirmation behavior, callback, or executio
 |---|---|---|
 | Host parser loses duplicates or coerces values before validation | SecureToolKit cannot recover ambiguity erased before its typed boundary | Require host parsing conformance and preserve field occurrences/exact integer types before Phase 9 |
 | Canonicalization implementation drift | Approval or artifact may bind to a different request than execution | Phase 3 freezes version 1 tags/lengths/order and a fixed vector; add cross-platform conformance execution before declaring the phase complete |
-| Schema ID/version reused for different content | The same reference could validate under a substituted contract | Host configuration must enforce immutable schema content; decide schema publication/attestation before production policy deployment |
+| Schema ID/version reused for different content | Identifier-only checks could validate under a substituted contract | RC0.1 stores and compares complete schema content; host governance must still authenticate schema publication and distribution |
 | Atomic single-use enforcement across processes | Replay or duplicate side effects | Phase 6 exposes only a contract; define and validate host storage/transaction failure semantics before integration |
 | Trusted time rollback or skew | Expired authorization may appear valid | Phase 6 uses explicit time only; specify host clock trust and rollback handling before integration |
 | Policy vocabulary expansion introduces ambiguity or nondeterminism | Inconsistent critical decisions | Preserve the Phase 5 closed bounded model; require an ADR, versioning decision, and permutation/limit tests for every extension |
 | Metadata accidentally treated as authority | Tool-controlled labels influence allow decisions | Phase 2 separates closed security classifications from non-authoritative display/description; Phase 5 must accept only reviewed security fields |
-| Host exposes authority/attestation validators to model-controlled code | Model claims could be accepted as host evidence despite controlled value construction | Integration must restrict these authority-sensitive entry points; cryptographic caller/evidence authentication remains Phase 6 |
-| Bounded-tool intent lacks argument-to-resource semantics | Requested resource classifications could disagree with semantic fields inside canonical arguments | Phase 5 must define reviewed schema/policy mapping and deny when resource derivation is missing or indeterminate |
+| Host exposes the retained capability or authority-sensitive validators to model-controlled code | Model claims could be accepted as host evidence despite controlled value construction | Integration must restrict the retained boundary and these entry points; process isolation or cryptographic authenticity requires a separate approved design |
+| Incorrect resource schema annotation | A tool schema could omit an authority-relevant resource semantic | RC0.1 derives resources only from reviewed `resourceID` nodes and denies mismatches; registry governance must review every resource-affecting field |
 | Session-independent intent is used too broadly | Long-lived intent may outlive the user interaction that justified it | Hosts must use short explicit validity; Phase 5/6 must impose risk-specific requirements and lifetimes |
 | Provenance/influence collector omits an unseen boundary | Apparently complete local evidence may miss an indirect injection path | Completeness remains boundary-local; future high-risk policy must treat absent/unknown boundaries conservatively |
 | Audit tamper evidence without durable anchoring | Local attacker may truncate or replace entire history | Define sink and anchoring responsibilities before Phase 8 |
@@ -210,8 +211,8 @@ These are intentionally undecided; implementations must not invent answers silen
 3. What atomic consumption interface supports single-process and distributed hosts?
 4. Which trusted time semantics and capability-specific lifetimes further narrow the Phase 6 global 3,600-second ceiling?
 5. How will policy snapshot origin, administrative authenticity, revocation, and rollback be protected operationally before production use?
-6. What closed schema/policy mapping derives requested resource classifications
-   from canonical argument fields?
+6. Resolved in RC0.1: reviewed `FieldKind.resourceID` nodes derive exact resources;
+   generic field paths and canonical-byte parsing remain prohibited.
 7. Which assurance, provenance, completeness, and intent combinations must each
    Phase 5 policy class deny or escalate?
 8. How are registry, host-authority, and policy administration authenticated,
@@ -239,3 +240,31 @@ explicit-time validation, replay identity, and a declarative atomic single-use
 contract in [docs/PHASE_6_DECISIONS.md](docs/PHASE_6_DECISIONS.md) and ADR-0030
 through ADR-0034. Cryptographic authenticity, trusted time, replay persistence,
 actual consumption, confirmation, audit evidence, and execution remain deferred.
+
+## RC0.1 exact authority pipeline
+
+```text
+Authenticated host bootstrap
+  -> opaque HostCapabilityBoundary
+  -> HostAuthority + exact capability/resource ceilings
+  -> exact-role attestations
+
+ToolDefinition + complete SchemaDefinition
+  -> validation of reviewed resourceID nodes
+  -> CanonicalRequest(exact tool reference, exact schema, derived resources)
+
+EvaluationInput
+  = exact request + one host authority + intent + requested scope + lineage
+
+PolicyDecision scope
+  = requested scope intersected with host authority and every matched ceiling
+
+Authorization capabilities
+  = definition ∩ host authority ∩ intent ∩ request ∩ policy
+Authorization resources
+  = canonical resources ∩ host authority ∩ intent ∩ request ∩ policy
+```
+
+The opaque boundary is an in-process capability, not a secret, signature, hash,
+or process sandbox. The host passes it independently to issuance and validation.
+Execution remains outside the SecureToolKit trust boundary.

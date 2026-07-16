@@ -285,24 +285,43 @@ enum PolicyConditionValidator {
     private static func validate(_ predicate: PolicyPredicate) throws {
         switch predicate {
         case .assuranceIsOneOf(let values):
-            guard !values.isEmpty, Set(values).count == values.count else {
+            guard !values.isEmpty else {
+                throw PolicyPublicationError.make(.emptyPredicateOperand)
+            }
+            guard values.count <= 6, Set(values).count == values.count else {
                 throw PolicyPublicationError.make(.contradictoryRule)
             }
         case .authenticationMethodsIncludeAll(let values):
-            guard !values.isEmpty, Set(values).count == values.count else {
+            guard !values.isEmpty else {
+                throw PolicyPublicationError.make(.emptyPredicateOperand)
+            }
+            guard values.count <= 6, Set(values).count == values.count else {
                 throw PolicyPublicationError.make(.contradictoryRule)
             }
         case .requestedCapabilitiesSubsetOf(let values),
             .requestedCapabilitiesInclude(let values), .intendedCapabilitiesInclude(let values):
+            guard !values.isEmpty else {
+                throw PolicyPublicationError.make(.emptyPredicateOperand)
+            }
             guard values.count <= PolicyLimits.maximumCapabilitiesPerConstraint,
                 Set(values).count == values.count
             else { throw PolicyPublicationError.make(.excessiveCapabilities) }
         case .requestedResourcesSubsetOf(let values), .requestedResourcesInclude(let values):
+            guard !values.isEmpty else {
+                throw PolicyPublicationError.make(.emptyPredicateOperand)
+            }
             guard values.count <= PolicyLimits.maximumResourcesPerConstraint,
                 Set(values).count == values.count
             else { throw PolicyPublicationError.make(.excessiveResources) }
             for value in values {
                 try Phase4Validation.validateLegacyIdentifier(value.rawValue, field: .resources)
+            }
+        case .provenanceTrustIsOneOf(let values):
+            guard !values.isEmpty else {
+                throw PolicyPublicationError.make(.emptyPredicateOperand)
+            }
+            guard values.count <= 3, Set(values).count == values.count else {
+                throw PolicyPublicationError.make(.contradictoryRule)
             }
         case .maximumInfluenceCount(let value):
             guard value >= 0, value <= Phase4Limits.maximumInfluenceRecords else {

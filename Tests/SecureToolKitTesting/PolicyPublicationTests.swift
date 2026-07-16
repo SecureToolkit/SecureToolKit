@@ -65,7 +65,10 @@ final class PolicyPublicationTests: XCTestCase {
         try draft.add(policy)
         try draft.add(policy)
         assertPolicyPublicationError(.duplicatePolicy) {
-            _ = try draft.publishInitial(id: phase5SnapshotID)
+            _ = try draft.publishInitial(
+                id: phase5SnapshotID,
+                capabilityBoundary: phase4HostCapabilityBoundary
+            )
         }
     }
 
@@ -112,7 +115,8 @@ final class PolicyPublicationTests: XCTestCase {
             _ = try draft.publishSuccessor(
                 id: phase5SnapshotID,
                 version: PolicySnapshotVersion(3),
-                previous: initial
+                previous: initial,
+                capabilityBoundary: phase4HostCapabilityBoundary
             )
         }
     }
@@ -121,10 +125,19 @@ final class PolicyPublicationTests: XCTestCase {
         let initial = try phase5Snapshot()
         var draft = PolicyDraft()
         try draft.add(phase5Policy(lifecycle: .retired))
+        assertPolicyPublicationError(.policyPublicationRejected) {
+            _ = try draft.publishSuccessor(
+                id: phase5SnapshotID,
+                version: PolicySnapshotVersion(2),
+                previous: initial,
+                capabilityBoundary: HostCapabilityBoundary()
+            )
+        }
         let successor = try draft.publishSuccessor(
             id: phase5SnapshotID,
             version: PolicySnapshotVersion(2),
-            previous: initial
+            previous: initial,
+            capabilityBoundary: phase4HostCapabilityBoundary
         )
         XCTAssertEqual(initial.policies[0].lifecycle, .active)
         XCTAssertEqual(successor.policies[0].lifecycle, .retired)

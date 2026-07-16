@@ -2,6 +2,86 @@ import SecureToolKitCore
 import XCTest
 
 final class EvaluationInputTests: XCTestCase {
+    func testHostAuthorityCapabilityCeilingRejectsRequestedBroadening() throws {
+        let fixture = try Phase4Fixture(
+            authorityScope: HostAuthorityScope(
+                capabilities: [.dataRead],
+                resources: [ResourceID(rawValue: "invoice-1042")]
+            )
+        )
+        assertPhase4Error(.capabilityScopeMismatch) {
+            _ = try fixture.evaluationInput()
+        }
+    }
+
+    func testHostAuthorityResourceCeilingRejectsRequestedBroadening() throws {
+        let fixture = try Phase4Fixture(
+            authorityScope: HostAuthorityScope(
+                capabilities: [.financialTransfer],
+                resources: [ResourceID(rawValue: "invoice-other")]
+            )
+        )
+        assertPhase4Error(.resourceScopeMismatch) {
+            _ = try fixture.evaluationInput()
+        }
+    }
+
+    func testRequestedResourceMustEqualArgumentDerivedResources() throws {
+        let other = ResourceID(rawValue: "invoice-other")
+        let fixture = try Phase4Fixture(
+            authorityScope: HostAuthorityScope(
+                capabilities: [.financialTransfer],
+                resources: [ResourceID(rawValue: "invoice-1042"), other]
+            ),
+            intentResources: [ResourceID(rawValue: "invoice-1042"), other],
+            requestedResources: [other]
+        )
+        assertPhase4Error(.resourceScopeMismatch) {
+            _ = try fixture.evaluationInput()
+        }
+    }
+
+    func testSameClaimsFromDifferentHostCapabilityBoundaryReject() throws {
+        let original = try Phase4Fixture()
+        let substituted = try Phase4Fixture(capabilityBoundary: HostCapabilityBoundary())
+        assertPhase4Error(.invalidHostAuthority) {
+            _ = try original.evaluationInput(securityContext: substituted.securityContext)
+        }
+    }
+
+    func testSameIdentityToolDefinitionMetadataSubstitutionRejects() throws {
+        let fixture = try Phase4Fixture()
+        let schema = fixture.lookup.definition.schemaDefinition
+        let substitutions = [
+            try makeDefinition(schemaDefinition: schema, title: "Substituted title"),
+            try makeDefinition(schemaDefinition: schema, capabilities: [.dataWrite]),
+        ]
+
+        for substituted in substitutions {
+            let snapshot = try makeInitialSnapshot(definitions: [substituted])
+            let lookup = try snapshot.lookup(
+                toolID: substituted.toolID,
+                version: substituted.version
+            )
+            let substitutedRequest = try SchemaValidator.canonicalRequest(
+                for: lookup,
+                schema: substituted.schemaDefinition,
+                proposal: makePhase3Proposal(arguments: makePhase3Arguments()),
+                canonicalizationVersion: .v1
+            )
+
+            XCTAssertEqual(
+                substitutedRequest.canonicalBytes(),
+                fixture.canonicalRequest.canonicalBytes()
+            )
+            XCTAssertNotEqual(substitutedRequest, fixture.canonicalRequest)
+
+            assertPhase4Error(.requestMismatch) {
+                _ = try fixture.evaluationInput(lookup: lookup)
+            }
+        }
+    }
+
     func testFullyCompatibleEvaluationInputSucceeds() throws {
         let fixture = try Phase4Fixture()
         let input = try fixture.evaluationInput()

@@ -1,5 +1,11 @@
 # Phase 6 Decisions — Authorization
 
+## RC0.1 issuance and validation boundary
+
+Issuance and validation require the host-retained `HostCapabilityBoundary`.
+Capability scope includes host authority; resource scope additionally requires
+exact canonical argument-derived membership.
+
 ## Scope
 
 Phase 6 implements immutable structural authorization evidence, controlled
@@ -52,13 +58,13 @@ unsatisfied obligation as success.
 Effective capabilities are exactly:
 
 ```text
-definition maximum ∩ intended scope ∩ requested scope ∩ policy-constrained scope
+definition maximum ∩ host authority ∩ intended scope ∩ requested scope ∩ policy-constrained scope
 ```
 
 Effective resources are exactly:
 
 ```text
-intended scope ∩ requested scope ∩ policy-constrained scope
+canonical argument resources ∩ host authority ∩ intended scope ∩ requested scope ∩ policy-constrained scope
 ```
 
 The implementation filters existing requested values and never appends a value.

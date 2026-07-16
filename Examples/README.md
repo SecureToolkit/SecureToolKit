@@ -20,15 +20,17 @@ let metadata = ToolMetadata(
     ),
     descriptive: ToolDescriptiveMetadata(documentationReferenceID: nil)
 )
+let schemaDefinition = try SchemaDefinition(
+    id: SchemaID(validating: "projects-read-status"),
+    version: .v1,
+    root: ObjectSchema(fields: [])
+)
 let active = try ToolDefinition(
     id: definitionID,
     toolID: toolID,
     version: toolVersion,
     lifecycle: .active,
-    schemaReference: SchemaReference(
-        id: try SchemaID(validating: "projects-read-status"),
-        version: .v1
-    ),
+    schemaDefinition: schemaDefinition,
     maximumCapabilities: [Capability(id: .dataRead)],
     metadata: metadata
 )
@@ -48,10 +50,7 @@ let retired = try ToolDefinition(
     toolID: toolID,
     version: toolVersion,
     lifecycle: .retired,
-    schemaReference: SchemaReference(
-        id: try SchemaID(validating: "projects-read-status"),
-        version: .v1
-    ),
+    schemaDefinition: schemaDefinition,
     maximumCapabilities: [Capability(id: .dataRead)],
     metadata: metadata
 )

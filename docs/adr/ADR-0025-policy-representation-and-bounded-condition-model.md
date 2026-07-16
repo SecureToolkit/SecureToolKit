@@ -16,3 +16,9 @@ propagation causes global denial.
 Review and evaluation remain finite and deterministic. Some useful policy forms
 must be expressed positively or deferred. Adding a predicate is a security API
 change requiring an ADR, tests, and a versioning decision.
+
+## RC0.1 amendment
+
+Every collection-valued predicate rejects an empty operand at publication.
+Universal evaluation therefore cannot turn an empty inclusion request into a
+match through vacuous truth. Duplicate and bounded-size checks apply uniformly.

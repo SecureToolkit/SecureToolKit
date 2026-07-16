@@ -32,3 +32,11 @@ Schema version and canonicalization version are separate closed types. Unknown v
 ## Open questions
 
 The future digest, cryptographic protection, algorithm agility, and portable authorization format remain Phase 6 decisions. They must consume canonical bytes without changing their meaning.
+
+## RC0.1 amendment
+
+`CanonicalRequest` structurally retains the exact `ToolDefinitionReference`,
+complete `SchemaDefinition`, and resources derived from `resourceID` nodes. The
+resource value uses a distinct canonical value tag. Exact request equality, not
+identifier equality or bytes detached from their request value, is the security
+continuity contract.

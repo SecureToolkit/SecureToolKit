@@ -1,8 +1,8 @@
 /// Explicit untrusted effect classifications requested for one evaluation.
 ///
-/// The host derives this bounded data from its validated tool contract. It is
-/// checked against intent and definition maximums but is not a grant, policy
-/// intersection, authorization, or substitute for argument-to-resource policy.
+/// The host proposes this bounded data from its validated tool contract. It is
+/// checked against intent, definition maximums, authenticated host authority,
+/// and exact argument-derived resources. It is not a grant or authorization.
 public struct EvaluationScopeClaim: Sendable, Hashable {
     /// The exact requested capability classifications.
     public let capabilityScope: IntentCapabilityScope
@@ -32,6 +32,8 @@ public struct EvaluationInput: Sendable, Hashable {
     public let canonicalRequest: CanonicalRequest
     /// The exact immutable registry resolution matching the canonical request.
     public let toolReference: ToolDefinitionReference
+    /// The authenticated host authority and opaque capability boundary binding.
+    public let hostAuthority: HostAuthority
     /// The validated host-originated structured intent.
     public let intent: UserIntentEnvelope
     /// The validated host-attested security context.
@@ -65,6 +67,7 @@ public struct EvaluationInput: Sendable, Hashable {
         self.version = version
         self.canonicalRequest = canonicalRequest
         self.toolReference = toolReference
+        hostAuthority = securityContext.authenticationAttestation.hostAuthority
         self.intent = intent
         self.securityContext = securityContext
         self.requestedScope = requestedScope
@@ -147,7 +150,9 @@ public enum EvaluationInputValidator: Sendable {
         try validateRequestedScope(
             requestedScope,
             intent: intent,
-            definition: lookup.definition
+            definition: lookup.definition,
+            canonicalRequest: canonicalRequest,
+            hostAuthority: securityContext.authenticationAttestation.hostAuthority
         )
 
         let scope = HostAttestationScope(
@@ -169,6 +174,10 @@ public enum EvaluationInputValidator: Sendable {
             influences: influences,
             evaluationTime: evaluationTime
         )
+        let hostAuthority = securityContext.authenticationAttestation.hostAuthority
+        guard attestations.allSatisfy({ $0.hostAuthority == hostAuthority }) else {
+            throw Phase4Error.make(.invalidHostAuthority, field: .hostAuthority)
+        }
         return EvaluationInput.validated(
             version: version,
             canonicalRequest: canonicalRequest,
@@ -204,7 +213,9 @@ public enum EvaluationInputValidator: Sendable {
     private static func validateRequestedScope(
         _ requested: EvaluationScopeClaim,
         intent: UserIntentEnvelope,
-        definition: ToolDefinition
+        definition: ToolDefinition,
+        canonicalRequest: CanonicalRequest,
+        hostAuthority: HostAuthority
     ) throws {
         let intendedCapabilities = intent.scope.capabilityScope.capabilities
         let maximumCapabilities = definition.maximumCapabilities.map(\.id)
@@ -214,12 +225,18 @@ public enum EvaluationInputValidator: Sendable {
             ),
             requested.capabilityScope.capabilities.allSatisfy(
                 maximumCapabilities.contains
+            ),
+            requested.capabilityScope.capabilities.allSatisfy(
+                hostAuthority.scope.capabilities.contains
             )
         else {
             throw Phase4Error.make(.capabilityScopeMismatch, field: .capabilities)
         }
         let intendedResources = intent.scope.resourceScope.resources
-        guard requested.resourceScope.resources.allSatisfy(intendedResources.contains) else {
+        guard requested.resourceScope.resources.allSatisfy(intendedResources.contains),
+            requested.resourceScope.resources.allSatisfy(hostAuthority.scope.resources.contains),
+            requested.resourceScope.resources == canonicalRequest.boundResources
+        else {
             throw Phase4Error.make(.resourceScopeMismatch, field: .resources)
         }
     }

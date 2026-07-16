@@ -44,3 +44,8 @@ SecureToolKit succeeds when an integrating engineer can answer, for every attemp
 ## Long-term boundary
 
 SecureToolKit is not responsible for deciding what task a model should pursue, generating plans, invoking models, executing tools, or making a semantic judgment sufficient to authorize an action. Semantic analysis can supply untrusted evidence used to deny or escalate; authenticated host facts and deterministic policy remain the source of authorization.
+
+RC0.1 makes authenticated host facts concrete through an opaque host capability
+boundary and immutable authority ceilings. It also requires exact schema/tool
+continuity and derives resource authority from reviewed typed arguments rather
+than caller assertions.

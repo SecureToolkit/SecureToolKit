@@ -105,11 +105,19 @@ def check_sources() -> None:
 
     for token in (
         "definition.contains($0)", "intendedCapabilities.contains($0)",
-        "policyCapabilities.contains($0)", "intendedResources.contains($0)",
+        "hostCapabilities.contains($0)", "policyCapabilities.contains($0)",
+        "hostResources.contains($0)", "intendedResources.contains($0)",
         "policyResources.contains($0)",
     ):
         if token not in issuer:
             fail(f"intersection proof token missing: {token}")
+    if issuer.count("hostCapabilityBoundary: HostCapabilityBoundary") != 1:
+        fail("issuer must require one explicit host capability boundary")
+    validator = declaration_body(combined, "AuthorizationValidator")
+    if "hostCapabilityBoundary: HostCapabilityBoundary" not in validator:
+        fail("authorization validation must require an external host capability boundary")
+    if "public let hostAuthority: HostAuthority" not in combined:
+        fail("authorization binding must retain exact host authority")
     if ".atomicSingleUseRequired" not in code:
         fail("single-use consumption contract is missing")
     if "evaluationTime: EpochSeconds" not in declaration_body(combined, "AuthorizationValidator"):
@@ -123,8 +131,14 @@ def check_tests_and_docs() -> None:
         len(re.findall(r"^\s*func\s+test", path.read_text(encoding="utf-8"), re.MULTILINE))
         for path in (ROOT / "Tests").rglob("*.swift")
     )
-    if test_count != 361:
-        fail(f"expected exact 361 XCTest methods, found {test_count}")
+    if test_count != 372:
+        fail(f"expected exact RC0.1 372 XCTest methods, found {test_count}")
+    issuance_tests = (ROOT / "Tests" / "SecureToolKitTesting" / "AuthorizationIssuanceTests.swift").read_text(encoding="utf-8")
+    validation_tests = (ROOT / "Tests" / "SecureToolKitTesting" / "AuthorizationValidationTests.swift").read_text(encoding="utf-8")
+    if "testIssuerRejectsDifferentHostCapabilityBoundary" not in issuance_tests:
+        fail("missing issuer host capability substitution regression")
+    if "testValidationRejectsDifferentHostCapabilityBoundary" not in validation_tests:
+        fail("missing validator host capability substitution regression")
     required = (
         ROOT / "docs" / "PHASE_6_DECISIONS.md",
         ROOT / "Examples" / "PHASE_6.md",

@@ -119,4 +119,22 @@ final class PolicyPredicateTests: XCTestCase {
             ))
         XCTAssertTrue(try phase5Decision(rules: [rule]).reasons.contains(.resourceNotPermitted))
     }
+
+    func testEveryCollectionPredicateRejectsAnEmptyOperand() throws {
+        let predicates: [(PolicyPredicate, PolicyPublicationFailure)] = [
+            (.assuranceIsOneOf([]), .emptyPredicateOperand),
+            (.authenticationMethodsIncludeAll([]), .emptyPredicateOperand),
+            (.requestedCapabilitiesSubsetOf([]), .emptyPredicateOperand),
+            (.requestedCapabilitiesInclude([]), .emptyPredicateOperand),
+            (.intendedCapabilitiesInclude([]), .emptyPredicateOperand),
+            (.requestedResourcesSubsetOf([]), .emptyPredicateOperand),
+            (.requestedResourcesInclude([]), .emptyPredicateOperand),
+            (.provenanceTrustIsOneOf([]), .emptyPredicateOperand),
+        ]
+        for (predicate, reason) in predicates {
+            assertPolicyPublicationError(reason) {
+                _ = try phase5Rule(condition: .predicate(predicate))
+            }
+        }
+    }
 }

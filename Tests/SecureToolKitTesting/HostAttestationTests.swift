@@ -2,6 +2,37 @@ import SecureToolKitCore
 import XCTest
 
 final class HostAttestationTests: XCTestCase {
+    func testHostAuthorityScopeBoundariesAreExactAndDeterministic() throws {
+        let resources = (0..<Phase4Limits.maximumIntentResources).map {
+            ResourceID(rawValue: "resource-\($0)")
+        }
+        let scope = try HostAuthorityScope(
+            capabilities: [.resourceDelete, .dataRead, .financialTransfer],
+            resources: Array(resources.reversed())
+        )
+        XCTAssertEqual(
+            scope.capabilities,
+            [.dataRead, .financialTransfer, .resourceDelete]
+        )
+        XCTAssertEqual(scope.resources, resources.sorted { $0.rawValue < $1.rawValue })
+
+        assertPhase4Error(.invalidHostAuthority) {
+            _ = try HostAuthorityScope(capabilities: [], resources: resources)
+        }
+        assertPhase4Error(.invalidHostAuthority) {
+            _ = try HostAuthorityScope(
+                capabilities: [.dataRead, .dataRead],
+                resources: resources
+            )
+        }
+        assertPhase4Error(.resourceLimitExceeded) {
+            _ = try HostAuthorityScope(
+                capabilities: [.dataRead],
+                resources: resources + [ResourceID(rawValue: "resource-overflow")]
+            )
+        }
+    }
+
     func testAuthorityRolesAreUniqueAndDeterministicallyOrdered() throws {
         let authority = try phase4Authority(roles: [
             .influenceCollector, .authenticationAuthority, .provenanceAuthority,
@@ -35,10 +66,19 @@ final class HostAttestationTests: XCTestCase {
         let result = try HostAttestationValidator.validate(
             claim,
             authority: phase4Authority(),
+            capabilityBoundary: phase4HostCapabilityBoundary,
             evaluationTime: phase4Time()
         )
         XCTAssertEqual(result.id.rawValue, "context-proof")
         XCTAssertEqual(result.role, .authenticationAuthority)
+        assertPhase4Error(.invalidHostAuthority) {
+            _ = try HostAttestationValidator.validate(
+                claim,
+                authority: phase4Authority(),
+                capabilityBoundary: HostCapabilityBoundary(),
+                evaluationTime: phase4Time()
+            )
+        }
     }
 
     func testWrongFactRoleRejects() throws {
@@ -51,6 +91,7 @@ final class HostAttestationTests: XCTestCase {
             _ = try HostAttestationValidator.validate(
                 claim,
                 authority: phase4Authority(),
+                capabilityBoundary: phase4HostCapabilityBoundary,
                 evaluationTime: phase4Time()
             )
         }
@@ -66,6 +107,7 @@ final class HostAttestationTests: XCTestCase {
             _ = try HostAttestationValidator.validate(
                 claim,
                 authority: phase4Authority(roles: [.authenticationAuthority]),
+                capabilityBoundary: phase4HostCapabilityBoundary,
                 evaluationTime: phase4Time()
             )
         }
@@ -82,6 +124,7 @@ final class HostAttestationTests: XCTestCase {
             _ = try HostAttestationValidator.validate(
                 claim,
                 authority: phase4Authority(),
+                capabilityBoundary: phase4HostCapabilityBoundary,
                 evaluationTime: phase4Time()
             )
         }
@@ -98,6 +141,7 @@ final class HostAttestationTests: XCTestCase {
             try HostAttestationValidator.validate(
                 claim,
                 authority: phase4Authority(),
+                capabilityBoundary: phase4HostCapabilityBoundary,
                 evaluationTime: phase4Time(100)
             )
         )
@@ -114,6 +158,7 @@ final class HostAttestationTests: XCTestCase {
             _ = try HostAttestationValidator.validate(
                 claim,
                 authority: phase4Authority(),
+                capabilityBoundary: phase4HostCapabilityBoundary,
                 evaluationTime: phase4Time(100)
             )
         }
@@ -130,6 +175,7 @@ final class HostAttestationTests: XCTestCase {
             _ = try HostAttestationValidator.validate(
                 claim,
                 authority: phase4Authority(),
+                capabilityBoundary: phase4HostCapabilityBoundary,
                 evaluationTime: phase4Time(99)
             )
         }
@@ -145,6 +191,7 @@ final class HostAttestationTests: XCTestCase {
             _ = try HostAttestationValidator.validate(
                 [claim, claim],
                 authority: phase4Authority(),
+                capabilityBoundary: phase4HostCapabilityBoundary,
                 evaluationTime: phase4Time()
             )
         }
@@ -164,6 +211,7 @@ final class HostAttestationTests: XCTestCase {
         let result = try HostAttestationValidator.validate(
             [first, second],
             authority: phase4Authority(),
+            capabilityBoundary: phase4HostCapabilityBoundary,
             evaluationTime: phase4Time()
         )
         XCTAssertEqual(result.map(\.id.rawValue), ["attestation-alpha", "attestation-zulu"])

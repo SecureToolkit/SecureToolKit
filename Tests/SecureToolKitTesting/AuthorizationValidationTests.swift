@@ -2,10 +2,23 @@ import SecureToolKitCore
 import XCTest
 
 final class AuthorizationValidationTests: XCTestCase {
+    func testValidationRejectsDifferentHostCapabilityBoundary() throws {
+        let fixture = try Phase6Fixture()
+        let authorization = try fixture.authorization()
+        assertAuthorizationError(.hostAuthorityMismatch) {
+            _ = try phase6Validate(
+                authorization,
+                hostCapabilityBoundary: HostCapabilityBoundary(),
+                context: fixture.context(for: authorization),
+                evaluationTime: phase4Time(104)
+            )
+        }
+    }
+
     func testExactAuthorizationValidates() throws {
         let fixture = try Phase6Fixture()
         let authorization = try fixture.authorization()
-        let result = try AuthorizationValidator.validate(
+        let result = try phase6Validate(
             authorization,
             context: fixture.context(for: authorization),
             evaluationTime: phase4Time(104)
@@ -16,7 +29,7 @@ final class AuthorizationValidationTests: XCTestCase {
     func testValidationReturnsAtomicSingleUseContract() throws {
         let fixture = try Phase6Fixture()
         let authorization = try fixture.authorization()
-        let result = try AuthorizationValidator.validate(
+        let result = try phase6Validate(
             authorization,
             context: fixture.context(for: authorization),
             evaluationTime: phase4Time(104)
@@ -27,7 +40,7 @@ final class AuthorizationValidationTests: XCTestCase {
     func testValidationBindsExplicitValidationTime() throws {
         let fixture = try Phase6Fixture()
         let authorization = try fixture.authorization()
-        let result = try AuthorizationValidator.validate(
+        let result = try phase6Validate(
             authorization,
             context: fixture.context(for: authorization),
             evaluationTime: phase4Time(103)
@@ -39,7 +52,7 @@ final class AuthorizationValidationTests: XCTestCase {
         let fixture = try Phase6Fixture()
         let authorization = try fixture.authorization()
         XCTAssertNoThrow(
-            try AuthorizationValidator.validate(
+            try phase6Validate(
                 authorization,
                 context: fixture.context(for: authorization),
                 evaluationTime: phase4Time(100)
@@ -50,7 +63,7 @@ final class AuthorizationValidationTests: XCTestCase {
         let fixture = try Phase6Fixture()
         let authorization = try fixture.authorization()
         assertAuthorizationError(.futureAuthorization) {
-            _ = try AuthorizationValidator.validate(
+            _ = try phase6Validate(
                 authorization,
                 context: fixture.context(for: authorization),
                 evaluationTime: phase4Time(99)
@@ -62,7 +75,7 @@ final class AuthorizationValidationTests: XCTestCase {
         let fixture = try Phase6Fixture()
         let authorization = try fixture.authorization()
         assertAuthorizationError(.expiredAuthorization) {
-            _ = try AuthorizationValidator.validate(
+            _ = try phase6Validate(
                 authorization,
                 context: fixture.context(for: authorization),
                 evaluationTime: phase4Time(105)
@@ -74,7 +87,7 @@ final class AuthorizationValidationTests: XCTestCase {
         let fixture = try Phase6Fixture()
         let authorization = try fixture.authorization()
         assertAuthorizationError(.expiredAuthorization) {
-            _ = try AuthorizationValidator.validate(
+            _ = try phase6Validate(
                 authorization,
                 context: fixture.context(for: authorization),
                 evaluationTime: phase4Time(106)
@@ -87,7 +100,7 @@ final class AuthorizationValidationTests: XCTestCase {
         let authorization = try fixture.authorization()
         let other = try Phase6Fixture(rules: [phase5Rule(id: "other-rule")])
         assertAuthorizationError(.policyMismatch) {
-            _ = try AuthorizationValidator.validate(
+            _ = try phase6Validate(
                 authorization,
                 context: fixture.context(for: authorization, policyDecision: other.decision),
                 evaluationTime: phase4Time(104)
@@ -100,7 +113,7 @@ final class AuthorizationValidationTests: XCTestCase {
         let authorization = try fixture.authorization()
         let other = try Phase6Fixture(session: .sessionIndependent)
         assertAuthorizationError(.evaluationMismatch) {
-            _ = try AuthorizationValidator.validate(
+            _ = try phase6Validate(
                 authorization,
                 context: fixture.context(
                     for: authorization, evaluationInput: other.evaluationInput),
@@ -115,7 +128,7 @@ final class AuthorizationValidationTests: XCTestCase {
         let other = try makeCanonicalPhase3Request(
             arguments: makePhase3Arguments(memo: "different"))
         assertAuthorizationError(.canonicalRequestMismatch) {
-            _ = try AuthorizationValidator.validate(
+            _ = try phase6Validate(
                 authorization,
                 context: fixture.context(for: authorization, canonicalRequest: other),
                 evaluationTime: phase4Time(104)
@@ -128,7 +141,7 @@ final class AuthorizationValidationTests: XCTestCase {
         let authorization = try fixture.authorization()
         let other = try makeDefinition(title: "Different title")
         assertAuthorizationError(.toolMismatch) {
-            _ = try AuthorizationValidator.validate(
+            _ = try phase6Validate(
                 authorization,
                 context: fixture.context(for: authorization, toolDefinition: other),
                 evaluationTime: phase4Time(104)
@@ -144,7 +157,7 @@ final class AuthorizationValidationTests: XCTestCase {
             snapshotID: "other-registry"
         )
         assertAuthorizationError(.registryMismatch) {
-            _ = try AuthorizationValidator.validate(
+            _ = try phase6Validate(
                 authorization,
                 context: fixture.context(for: authorization, registrySnapshot: other),
                 evaluationTime: phase4Time(104)
@@ -157,7 +170,7 @@ final class AuthorizationValidationTests: XCTestCase {
         let authorization = try fixture.authorization()
         let other = try phase5Snapshot(id: PolicySnapshotID(validating: "other-policy-snapshot"))
         assertAuthorizationError(.policyMismatch) {
-            _ = try AuthorizationValidator.validate(
+            _ = try phase6Validate(
                 authorization,
                 context: fixture.context(for: authorization, policySnapshot: other),
                 evaluationTime: phase4Time(104)
@@ -169,7 +182,7 @@ final class AuthorizationValidationTests: XCTestCase {
         let fixture = try Phase6Fixture()
         let authorization = try fixture.authorization()
         assertAuthorizationError(.subjectMismatch) {
-            _ = try AuthorizationValidator.validate(
+            _ = try phase6Validate(
                 authorization,
                 context: fixture.context(
                     for: authorization, subjectID: SubjectID(rawValue: "other")),
@@ -182,7 +195,7 @@ final class AuthorizationValidationTests: XCTestCase {
         let fixture = try Phase6Fixture()
         let authorization = try fixture.authorization()
         assertAuthorizationError(.tenantMismatch) {
-            _ = try AuthorizationValidator.validate(
+            _ = try phase6Validate(
                 authorization,
                 context: fixture.context(for: authorization, tenantID: TenantID(rawValue: "other")),
                 evaluationTime: phase4Time(104)
@@ -194,7 +207,7 @@ final class AuthorizationValidationTests: XCTestCase {
         let fixture = try Phase6Fixture()
         let authorization = try fixture.authorization()
         assertAuthorizationError(.sessionMismatch) {
-            _ = try AuthorizationValidator.validate(
+            _ = try phase6Validate(
                 authorization,
                 context: fixture.context(for: authorization, sessionBinding: .sessionIndependent),
                 evaluationTime: phase4Time(104)
@@ -231,7 +244,7 @@ final class AuthorizationValidationTests: XCTestCase {
             consumptionID: authorization.replay.consumptionID
         )
         assertAuthorizationError(.delegationMismatch) {
-            _ = try AuthorizationValidator.validate(
+            _ = try phase6Validate(
                 authorization,
                 context: context,
                 evaluationTime: phase4Time(104)
@@ -245,7 +258,7 @@ final class AuthorizationValidationTests: XCTestCase {
         let scope = try AuthorizationScopeClaim(
             capabilities: [], resources: authorization.scope.resources)
         assertAuthorizationError(.capabilityMismatch) {
-            _ = try AuthorizationValidator.validate(
+            _ = try phase6Validate(
                 authorization,
                 context: fixture.context(for: authorization, scope: scope),
                 evaluationTime: phase4Time(104)
@@ -259,7 +272,7 @@ final class AuthorizationValidationTests: XCTestCase {
         let scope = try AuthorizationScopeClaim(
             capabilities: authorization.scope.capabilities, resources: [])
         assertAuthorizationError(.resourceMismatch) {
-            _ = try AuthorizationValidator.validate(
+            _ = try phase6Validate(
                 authorization,
                 context: fixture.context(for: authorization, scope: scope),
                 evaluationTime: phase4Time(104)
@@ -276,7 +289,7 @@ final class AuthorizationValidationTests: XCTestCase {
             maximumLifetimeSeconds: 10
         )
         assertAuthorizationError(.invalidLifetime) {
-            _ = try AuthorizationValidator.validate(
+            _ = try phase6Validate(
                 authorization,
                 context: fixture.context(for: authorization, lifetime: lifetime),
                 evaluationTime: phase4Time(103)
@@ -288,7 +301,7 @@ final class AuthorizationValidationTests: XCTestCase {
         let fixture = try Phase6Fixture()
         let authorization = try fixture.authorization()
         assertAuthorizationError(.invalidReplayIdentity) {
-            _ = try AuthorizationValidator.validate(
+            _ = try phase6Validate(
                 authorization,
                 context: fixture.context(
                     for: authorization,
@@ -303,7 +316,7 @@ final class AuthorizationValidationTests: XCTestCase {
         let fixture = try Phase6Fixture()
         let authorization = try fixture.authorization()
         assertAuthorizationError(.consumptionMismatch) {
-            _ = try AuthorizationValidator.validate(
+            _ = try phase6Validate(
                 authorization,
                 context: fixture.context(
                     for: authorization,
@@ -318,7 +331,7 @@ final class AuthorizationValidationTests: XCTestCase {
         let fixture = try Phase6Fixture()
         let authorization = try fixture.authorization()
         assertAuthorizationError(.generationMismatch) {
-            _ = try AuthorizationValidator.validate(
+            _ = try phase6Validate(
                 authorization,
                 context: fixture.context(
                     for: authorization, generation: AuthorizationGeneration(2)),
@@ -331,9 +344,9 @@ final class AuthorizationValidationTests: XCTestCase {
         let fixture = try Phase6Fixture()
         let authorization = try fixture.authorization()
         let context = try fixture.context(for: authorization)
-        let first = try AuthorizationValidator.validate(
+        let first = try phase6Validate(
             authorization, context: context, evaluationTime: phase4Time(104))
-        let second = try AuthorizationValidator.validate(
+        let second = try phase6Validate(
             authorization, context: context, evaluationTime: phase4Time(104))
         XCTAssertEqual(first, second)
     }
@@ -343,9 +356,9 @@ final class AuthorizationValidationTests: XCTestCase {
         let authorization = try fixture.authorization()
         let context = try fixture.context(for: authorization)
         XCTAssertEqual(
-            try AuthorizationValidator.validate(
+            try phase6Validate(
                 authorization, context: context, evaluationTime: phase4Time(104)),
-            try AuthorizationValidator.validate(
+            try phase6Validate(
                 authorization, context: context, evaluationTime: phase4Time(104))
         )
     }

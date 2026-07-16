@@ -24,18 +24,23 @@ func makeDefinition(
     version: UInt64 = 1,
     lifecycle: ToolLifecycleState = .active,
     schemaID: String = "payments-submit",
+    schemaDefinition: SchemaDefinition? = nil,
     capabilities: [CapabilityID] = [.financialTransfer],
     title: String = "Submit Payment"
 ) throws -> ToolDefinition {
-    try ToolDefinition(
+    let resolvedSchema =
+        try schemaDefinition
+        ?? SchemaDefinition(
+            id: SchemaID(validating: schemaID),
+            version: .v1,
+            root: ObjectSchema(fields: [])
+        )
+    return try ToolDefinition(
         id: ToolDefinitionID(validating: id),
         toolID: ToolID(validating: toolID),
         version: ToolVersion(generation: version),
         lifecycle: lifecycle,
-        schemaReference: SchemaReference(
-            id: SchemaID(validating: schemaID),
-            version: .v1
-        ),
+        schemaDefinition: resolvedSchema,
         maximumCapabilities: capabilities.map(Capability.init(id:)),
         metadata: makeMetadata(title: title)
     )

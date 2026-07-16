@@ -51,7 +51,7 @@ final class AuthorizationContractTests: XCTestCase {
     func testAuthorizationReferenceCarriesNoFullPolicyOrRequest() throws {
         let fixture = try Phase6Fixture()
         let authorization = try fixture.authorization()
-        let result = try AuthorizationValidator.validate(
+        let result = try phase6Validate(
             authorization,
             context: fixture.context(for: authorization),
             evaluationTime: phase4Time(104)

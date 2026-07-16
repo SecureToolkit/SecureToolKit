@@ -84,7 +84,9 @@ Core modules do not accept executable closures, tool endpoints, or generic side-
 
 ### INV-013 — Capabilities cannot escalate
 
-Granted capabilities are a subset of the registered tool maximum, authenticated host authority, user intent, and policy result. Unknown or incomparable capabilities deny.
+Granted capabilities are the exact intersection of the registered tool maximum,
+authenticated host authority, user intent, requested scope, and policy result.
+Unknown or incomparable capabilities deny.
 
 **Required negative tests:** excess request; definition mismatch; host-scope excess; unknown capability; constraint widening.
 
@@ -115,3 +117,32 @@ Secrets and raw prompts are excluded by default. Arguments use approved redactio
 Unavailable verification, canonicalization, trusted time, atomic consumption, secure storage, cryptography, confirmation, or required audit behavior causes denial or an explicit unavailable result, never a weaker path.
 
 **Required negative tests:** inject each dependency failure and verify no authorization/execution path becomes reachable.
+
+## RC0.1 exact-binding guarantees
+
+### INV-018 — Schema and tool continuity are exact
+
+Schema ID/version and tool ID/version are insufficient. Registry, canonical
+request, evaluation input, decision, and authorization retain and compare the
+complete immutable schema and tool-definition values. Same-identity substitution
+fails closed.
+
+### INV-019 — Resource authority originates in validated arguments
+
+Every authorized resource is derived from a reviewed typed schema node in the
+exact canonical request. Requested resources equal that derived set and remain
+within authenticated host authority, intent, and policy. Host assertions alone
+cannot create resource authority.
+
+### INV-020 — Host authority is capability-bound
+
+One opaque host capability boundary binds authority validation, attestations,
+evaluation, authorization issuance, and authorization validation. A parallel
+same-identity boundary is not equivalent. The host must withhold the genuine
+boundary from untrusted same-process code.
+
+### INV-021 — Empty policy operands are never permissive
+
+Every collection-valued policy predicate rejects an empty operand at publication.
+Empty authority or intent scopes reject construction; empty policy constraints
+mean no authority and cannot satisfy a nonempty request.

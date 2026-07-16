@@ -1,11 +1,20 @@
 # Phase 3 Decisions
 
+## RC0.1 exact schema and resource binding
+
+The exact schema structure is registry-owned and retained by `CanonicalRequest`.
+Same schema ID/version with different content rejects. `FieldKind.resourceID` is
+the only reviewed argument-to-resource semantic; validated values become
+deterministic `boundResources`. No byte parsing or arbitrary field path exists.
+
 Phase 3 implements strict validation of host-parsed structured values and canonical request generation only. It implements no JSON or text parser, general serialization, normalization, policy, authenticated intent, provenance attestation, authorization, confirmation, audit integrity, networking, persistence, hashing, cryptography, adapter, or execution behavior.
 
 ## Schema and value model
 
 - `SchemaDefinition` is identified by `SchemaID` and the closed `SchemaVersion.v1`.
-- `ToolDefinition.schemaReference` binds one exact schema identity and version. Changing that binding is a definition-content change and requires a new `ToolVersion` and `ToolDefinitionID` under the Phase 2 successor contract.
+- `ToolDefinition.schemaDefinition` binds complete exact schema content and derives
+  its ID/version reference. Changing any schema structure is a definition-content
+  change requiring a new `ToolVersion` and `ToolDefinitionID`.
 - The root is a closed `ObjectSchema`. Inline field kinds are string, Boolean, `Int64`, `UInt64`, closed enum, ordered array, and closed object.
 - Inline schemas are finite value trees. There are no references or cycles.
 - Fields are `.required` or explicitly `.optional`. Missing optional fields are absent; there are no defaults.
@@ -83,8 +92,8 @@ The host remains responsible for parsing external bytes. It must preserve duplic
 
 - Intent, provenance, influence, trust attestation, and authenticated security context: Phase 4.
 - Policy representation and capability intersection: Phase 5.
-- Cryptographic commitment, artifact protection, trusted time, and atomic consumption: Phase 6.
+- Cryptographic commitment, artifact protection, trusted time, and atomic consumption remain outside RC0.1 and require separately approved work.
 - Confirmation, audit integrity, adapters, persistence, and execution: later named phases.
 - Schema administration, distribution, rollback, and cross-version migration remain host/governance questions.
 
-Before production use, schema distribution must guarantee that one `SchemaID`/`SchemaVersion` pair always resolves to identical immutable schema content. Phase 3 checks the definition's exact reference but does not implement a schema registry or administrative attestation. Phase 4 may proceed without inventing that protocol, but must retain the exact canonical request and schema reference it receives.
+Before production use, schema distribution must authenticate administrative origin and preserve immutable content. RC0.1 no longer trusts `SchemaID`/`SchemaVersion` alone: `ToolDefinition` owns the complete schema, `SchemaValidator` compares it structurally, and `CanonicalRequest` retains it. SecureToolKit still does not implement a schema registry, administrative attestation, distribution protocol, or rollback facility.

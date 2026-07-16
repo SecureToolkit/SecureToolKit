@@ -20,6 +20,7 @@ public enum PolicyPublicationFailure: Sendable, Hashable {
     case excessivePolicies
     case excessiveCapabilities
     case excessiveResources
+    case emptyPredicateOperand
     case contradictoryRule
     case policyPublicationRejected
     case snapshotVersionMismatch

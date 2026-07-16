@@ -53,7 +53,8 @@ func phase5Policy(
 
 func phase5Snapshot(
     policies: [PolicyDefinition]? = nil,
-    id: PolicySnapshotID = phase5SnapshotID
+    id: PolicySnapshotID = phase5SnapshotID,
+    capabilityBoundary: HostCapabilityBoundary = phase4HostCapabilityBoundary
 ) throws -> PolicySnapshot {
     var draft = PolicyDraft()
     let resolvedPolicies: [PolicyDefinition]
@@ -65,7 +66,10 @@ func phase5Snapshot(
     for policy in resolvedPolicies {
         try draft.add(policy)
     }
-    return try draft.publishInitial(id: id)
+    return try draft.publishInitial(
+        id: id,
+        capabilityBoundary: capabilityBoundary
+    )
 }
 
 func phase5Decision(

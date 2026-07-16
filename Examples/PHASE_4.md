@@ -21,6 +21,7 @@ let attestationScope = HostAttestationScope(
 )
 
 // Authenticated host configuration path only.
+let hostCapabilityBoundary = HostCapabilityBoundary()
 let authority = try HostAuthorityValidator.validate(
     HostAuthorityClaim(
         id: HostAuthorityID(validating: "primary-host"),
@@ -29,8 +30,13 @@ let authority = try HostAuthorityValidator.validate(
             .intentCaptureAuthority,
             .provenanceAuthority,
             .influenceCollector,
-        ]
-    )
+        ],
+        scope: HostAuthorityScope(
+            capabilities: [.financialTransfer],
+            resources: [ResourceID(rawValue: "invoice-1042")]
+        )
+    ),
+    capabilityBoundary: hostCapabilityBoundary
 )
 
 let contextID = try ContextID(validating: "context-1042")
@@ -148,6 +154,7 @@ let rawAttestations = try [
 let attestations = try HostAttestationValidator.validate(
     rawAttestations,
     authority: authority,
+    capabilityBoundary: hostCapabilityBoundary,
     evaluationTime: evaluationTime
 )
 

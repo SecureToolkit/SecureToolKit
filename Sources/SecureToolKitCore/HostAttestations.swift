@@ -34,11 +34,18 @@ public struct HostAuthorityClaim: Sendable, Hashable {
     public let id: HostAuthorityID
     /// The claimed least-authority roles.
     public let roles: [HostAttestationRole]
+    /// The exact capability and resource ceilings asserted by host bootstrap.
+    public let scope: HostAuthorityScope
 
     /// Creates configuration data without publishing trusted authority.
-    public init(id: HostAuthorityID, roles: [HostAttestationRole]) {
+    public init(
+        id: HostAuthorityID,
+        roles: [HostAttestationRole],
+        scope: HostAuthorityScope
+    ) {
         self.id = id
         self.roles = roles
+        self.scope = scope
     }
 }
 
@@ -52,10 +59,24 @@ public struct HostAuthority: Sendable, Hashable {
     public let id: HostAuthorityID
     /// Unique roles in deterministic order.
     public let roles: [HostAttestationRole]
+    /// Exact immutable authority ceilings.
+    public let scope: HostAuthorityScope
+    private let capabilityIdentity: ObjectIdentifier
 
-    fileprivate init(id: HostAuthorityID, roles: [HostAttestationRole]) {
+    fileprivate init(
+        id: HostAuthorityID,
+        roles: [HostAttestationRole],
+        scope: HostAuthorityScope,
+        capabilityBoundary: HostCapabilityBoundary
+    ) {
         self.id = id
         self.roles = roles
+        self.scope = scope
+        capabilityIdentity = ObjectIdentifier(capabilityBoundary)
+    }
+
+    func isBound(to capabilityBoundary: HostCapabilityBoundary) -> Bool {
+        capabilityIdentity == ObjectIdentifier(capabilityBoundary)
     }
 }
 
@@ -65,7 +86,10 @@ public enum HostAuthorityValidator: Sendable {
     ///
     /// Calling this method is authority-sensitive host orchestration. The method
     /// performs no identity-provider lookup, signature verification, or policy.
-    public static func validate(_ claim: HostAuthorityClaim) throws -> HostAuthority {
+    public static func validate(
+        _ claim: HostAuthorityClaim,
+        capabilityBoundary: HostCapabilityBoundary
+    ) throws -> HostAuthority {
         guard !claim.roles.isEmpty else {
             throw Phase4Error.make(.invalidHostAuthority, field: .hostAuthority)
         }
@@ -85,7 +109,9 @@ public enum HostAuthorityValidator: Sendable {
         }
         return HostAuthority(
             id: claim.id,
-            roles: unique.sorted { $0.deterministicOrder < $1.deterministicOrder }
+            roles: unique.sorted { $0.deterministicOrder < $1.deterministicOrder },
+            scope: claim.scope,
+            capabilityBoundary: capabilityBoundary
         )
     }
 }
@@ -190,6 +216,8 @@ public struct ValidatedHostAttestation: Sendable, Hashable {
     public let id: HostAttestationID
     /// The selected configured issuer.
     public let issuerID: HostAuthorityID
+    /// The exact host authority, including its opaque capability boundary.
+    public let hostAuthority: HostAuthority
     /// The validated least-authority role.
     public let role: HostAttestationRole
     /// The validated exact scope.
@@ -201,9 +229,10 @@ public struct ValidatedHostAttestation: Sendable, Hashable {
     /// The optional external revocation reference placeholder.
     public let revocationReferenceID: EvidenceReferenceID?
 
-    fileprivate init(claim: HostAttestationClaim) {
+    fileprivate init(claim: HostAttestationClaim, authority: HostAuthority) {
         id = claim.id
         issuerID = claim.issuerID
+        hostAuthority = authority
         role = claim.role
         scope = claim.scope
         validity = claim.validity
@@ -221,8 +250,12 @@ public enum HostAttestationValidator: Sendable {
     public static func validate(
         _ claim: HostAttestationClaim,
         authority: HostAuthority,
+        capabilityBoundary: HostCapabilityBoundary,
         evaluationTime: EpochSeconds
     ) throws -> ValidatedHostAttestation {
+        guard authority.isBound(to: capabilityBoundary) else {
+            throw Phase4Error.make(.invalidHostAuthority, field: .hostAuthority)
+        }
         guard claim.issuerID == authority.id else {
             throw Phase4Error.make(.attestationIssuerMismatch, field: .attestation)
         }
@@ -231,13 +264,14 @@ public enum HostAttestationValidator: Sendable {
         }
         try validateScope(claim.scope)
         try Phase4Validation.validate(claim.validity, at: evaluationTime)
-        return ValidatedHostAttestation(claim: claim)
+        return ValidatedHostAttestation(claim: claim, authority: authority)
     }
 
     /// Validates a bounded, duplicate-free collection in deterministic ID order.
     public static func validate(
         _ claims: [HostAttestationClaim],
         authority: HostAuthority,
+        capabilityBoundary: HostCapabilityBoundary,
         evaluationTime: EpochSeconds
     ) throws -> [ValidatedHostAttestation] {
         guard claims.count <= Phase4Limits.maximumAttestations else {
@@ -253,7 +287,12 @@ public enum HostAttestationValidator: Sendable {
                 throw Phase4Error.make(.invalidAttestation, field: .attestation)
             }
             result.append(
-                try validate(claim, authority: authority, evaluationTime: evaluationTime)
+                try validate(
+                    claim,
+                    authority: authority,
+                    capabilityBoundary: capabilityBoundary,
+                    evaluationTime: evaluationTime
+                )
             )
         }
         return result.sorted { $0.id < $1.id }

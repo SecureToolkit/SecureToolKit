@@ -32,3 +32,9 @@ A successor retains every earlier definition. Same-version definition identity, 
 - Authenticated emergency revocation beyond ordinary successor distribution.
 - Safe history compaction and archival when the 1,024-definition bound is approached.
 - Cross-registry migration without weakening exact snapshot binding.
+
+## RC0.1 amendment
+
+`CanonicalRequest` now retains the complete snapshot-bound definition, including
+lifecycle. Phase 4 exact-reference equality prevents an old active/deprecated
+classification from being substituted even when descriptive IDs are reused.

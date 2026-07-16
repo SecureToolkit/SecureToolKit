@@ -2,6 +2,15 @@ import SecureToolKitCore
 import XCTest
 
 final class AuthorizationIssuanceTests: XCTestCase {
+    func testIssuerRejectsDifferentHostCapabilityBoundary() throws {
+        let fixture = try Phase6Fixture()
+        assertAuthorizationError(.hostAuthorityMismatch) {
+            _ = try fixture.authorization(
+                hostCapabilityBoundary: HostCapabilityBoundary()
+            )
+        }
+    }
+
     func testAllowDecisionCanBeIssuedOnlyThroughIssuer() throws {
         XCTAssertEqual(try Phase6Fixture().authorization().binding.policyDecision.outcome, .allow)
     }
@@ -49,6 +58,21 @@ final class AuthorizationIssuanceTests: XCTestCase {
         let fixture = try Phase6Fixture()
         XCTAssertEqual(
             try fixture.authorization().binding.toolDefinition, fixture.phase4.lookup.definition)
+        XCTAssertEqual(
+            try fixture.authorization().binding.hostAuthority,
+            fixture.evaluationInput.hostAuthority
+        )
+        let authorization = try fixture.authorization()
+        XCTAssertTrue(
+            authorization.scope.capabilities.allSatisfy(
+                authorization.binding.hostAuthority.scope.capabilities.contains
+            )
+        )
+        XCTAssertTrue(
+            authorization.scope.resources.allSatisfy(
+                authorization.binding.hostAuthority.scope.resources.contains
+            )
+        )
     }
 
     func testIssuerBindsExactRegistrySnapshot() throws {
@@ -137,6 +161,15 @@ final class AuthorizationIssuanceTests: XCTestCase {
         XCTAssertNotEqual(other, fixture.policySnapshot)
         assertAuthorizationError(.policyMismatch) {
             _ = try fixture.authorization(policySnapshot: other)
+        }
+        let parallelBoundary = try phase5Snapshot(
+            policies: [phase5Policy()],
+            capabilityBoundary: HostCapabilityBoundary()
+        )
+        XCTAssertEqual(parallelBoundary.id, fixture.policySnapshot.id)
+        XCTAssertEqual(parallelBoundary.version, fixture.policySnapshot.version)
+        assertAuthorizationError(.hostAuthorityMismatch) {
+            _ = try fixture.authorization(policySnapshot: parallelBoundary)
         }
     }
 

@@ -1,5 +1,12 @@
 # Phase 5 Decisions — Deterministic Policy Engine
 
+## RC0.1 fail-closed predicates and authority intersection
+
+All collection-valued predicates reject empty operands, duplicates, and excess
+at publication. Policy scope is filtered through exact host-authority ceilings
+before applying every matched rule ceiling. Policy publication also requires and
+retains the opaque host capability boundary.
+
 ## Status and boundary
 
 Phase 5 consumes exactly one validated `EvaluationInput` and one explicit immutable
