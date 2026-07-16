@@ -1,6 +1,8 @@
 # Contributing to SecureToolKit
 
-SecureToolKit is currently in RC0.1 security remediation over Phase 6.
+SecureToolKit is currently in RC0.2 security remediation over Phase 6.
+ADR-0036 through ADR-0041 and `docs/RC0_2_SECURITY_REMEDIATION.md`
+supersede contradictory historical phase prose.
 Contributions must preserve the architecture contract, exact registry/schema/tool
 continuity, argument-derived resources, capability-bound host authority,
 intent/provenance/influence bindings, deterministic policy, structural

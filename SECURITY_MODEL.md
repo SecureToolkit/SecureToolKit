@@ -111,7 +111,8 @@ multiple boundaries are never merged into global completeness.
 
 `UserIntentEnvelope` and `SecurityContext` have no public initializer and require
 matching host evidence. Structured intent is exact-request or exact-definition
-bounded, with nonempty intended capabilities/resources, explicit validity, and
+bounded, with nonempty intended capabilities and exact intended resources,
+including exact empty resources for a genuinely resource-free request, explicit validity, and
 renewal. There is no wildcard or semantic intent path.
 
 `EvaluationInput` is the complete immutable output of Phase 4. It rechecks exact
@@ -168,3 +169,24 @@ The architecture assumes:
   consumption facility enforces the returned contract.
 
 SecureToolKit cannot prevent malicious behavior by a compromised host, executor, policy administrator, build pipeline, or adapter. It reduces blast radius and creates evidence; it does not replace host hardening or operational controls.
+
+## RC0.2 protocol composition
+
+RC0.2 adds boundary-local proposal assessment continuity, role-specific host
+authorities, policy-domain closure, exact policy-content retention, independent
+expected authorization identity, explicit bounded evaluation age, and a complete
+future consumption binding. Controlled boundary-bearing values strongly retain
+the actual `HostCapabilityBoundary`; descriptive IDs are not authority.
+
+Canonicalization v1 bytes remain unchanged and are not a complete protocol
+commitment. Complete `CanonicalRequest` equality also includes full
+definition/schema content and proposal assessment. Future confirmation, audit,
+cryptographic, or portable artifacts must bind a complete versioned envelope or
+introduce a new encoding version.
+
+Resource-free tools use exact empty resource ceilings throughout the protocol.
+Empty is never missing, wildcard, or all resources. RC0.2 remains a production
+`NO-GO` without cryptographic authenticity, trusted time/rollback protection,
+durable replay storage and atomic consumption, revocation/current-snapshot
+enforcement, tamper-evident audit persistence, executor implementation binding,
+distributed recovery, and tool idempotency.

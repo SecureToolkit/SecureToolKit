@@ -15,6 +15,8 @@ public enum PolicyDecisionVersion: Sendable, Hashable {
 
 /// Exact identity of the requested policy within one immutable snapshot.
 public struct PolicyDecisionBinding: Sendable, Hashable {
+    /// Complete exact immutable snapshot content and host-domain identity.
+    public let snapshot: PolicySnapshot
     /// The exact immutable snapshot identity.
     public let snapshotID: PolicySnapshotID
     /// The exact immutable snapshot generation.
@@ -23,7 +25,22 @@ public struct PolicyDecisionBinding: Sendable, Hashable {
     public let policyID: PolicyID
     /// The exact requested policy generation.
     public let policyVersion: PolicyVersion
+    /// Complete exact policy content when the requested policy exists.
+    public let policyDefinition: PolicyDefinition?
 
+    init(
+        snapshot: PolicySnapshot,
+        policyID: PolicyID,
+        policyVersion: PolicyVersion,
+        policyDefinition: PolicyDefinition?
+    ) {
+        self.snapshot = snapshot
+        snapshotID = snapshot.id
+        snapshotVersion = snapshot.version
+        self.policyID = policyID
+        self.policyVersion = policyVersion
+        self.policyDefinition = policyDefinition
+    }
 }
 
 /// Immutable, non-authoritative evidence produced only by `PolicyEvaluator`.

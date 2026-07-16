@@ -43,6 +43,7 @@ func phase4Authority(
         .provenanceAuthority,
         .influenceCollector,
         .delegationAuthority,
+        .policyAdministrationAuthority,
     ]
 ) throws -> HostAuthority {
     try HostAuthorityValidator.validate(
@@ -340,6 +341,9 @@ func phase4Intent(
 
 func phase4Provenance(
     claims: [ProvenanceClaim]? = nil,
+    proposalAssessment: ProposalAssessmentReference? = nil,
+    influenceCollectionIDs: [CollectionBoundaryID]? = nil,
+    capabilityBoundary: HostCapabilityBoundary = phase4HostCapabilityBoundary,
     scope: HostAttestationScope = phase4Scope(),
     attestations: [ValidatedHostAttestation]? = nil,
     evaluationTime: EpochSeconds? = nil
@@ -355,11 +359,22 @@ func phase4Provenance(
             )
         ]
     let resolvedTime = try evaluationTime ?? phase4Time()
+    let resolvedAssessment =
+        try proposalAssessment
+        ?? makePhase3ProposalAssessment(
+            proposal: makePhase3Proposal(arguments: makePhase3Arguments()),
+            provenanceIDs: resolvedClaims.map(\.id),
+            influenceCollectionIDs: influenceCollectionIDs
+                ?? [CollectionBoundaryID(validating: "collector-main")],
+            capabilityBoundary: capabilityBoundary
+        )
     let attestedClaim = resolvedClaims.first { claim in
         claim.attestationID?.rawValue == "attestation-provenance"
     }
     return try ProvenanceValidator.validate(
         resolvedClaims,
+        proposalAssessment: resolvedAssessment,
+        hostCapabilityBoundary: capabilityBoundary,
         scope: scope,
         attestations: attestations
             ?? phase4ValidatedAttestations(
@@ -375,6 +390,8 @@ func phase4Influences(
     claims: [InfluenceClaim]? = nil,
     collections: [InfluenceCollectionClaim]? = nil,
     provenance: ValidatedProvenanceSet,
+    proposalAssessment: ProposalAssessmentReference? = nil,
+    capabilityBoundary: HostCapabilityBoundary = phase4HostCapabilityBoundary,
     scope: HostAttestationScope = phase4Scope(),
     attestations: [ValidatedHostAttestation]? = nil,
     evaluationTime: EpochSeconds? = nil
@@ -423,6 +440,8 @@ func phase4Influences(
         resolvedClaims,
         collections: resolvedCollections,
         provenance: provenance,
+        proposalAssessment: proposalAssessment ?? provenance.proposalAssessment,
+        hostCapabilityBoundary: capabilityBoundary,
         scope: scope,
         attestations: attestations
             ?? phase4ValidatedAttestations(
@@ -435,6 +454,7 @@ func phase4Influences(
 }
 
 struct Phase4Fixture {
+    let capabilityBoundary: HostCapabilityBoundary
     let evaluationTime: EpochSeconds
     let lookup: ToolLookupResult
     let canonicalRequest: CanonicalRequest
@@ -454,9 +474,12 @@ struct Phase4Fixture {
         requestedCapabilities: [CapabilityID] = [.financialTransfer],
         requestedResources: [ResourceID] = [ResourceID(rawValue: "invoice-1042")]
     ) throws {
+        self.capabilityBoundary = capabilityBoundary
         evaluationTime = try phase4Time()
         lookup = try makePhase3Lookup()
-        canonicalRequest = try makeCanonicalPhase3Request()
+        canonicalRequest = try makeCanonicalPhase3Request(
+            capabilityBoundary: capabilityBoundary
+        )
         let scope = phase4Scope(session: session)
         let authority = try phase4Authority(
             capabilityBoundary: capabilityBoundary,
@@ -486,9 +509,16 @@ struct Phase4Fixture {
             resources: intentResources,
             attestations: attestations
         )
-        provenance = try phase4Provenance(scope: scope, attestations: attestations)
+        provenance = try phase4Provenance(
+            proposalAssessment: canonicalRequest.proposalAssessment,
+            capabilityBoundary: capabilityBoundary,
+            scope: scope,
+            attestations: attestations
+        )
         influences = try phase4Influences(
             provenance: provenance,
+            proposalAssessment: canonicalRequest.proposalAssessment,
+            capabilityBoundary: capabilityBoundary,
             scope: scope,
             attestations: attestations
         )
@@ -518,6 +548,7 @@ struct Phase4Fixture {
             requestedScope: requestedScope ?? self.requestedScope,
             provenance: provenance ?? self.provenance,
             influences: influences ?? self.influences,
+            hostCapabilityBoundary: capabilityBoundary,
             evaluationTime: evaluationTime ?? self.evaluationTime,
             renewalGeneration: renewal ?? IntentRenewalGeneration(1)
         )

@@ -219,6 +219,7 @@ final class AuthorizationValidationTests: XCTestCase {
         let fixture = try Phase6Fixture()
         let authorization = try fixture.authorization()
         let context = AuthorizationValidationContext(
+            authorizationID: authorization.id,
             version: authorization.version,
             generation: authorization.generation,
             policyDecision: authorization.binding.policyDecision,

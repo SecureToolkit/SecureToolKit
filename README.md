@@ -4,14 +4,13 @@ SecureToolKit is a proposed Swift security library for placing a deterministic a
 
 The model proposes. SecureToolKit decides whether authority may be issued. The host application executes.
 
-> Project status: **RC0.1 security remediation over Phase 6.** The package implements controlled
+> Project status: **RC0.2 security remediation over Phase 6 (validation pending).** The package implements controlled
 > immutable structural authorization artifacts, exact issuance and validation,
 > intersection-only scope including authenticated host authority, exact schema
 > and definition continuity, typed argument/resource binding, explicit lifetime,
-> and a declarative single-use host consumption contract. The 372-test suite,
-> build, verbose tests, strict formatter lint, and Phase 1–6 structural checks
-> pass under Swift 6.0.3 in the official Ubuntu container. macOS validation remains
-> pending. The package contains no confirmation behavior, execution, persistence,
+> and a declarative single-use host consumption contract. The historical RC0.1
+> 372-test baseline passed under Swift 6.0.3; RC0.2 validation is not yet recorded.
+> macOS RC0.2 validation remains pending. The package contains no confirmation behavior, execution, persistence,
 > replay store, networking, hashing, cryptography, trusted clock, or platform adapter.
 
 ## Problem statement
@@ -188,6 +187,8 @@ let canonical = try SchemaValidator.canonicalRequest(
         provenance: Provenance(source: .model, trustClass: .untrusted),
         influences: []
     ),
+    proposalAssessment: validatedHostProposalAssessment,
+    hostCapabilityBoundary: retainedHostCapabilityBoundary,
     canonicalizationVersion: .v1
 )
 
@@ -244,8 +245,10 @@ IDs from another boundary are not equivalent. See
 [docs/RC0_1_SECURITY_REMEDIATION.md](docs/RC0_1_SECURITY_REMEDIATION.md) and
 [docs/RC0_1_MIGRATION.md](docs/RC0_1_MIGRATION.md).
 
-`AuthorizationValidator` receives complete host expectations and an explicit
-time. It returns a reference plus `atomicSingleUseRequired`; it does not consume,
+`AuthorizationValidator` receives complete host expectations, including an
+independently expected `AuthorizationID`, and an explicit time. It returns a
+reference, complete future `AuthorizationConsumptionBinding`, and
+`atomicSingleUseRequired`; it does not consume,
 persist, confirm, or execute. Replay storage, trusted time, and cryptographic
 authenticity do not exist in Phase 6. See [Examples/PHASE_6.md](Examples/PHASE_6.md)
 and [docs/PHASE_6_DECISIONS.md](docs/PHASE_6_DECISIONS.md).

@@ -126,13 +126,13 @@ final class CanonicalRequestTests: XCTestCase {
     func testRegistryAndDefinitionBindingsChangeCanonicalBytes() throws {
         let schema = try makePhase3Schema()
         let arguments = try makePhase3Arguments()
-        let versionOne = try SchemaValidator.canonicalRequest(
+        let versionOne = try canonicalPhase3Request(
             for: makePhase3Lookup(version: 1),
             schema: schema,
             proposal: makePhase3Proposal(arguments: arguments, version: 1),
             canonicalizationVersion: .v1
         )
-        let versionTwo = try SchemaValidator.canonicalRequest(
+        let versionTwo = try canonicalPhase3Request(
             for: makePhase3Lookup(version: 2),
             schema: schema,
             proposal: makePhase3Proposal(arguments: arguments, version: 2),
@@ -164,7 +164,7 @@ final class CanonicalRequestTests: XCTestCase {
     func testEmptyObjectHasStableDocumentedV1Vector() throws {
         let schema = try makePhase3Schema(id: "empty", fields: [])
         let lookup = try makePhase3Lookup(schemaID: "empty", schemaDefinition: schema)
-        let request = try SchemaValidator.canonicalRequest(
+        let request = try canonicalPhase3Request(
             for: lookup,
             schema: schema,
             proposal: makePhase3Proposal(arguments: StructuredObject(fields: [])),
@@ -235,7 +235,7 @@ final class CanonicalRequestTests: XCTestCase {
         )
 
         assertSchemaError(.schemaReferenceMismatch) {
-            _ = try SchemaValidator.canonicalRequest(
+            _ = try canonicalPhase3Request(
                 for: lookup,
                 schema: substituted,
                 proposal: makePhase3Proposal(arguments: arguments),

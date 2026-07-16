@@ -107,8 +107,15 @@ def check_sources() -> None:
     for description, pattern in forbidden.items():
         if re.search(pattern, code, flags=re.MULTILINE | re.IGNORECASE):
             fail(f"core source contains prohibited {description}")
-    if any("Hasher" in path.read_text(encoding="utf-8") for path in source_files):
-        fail("core source must not use explicit hashing")
+    hasher_files = {
+        path.name
+        for path in source_files
+        if "Hasher" in path.read_text(encoding="utf-8")
+    }
+    if hasher_files - {"HostAttestations.swift", "PolicySnapshot.swift", "ProposalAssessment.swift"}:
+        fail("unexpected explicit Hashable implementation outside strong-boundary values")
+    if any("ObjectIdentifier" in path.read_text(encoding="utf-8") for path in source_files):
+        fail("controlled host-domain values must strongly retain reference identity")
 
     phase3_paths = [
         CORE / "SchemaErrors.swift",
@@ -203,6 +210,7 @@ def check_tests_and_docs() -> None:
             or path.name.startswith("Authorization")
             or path.name == "Phase5Fixtures.swift"
             or path.name == "Phase6Fixtures.swift"
+            or path.name == "RC02SecurityRemediationTests.swift"
         ):
             continue
         test_count += len(re.findall(r"^\s*func\s+test", path.read_text(encoding="utf-8"), re.MULTILINE))
@@ -215,6 +223,20 @@ def check_tests_and_docs() -> None:
     ):
         if test not in canonical_tests:
             fail(f"missing RC0.1 regression test {test}")
+    rc02 = (ROOT / "Tests" / "SecureToolKitTesting" / "RC02SecurityRemediationTests.swift").read_text(encoding="utf-8")
+    for test in (
+        "testCrossProposalAssessmentRejectsAtCanonicalization",
+        "testCanonicalBytesDoNotImplyCompleteStructuralEquality",
+    ):
+        if test not in rc02:
+            fail(f"missing RC0.2 Phase 3 regression {test}")
+    request_source = (CORE / "CanonicalRequest.swift").read_text(encoding="utf-8")
+    for token in (
+        "public let proposalAssessment: ProposalAssessmentReference",
+        "proposalAssessment.isBound(to: hostCapabilityBoundary)",
+    ):
+        if token not in request_source:
+            fail(f"missing proposal-assessment continuity token {token!r}")
 
     required = (
         ROOT / "docs" / "PHASE_3_DECISIONS.md",

@@ -22,6 +22,8 @@ public enum AuthorizationFailureReason: Sendable, Hashable {
     case resourceMismatch
     case expiredAuthorization
     case futureAuthorization
+    case evaluationTooOld
+    case authorizationIdentityMismatch
     case consumptionMismatch
     case generationMismatch
     case unsupportedVersion

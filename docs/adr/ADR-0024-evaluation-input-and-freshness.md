@@ -52,3 +52,6 @@ The prior deferral of argument-to-resource semantics is closed. Requested
 resources must exactly equal resources derived by reviewed Phase 3 schema kinds,
 and both capabilities and resources must remain inside authenticated host
 authority. Exact tool-reference and schema equality replace partial ID matching.
+
+ADR-0036 and ADR-0037 further require independent host-domain proof and exact
+proposal-assessment/lineage continuity at complete input construction.

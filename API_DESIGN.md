@@ -138,7 +138,8 @@ All Phase 3 types are immutable `Sendable` values. No actor is needed because sc
 - `ValidityWindow` uses explicit bounded `EpochSeconds`, inclusive not-before,
   and exclusive expiry. Every validation API requires explicit evaluation time.
 - `IntentTarget` is closed to an exact canonical request or an exact
-  snapshot-bound definition. Intended capability/resource scopes are nonempty,
+snapshot-bound definition. Intended capability scopes are nonempty; resource
+scopes may be exactly empty only for a genuinely resource-free request,
   bounded, sorted upper bounds—not grants.
 - `SecurityContext` contains closed unordered assurance and authentication-method
   classifications plus an optional separately attested delegation reference.
@@ -209,7 +210,8 @@ Security-critical encodings, schemas, identifiers, policies, and artifacts requi
 
 - `HostCapabilityBoundary` is a reference-identity capability retained by the
   host; authoritative values expose no method to recover it.
-- `HostAuthorityScope` is an immutable, nonempty upper bound, never a default or
+- `HostAuthorityScope` is an immutable upper bound with nonempty capabilities and
+  exact resources (including exact empty resource authority), never a default or
   grant.
 - `ToolDefinition` requires complete schema content. Identifier-only construction
   is unavailable.
@@ -218,3 +220,25 @@ Security-critical encodings, schemas, identifiers, policies, and artifacts requi
 - Issuance and validation require the independently retained host boundary.
   Convenience overloads that derive it from an artifact are prohibited.
 - Collection-valued policy predicates reject empty operands at construction.
+
+## RC0.2 public API changes
+
+- `ProposalAssessmentClaim`, `ProposalAssessmentReference`, and its validator
+  provide privacy-safe boundary-local continuity.
+- Phase 3 and Phase 4 validators require the independently retained boundary and
+  exact assessment at each handoff.
+- `HostAttestationValidator` composes role-specific authorities sharing one exact
+  domain and ceiling; policy publication requires a policy administrator.
+- `PolicyEvaluator.evaluate` independently requires the boundary, and decision
+  binding retains complete exact snapshot and policy content.
+- `AuthorizationIssuer.issue` requires explicit `issuedAt`.
+- `AuthorizationValidationContext` requires an independently sourced expected
+  `authorizationID`.
+- Validation returns a complete non-consuming
+  `AuthorizationConsumptionBinding`.
+- `.maximumEvaluationAgeSeconds` replaces the ambiguous pre-1.0 freshness case.
+
+Strong private boundary references are compared by `===` and cannot be recovered
+through public API. Custom `Hashable` implementations omit address-like boundary
+identity while equality still checks it; hash collisions imply neither equality
+nor authority.

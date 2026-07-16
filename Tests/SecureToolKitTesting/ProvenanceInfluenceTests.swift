@@ -122,8 +122,11 @@ final class ProvenanceInfluenceTests: XCTestCase {
             evidenceReferenceID: EvidenceReferenceID(validating: "evidence-1"),
             transformations: []
         )
-        assertPhase4Error(.duplicateProvenanceID) {
-            _ = try phase4Provenance(claims: [claim, claim])
+        assertPhase4Error(.invalidProposalAssessment) {
+            _ = try makePhase3ProposalAssessment(
+                proposal: makePhase3Proposal(arguments: makePhase3Arguments()),
+                provenanceIDs: [claim.id, claim.id]
+            )
         }
     }
 
@@ -174,12 +177,13 @@ final class ProvenanceInfluenceTests: XCTestCase {
     }
 
     func testEmptyUnknownInfluenceDiffersFromEmptyComplete() throws {
-        let provenance = try phase4Provenance(claims: [])
+        let provenance = try phase4Provenance(claims: [], influenceCollectionIDs: [])
         let unknown = try phase4Influences(
             claims: [],
             collections: [],
             provenance: provenance
         )
+        let completeProvenance = try phase4Provenance(claims: [])
         let complete = try phase4Influences(
             claims: [],
             collections: [
@@ -192,7 +196,7 @@ final class ProvenanceInfluenceTests: XCTestCase {
                     )
                 )
             ],
-            provenance: provenance
+            provenance: completeProvenance
         )
         XCTAssertNotEqual(unknown, complete)
         XCTAssertEqual(unknown.unassignedCompleteness, .unknown)
@@ -240,17 +244,27 @@ final class ProvenanceInfluenceTests: XCTestCase {
     }
 
     func testMultipleCollectorsRemainSeparatelyBoundedAndSorted() throws {
-        let provenance = try phase4Provenance(claims: [])
         let collections = try ["zulu-boundary", "alpha-boundary"].map {
             try InfluenceCollectionClaim(
                 boundaryID: CollectionBoundaryID(validating: $0),
                 completeness: .partial
             )
         }
+        let assessment = try makePhase3ProposalAssessment(
+            proposal: makePhase3Proposal(arguments: makePhase3Arguments()),
+            provenanceIDs: [],
+            influenceCollectionIDs: collections.map(\.boundaryID)
+        )
+        let provenance = try phase4Provenance(
+            claims: [],
+            proposalAssessment: assessment,
+            influenceCollectionIDs: collections.map(\.boundaryID)
+        )
         let result = try phase4Influences(
             claims: [],
             collections: collections,
-            provenance: provenance
+            provenance: provenance,
+            proposalAssessment: assessment
         )
         XCTAssertEqual(
             result.collections.map(\.boundaryID.rawValue),

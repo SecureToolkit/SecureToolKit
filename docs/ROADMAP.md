@@ -1,5 +1,9 @@
 # Roadmap
 
+> Current work is RC0.2 remediation within Phases 1–6. Phase 7 has not begun.
+> The 372-test number in older sections is the historical RC0.1 baseline, not an
+> RC0.2 validation claim. RC0.2 validation and macOS validation remain pending.
+
 Each phase requires explicit approval. Scope does not roll forward automatically. Before a phase is declared complete, all public APIs introduced in that phase must be documented with usage examples, every applicable security invariant must have negative tests, and the complete suite must pass.
 
 ## RC0.1 security remediation

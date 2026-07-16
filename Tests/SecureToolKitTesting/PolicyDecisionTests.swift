@@ -84,6 +84,7 @@ final class PolicyDecisionTests: XCTestCase {
             decisionID: DecisionID(validating: "decision-1"),
             input: fixture.evaluationInput(),
             snapshot: phase5Snapshot(),
+            hostCapabilityBoundary: phase4HostCapabilityBoundary,
             policyID: PolicyID(validating: "missing-policy"),
             policyVersion: phase5PolicyVersion
         )
@@ -97,6 +98,7 @@ final class PolicyDecisionTests: XCTestCase {
             decisionID: DecisionID(validating: "decision-1"),
             input: fixture.evaluationInput(),
             snapshot: phase5Snapshot(),
+            hostCapabilityBoundary: phase4HostCapabilityBoundary,
             policyID: phase5PolicyID,
             policyVersion: PolicyVersion(generation: 2)
         )

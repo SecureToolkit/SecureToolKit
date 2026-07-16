@@ -123,9 +123,50 @@ func makePhase3Proposal(
     )
 }
 
+func makePhase3ProposalAssessment(
+    proposal: ToolProposal,
+    id: String = "assessment-phase-3",
+    provenanceIDs: [ProvenanceID]? = nil,
+    influenceCollectionIDs: [CollectionBoundaryID]? = nil,
+    capabilityBoundary: HostCapabilityBoundary = phase4HostCapabilityBoundary
+) throws -> ProposalAssessmentReference {
+    try ProposalAssessmentValidator.validate(
+        ProposalAssessmentClaim(
+            id: ProposalAssessmentID(validating: id),
+            proposalID: proposal.id,
+            provenanceIDs: try provenanceIDs ?? [ProvenanceID(validating: "provenance-1")],
+            influenceCollectionIDs: try influenceCollectionIDs
+                ?? [CollectionBoundaryID(validating: "collector-main")]
+        ),
+        proposal: proposal,
+        hostCapabilityBoundary: capabilityBoundary
+    )
+}
+
+func canonicalPhase3Request(
+    for lookup: ToolLookupResult,
+    schema: SchemaDefinition,
+    proposal: ToolProposal,
+    capabilityBoundary: HostCapabilityBoundary = phase4HostCapabilityBoundary,
+    canonicalizationVersion: CanonicalizationVersion
+) throws -> CanonicalRequest {
+    try SchemaValidator.canonicalRequest(
+        for: lookup,
+        schema: schema,
+        proposal: proposal,
+        proposalAssessment: makePhase3ProposalAssessment(
+            proposal: proposal,
+            capabilityBoundary: capabilityBoundary
+        ),
+        hostCapabilityBoundary: capabilityBoundary,
+        canonicalizationVersion: canonicalizationVersion
+    )
+}
+
 func makeCanonicalPhase3Request(
     schema: SchemaDefinition? = nil,
-    arguments: StructuredObject? = nil
+    arguments: StructuredObject? = nil,
+    capabilityBoundary: HostCapabilityBoundary = phase4HostCapabilityBoundary
 ) throws -> CanonicalRequest {
     let resolvedSchema: SchemaDefinition
     if let schema {
@@ -139,13 +180,19 @@ func makeCanonicalPhase3Request(
     } else {
         resolvedArguments = try makePhase3Arguments()
     }
+    let proposal = try makePhase3Proposal(arguments: resolvedArguments)
     return try SchemaValidator.canonicalRequest(
         for: makePhase3Lookup(
             schemaID: resolvedSchema.id.rawValue,
             schemaDefinition: resolvedSchema
         ),
         schema: resolvedSchema,
-        proposal: makePhase3Proposal(arguments: resolvedArguments),
+        proposal: proposal,
+        proposalAssessment: makePhase3ProposalAssessment(
+            proposal: proposal,
+            capabilityBoundary: capabilityBoundary
+        ),
+        hostCapabilityBoundary: capabilityBoundary,
         canonicalizationVersion: .v1
     )
 }

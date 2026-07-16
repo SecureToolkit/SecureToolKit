@@ -15,7 +15,8 @@ public enum PolicyEffect: Sendable, Hashable {
 /// Closed declarative requirements for later phases. They execute no behavior.
 public enum PolicyObligation: Sendable, Hashable {
     case requireConfirmation
-    case requireFreshEvaluation
+    /// Requires issuance no more than the stated seconds after evaluation.
+    case maximumEvaluationAgeSeconds(UInt64)
     case requireCompleteInfluenceBoundary(CollectionBoundaryID)
     case requireSingleUseAuthorization
     case requireAuditEvent
@@ -23,7 +24,7 @@ public enum PolicyObligation: Sendable, Hashable {
     var deterministicKey: String {
         switch self {
         case .requireConfirmation: "0"
-        case .requireFreshEvaluation: "1"
+        case .maximumEvaluationAgeSeconds(let seconds): "1:\(seconds)"
         case .requireCompleteInfluenceBoundary(let id): "2:\(id.rawValue)"
         case .requireSingleUseAuthorization: "3"
         case .requireAuditEvent: "4"
@@ -178,6 +179,15 @@ public struct PolicyRule: Sendable, Hashable {
         }
         guard Set(obligations).count == obligations.count else {
             throw PolicyPublicationError.make(.duplicateObligation)
+        }
+        for obligation in obligations {
+            if case .maximumEvaluationAgeSeconds(let seconds) = obligation {
+                guard seconds > 0,
+                    seconds <= PolicyLimits.maximumEvaluationAgeSeconds
+                else {
+                    throw PolicyPublicationError.make(.unsupportedObligation)
+                }
+            }
         }
         guard effect == .deny || constraints != nil else {
             throw PolicyPublicationError.make(.contradictoryRule)
@@ -414,6 +424,16 @@ enum PolicyConditionValidator {
         case .renewalGenerationIs(let value): "35:\(value.generation)"
         case .maximumIntentAge(let value): "36:\(value)"
         case .maximumContextAge(let value): "37:\(value)"
+        }
+    }
+}
+
+extension PolicyCondition {
+    var aggregateNodeCount: Int {
+        switch self {
+        case .predicate: 1
+        case .all(let children), .any(let children):
+            1 + children.reduce(0) { $0 + $1.aggregateNodeCount }
         }
     }
 }

@@ -97,3 +97,13 @@ The host remains responsible for parsing external bytes. It must preserve duplic
 - Schema administration, distribution, rollback, and cross-version migration remain host/governance questions.
 
 Before production use, schema distribution must authenticate administrative origin and preserve immutable content. RC0.1 no longer trusts `SchemaID`/`SchemaVersion` alone: `ToolDefinition` owns the complete schema, `SchemaValidator` compares it structurally, and `CanonicalRequest` retains it. SecureToolKit still does not implement a schema registry, administrative attestation, distribution protocol, or rollback facility.
+
+## RC0.2 structural continuity clarification
+
+`CanonicalRequest` retains a privacy-safe controlled
+`ProposalAssessmentReference` outside canonicalization v1 bytes. Equal v1 bytes
+therefore do not imply complete request structural equality. They also do not
+commit complete schema/definition metadata, policy, host authority, lineage,
+lifetime, replay, or authorization state. Future approvals, audit commitments,
+signatures, hashes, or portable artifacts must bind a complete versioned envelope
+or introduce a new canonicalization version. No v1 byte changed in RC0.2.

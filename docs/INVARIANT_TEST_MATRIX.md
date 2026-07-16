@@ -44,7 +44,7 @@ audit-chain, or execution enforcement.
 | T-006 TOCTOU | Decision retains exact immutable policy/input and explicit evaluation time | No trusted clock, issuance revalidation, or atomic consumption until Phase 6 |
 | T-009/T-010 escalation | Non-deny ceilings intersect every requested capability/resource; empty is never wildcard | Incorrect policy can still be overly broad within input bounds |
 | T-012 malicious tool output | Tool/model output remains visible provenance/influence and can drive deny/confirmation | Omitted lineage or collection boundary cannot be detected |
-| T-013 schema/resource abuse | Closed bounded conditions, exact resource IDs, and no canonical-byte parsing | Argument-to-resource mapping is deliberately deferred |
+| T-013 schema/resource abuse | Closed bounded conditions, exact IDs derived only from reviewed `resourceID` schema nodes, and no canonical-byte parsing | Incorrect host schema classification remains possible |
 
 ## Phase 6 negative-test groups
 
@@ -106,6 +106,21 @@ audit-chain, or execution enforcement.
 
 ## Structural guarantees
 
+### RC0.2 traceability
+
+| Invariant | Enforcement | Named regression evidence |
+|---|---|---|
+| INV-022 domain closure | independent boundary at assessment, input, policy, issuance, validation | mixed policy boundary and cross-role boundary rejection |
+| INV-023 assessment continuity | exact `ProposalAssessmentReference` through request/input/decision/authorization | cross-proposal and changed-assessment rejection |
+| INV-024 exact empty resources | empty host/intent/request/policy/effective sets | resource-free end-to-end and not-wildcard tests |
+| INV-025 expected authorization ID | independent validation-context field | cross-authorization substitution rejection |
+| INV-026 exact policy content | full snapshot and policy in decision binding | unmatched-rule same-ID substitution rejection |
+| INV-027 complete consumption binding | complete structural value returned by validation | reused-ID distinction and repeatable validation |
+| INV-028 role-specific authority | exact issuer role, common domain and ceiling | separate-role success plus role/scope/domain negatives |
+| INV-029 explicit freshness | bounded obligation and explicit issue time | exact boundary and invalid-value tests |
+| INV-030 overflow/aggregate limits | guarded successor and snapshot-wide rule/node limits | max generation and aggregate-limit tests |
+| INV-031 bytes versus structure | assessment stays outside v1 bytes | equal bytes with unequal complete requests |
+
 - `Scripts/check_phase1_structure.py` preserves Phase 1 authority and package boundaries.
 - `Scripts/check_phase2_structure.py` preserves deterministic registry and non-execution boundaries.
 - `Scripts/check_phase3_structure.py` preserves exact schema/resource binding and the 90-test RC0.1 Phase 1–3 baseline.
@@ -113,7 +128,7 @@ audit-chain, or execution enforcement.
 - `Scripts/check_phase5_structure.py` preserves the exact 265-test RC0.1 baseline, controlled
   decision/snapshot construction, closed bounded conditions, full-rule precedence,
   exact bindings, intersection-only scope, and the absence of Phase 6 or I/O behavior.
-- `Scripts/check_phase6_structure.py` preserves the exact 372-test RC0.1 suite, sole
+- `Scripts/check_phase6_structure.py` preserves the historical 372-test RC0.1 baseline, sole
   issuer construction, immutable controlled authorization values, visible
   intersection proof, explicit validation time, single-use contract, required
   ADRs/example, and absence of execution, callback, persistence, networking,

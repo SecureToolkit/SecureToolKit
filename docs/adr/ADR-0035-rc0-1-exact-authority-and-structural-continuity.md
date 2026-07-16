@@ -66,3 +66,10 @@ The host must retain and least-privilege the exact boundary object. Process
 isolation or cryptographic authenticity would require a separately approved
 design. Resource correctness also depends on tool-schema governance accurately
 marking every authority-relevant resource value as `resourceID`.
+
+## RC0.2 supersession
+
+ADR-0036 replaces address-only boundary retention with a private strong object
+reference and permits explicit same-domain role-specific authority composition.
+ADR-0040 makes policy content continuity exact even when decision output is
+observationally unchanged.

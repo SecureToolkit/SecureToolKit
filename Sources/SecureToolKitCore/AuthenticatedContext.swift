@@ -304,19 +304,18 @@ public struct IntentCapabilityScope: Sendable, Hashable {
     }
 }
 
-/// A bounded, nonempty exact resource scope explicitly intended by the user.
+/// A bounded exact resource scope explicitly intended by the user.
 ///
 /// Resource identifiers are scaffolding references, not entitlements, policy
-/// predicates, wildcards, or proof that a resource exists.
+/// predicates, wildcards, or proof that a resource exists. Empty means exactly
+/// no resource authority and is valid only when the canonical request is also
+/// resource-free.
 public struct IntentResourceScope: Sendable, Hashable {
     /// Unique exact resources in deterministic identifier order.
     public let resources: [ResourceID]
 
     /// Validates exact bounded resources without normalization or wildcard syntax.
     public init(resources: [ResourceID]) throws {
-        guard !resources.isEmpty else {
-            throw Phase4Error.make(.invalidIntent, field: .resources)
-        }
         guard resources.count <= Phase4Limits.maximumIntentResources else {
             throw Phase4Error.make(
                 .resourceLimitExceeded,

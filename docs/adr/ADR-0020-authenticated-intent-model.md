@@ -43,3 +43,7 @@ Optional display text is non-authoritative.
 - **Capability-only intent:** rejected because tool and exact resource bounds
   would be lost.
 
+## RC0.2 supersession
+
+ADR-0038 permits exact empty resource intent for genuinely resource-free
+canonical requests. Empty remains no authority and never wildcard.

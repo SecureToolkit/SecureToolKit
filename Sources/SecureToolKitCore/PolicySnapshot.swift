@@ -27,6 +27,7 @@ public struct PolicyDraft: Sendable {
     /// Publishes an immutable generation-one snapshot all-or-nothing.
     public func publishInitial(
         id: PolicySnapshotID,
+        authority: HostAuthority,
         capabilityBoundary: HostCapabilityBoundary
     ) throws -> PolicySnapshot {
         try PolicyPublisher.publish(
@@ -34,6 +35,7 @@ public struct PolicyDraft: Sendable {
             version: PolicySnapshotVersion(1),
             definitions: definitions,
             previous: nil,
+            authority: authority,
             capabilityBoundary: capabilityBoundary
         )
     }
@@ -43,6 +45,7 @@ public struct PolicyDraft: Sendable {
         id: PolicySnapshotID,
         version: PolicySnapshotVersion,
         previous: PolicySnapshot,
+        authority: HostAuthority,
         capabilityBoundary: HostCapabilityBoundary
     ) throws -> PolicySnapshot {
         try PolicyPublisher.publish(
@@ -50,6 +53,7 @@ public struct PolicyDraft: Sendable {
             version: version,
             definitions: definitions,
             previous: previous,
+            authority: authority,
             capabilityBoundary: capabilityBoundary
         )
     }
@@ -66,19 +70,9 @@ public struct PolicySnapshot: Sendable, Hashable {
     public let version: PolicySnapshotVersion
     /// Validated policies in deterministic identity/version order.
     public let policies: [PolicyDefinition]
-    private let capabilityIdentity: ObjectIdentifier
-
-    private init(
-        id: PolicySnapshotID,
-        version: PolicySnapshotVersion,
-        policies: [PolicyDefinition],
-        capabilityBoundary: HostCapabilityBoundary
-    ) {
-        self.id = id
-        self.version = version
-        self.policies = policies
-        capabilityIdentity = ObjectIdentifier(capabilityBoundary)
-    }
+    /// Exact least-authority policy administrator that published this snapshot.
+    public let publisherAuthority: HostAuthority
+    private let capabilityBoundary: HostCapabilityBoundary
 
     /// Resolves only one exact active or deprecated policy version.
     public func lookup(id: PolicyID, version: PolicyVersion) throws -> PolicyDefinition {
@@ -101,19 +95,36 @@ public struct PolicySnapshot: Sendable, Hashable {
     }
 
     func isBound(to capabilityBoundary: HostCapabilityBoundary) -> Bool {
-        capabilityIdentity == ObjectIdentifier(capabilityBoundary)
+        self.capabilityBoundary === capabilityBoundary
+    }
+
+    /// Exact equality includes immutable content and private domain identity.
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.id == rhs.id && lhs.version == rhs.version && lhs.policies == rhs.policies
+            && lhs.publisherAuthority == rhs.publisherAuthority
+            && lhs.capabilityBoundary === rhs.capabilityBoundary
+    }
+
+    /// Hashing exposes no address-like boundary token.
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+        hasher.combine(version)
+        hasher.combine(policies)
+        hasher.combine(publisherAuthority)
     }
 
     fileprivate static func published(
         id: PolicySnapshotID,
         version: PolicySnapshotVersion,
         policies: [PolicyDefinition],
+        publisherAuthority: HostAuthority,
         capabilityBoundary: HostCapabilityBoundary
     ) -> Self {
         Self(
             id: id,
             version: version,
             policies: policies,
+            publisherAuthority: publisherAuthority,
             capabilityBoundary: capabilityBoundary
         )
     }
@@ -141,11 +152,33 @@ enum PolicyPublisher {
         version: PolicySnapshotVersion,
         definitions: [PolicyDefinition],
         previous: PolicySnapshot?,
+        authority: HostAuthority,
         capabilityBoundary: HostCapabilityBoundary
     ) throws -> PolicySnapshot {
         guard !definitions.isEmpty else { throw PolicyPublicationError.make(.emptyRuleSet) }
         guard definitions.count <= PolicyLimits.maximumPoliciesPerSnapshot else {
             throw PolicyPublicationError.make(.excessivePolicies)
+        }
+        guard authority.isBound(to: capabilityBoundary),
+            authority.roles.contains(.policyAdministrationAuthority)
+        else {
+            throw PolicyPublicationError.make(.policyPublicationRejected)
+        }
+        let ruleCount = definitions.reduce(0) { $0 + $1.rules.count }
+        guard ruleCount <= PolicyLimits.maximumRulesPerSnapshot else {
+            throw PolicyPublicationError.make(
+                .excessiveRules,
+                limit: PolicyLimits.maximumRulesPerSnapshot
+            )
+        }
+        let nodeCount = definitions.reduce(0) { total, definition in
+            total + definition.rules.reduce(0) { $0 + $1.condition.aggregateNodeCount }
+        }
+        guard nodeCount <= PolicyLimits.maximumConditionNodesPerSnapshot else {
+            throw PolicyPublicationError.make(
+                .excessiveConditions,
+                limit: PolicyLimits.maximumConditionNodesPerSnapshot
+            )
         }
         let keys = definitions.map { PolicyKey(id: $0.id, version: $0.version) }
         guard Set(keys).count == keys.count else {
@@ -156,6 +189,7 @@ enum PolicyPublisher {
                 throw PolicyPublicationError.make(.policyPublicationRejected)
             }
             guard previous.id == id,
+                previous.version.generation < UInt64.max,
                 version.generation == previous.version.generation + 1
             else { throw PolicyPublicationError.make(.snapshotVersionMismatch) }
             try validateSuccessor(definitions, previous: previous)
@@ -169,6 +203,7 @@ enum PolicyPublisher {
                 ($0.id.rawValue, $0.version.generation)
                     < ($1.id.rawValue, $1.version.generation)
             },
+            publisherAuthority: authority,
             capabilityBoundary: capabilityBoundary
         )
     }

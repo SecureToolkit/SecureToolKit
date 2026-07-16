@@ -57,6 +57,7 @@ def check_sources() -> None:
         "AuthorizationLifetimeExpectation", "AuthorizationLifetime",
         "AuthorizationFreshness", "AuthorizationConsumptionContract",
         "AuthorizationReplayScope", "AuthorizationReplayBinding", "AuthorizationBinding",
+        "AuthorizationConsumptionBinding",
         "Authorization", "AuthorizationIssuer", "AuthorizationValidationContext",
         "AuthorizationReference", "AuthorizationValidationResult", "AuthorizationValidator",
     )
@@ -70,6 +71,7 @@ def check_sources() -> None:
         "Authorization", "AuthorizationScope", "AuthorizationLifetime",
         "AuthorizationFreshness", "AuthorizationReplayScope",
         "AuthorizationReplayBinding", "AuthorizationBinding", "AuthorizationReference",
+        "AuthorizationConsumptionBinding",
         "AuthorizationValidationResult",
     ):
         if re.search(r"\bpublic\s+init\b", declaration_body(combined, controlled)):
@@ -111,7 +113,18 @@ def check_sources() -> None:
     ):
         if token not in issuer:
             fail(f"intersection proof token missing: {token}")
-    if issuer.count("hostCapabilityBoundary: HostCapabilityBoundary") != 1:
+    issue_signature = re.search(
+        r"public static func issue\((.*?)\)\s*throws -> Authorization",
+        issuer,
+        flags=re.DOTALL,
+    )
+    if (
+        issue_signature is None
+        or issue_signature.group(1).count(
+            "hostCapabilityBoundary: HostCapabilityBoundary"
+        )
+        != 1
+    ):
         fail("issuer must require one explicit host capability boundary")
     validator = declaration_body(combined, "AuthorizationValidator")
     if "hostCapabilityBoundary: HostCapabilityBoundary" not in validator:
@@ -124,6 +137,20 @@ def check_sources() -> None:
         fail("validation must receive explicit time")
     if code.count("PolicyEvaluator.evaluate(") < 2:
         fail("issuer and validator must reject same-ID policy snapshot substitution")
+    context = declaration_body(combined, "AuthorizationValidationContext")
+    if "public let authorizationID: AuthorizationID" not in context:
+        fail("validation context must independently expect AuthorizationID")
+    if "authorization.id == context.authorizationID" not in validator:
+        fail("validator must compare the independent expected AuthorizationID")
+    for token in (
+        "public let consumptionBinding: AuthorizationConsumptionBinding",
+        "authorization.consumptionBinding == expectedConsumptionBinding",
+        "issuedAt: EpochSeconds",
+        "case .maximumEvaluationAgeSeconds(let maximumAge)",
+        "case evaluationTooOld",
+    ):
+        if token not in code:
+            fail(f"missing RC0.2 Phase 6 binding {token!r}")
 
 
 def check_tests_and_docs() -> None:
@@ -131,14 +158,27 @@ def check_tests_and_docs() -> None:
         len(re.findall(r"^\s*func\s+test", path.read_text(encoding="utf-8"), re.MULTILINE))
         for path in (ROOT / "Tests").rglob("*.swift")
     )
-    if test_count != 372:
-        fail(f"expected exact RC0.1 372 XCTest methods, found {test_count}")
+    if test_count < 372:
+        fail(f"RC0.1 baseline regressed below 372 XCTest methods: found {test_count}")
     issuance_tests = (ROOT / "Tests" / "SecureToolKitTesting" / "AuthorizationIssuanceTests.swift").read_text(encoding="utf-8")
     validation_tests = (ROOT / "Tests" / "SecureToolKitTesting" / "AuthorizationValidationTests.swift").read_text(encoding="utf-8")
     if "testIssuerRejectsDifferentHostCapabilityBoundary" not in issuance_tests:
         fail("missing issuer host capability substitution regression")
     if "testValidationRejectsDifferentHostCapabilityBoundary" not in validation_tests:
         fail("missing validator host capability substitution regression")
+    rc02 = (ROOT / "Tests" / "SecureToolKitTesting" / "RC02SecurityRemediationTests.swift").read_text(encoding="utf-8")
+    for test in (
+        "testExpectedAuthorizationIDRejectsCrossAuthorizationSubstitution",
+        "testDifferentAuthorizationsSharingCorrelationIDsRemainDistinct",
+        "testMaximumEvaluationAgeExactBoundaryAndFailure",
+        "testValidationRemainsRepeatableAndNonConsuming",
+    ):
+        if test not in rc02:
+            fail(f"missing RC0.2 Phase 6 regression {test}")
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    for phase in range(1, 7):
+        if f"python3 Scripts/check_phase{phase}_structure.py" not in ci:
+            fail(f"CI does not execute Phase {phase} structural checker")
     required = (
         ROOT / "docs" / "PHASE_6_DECISIONS.md",
         ROOT / "Examples" / "PHASE_6.md",

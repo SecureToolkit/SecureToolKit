@@ -164,6 +164,56 @@ public struct AuthorizationReplayBinding: Sendable, Hashable {
     }
 }
 
+/// Complete structural identity for a future host-owned atomic consumption.
+///
+/// This immutable value is not a receipt, reservation, uniqueness proof, store,
+/// or consumption result. Reused descriptive IDs remain distinguishable because
+/// the complete authorization state participates in structural equality.
+public struct AuthorizationConsumptionBinding: Sendable, Hashable {
+    /// Exact authorization artifact identity.
+    public let authorizationID: AuthorizationID
+    /// Exact authorization representation version.
+    public let authorizationVersion: AuthorizationVersion
+    /// Exact renewal-bound authorization generation.
+    public let authorizationGeneration: AuthorizationGeneration
+    /// Complete policy, input, request, tool, registry, host, and identity state.
+    public let authorizationBinding: AuthorizationBinding
+    /// Exact effective capability and resource scope.
+    public let effectiveScope: AuthorizationScope
+    /// Exact issue and expiry interval.
+    public let lifetime: AuthorizationLifetime
+    /// Exact evaluation and renewal facts.
+    public let freshness: AuthorizationFreshness
+    /// Caller-supplied replay correlation identity.
+    public let replayID: AuthorizationReplayID
+    /// Caller-supplied future consumption correlation identity.
+    public let consumptionID: AuthorizationConsumptionID
+    /// Declarative atomic single-use host requirement.
+    public let consumptionContract: AuthorizationConsumptionContract
+
+    init(
+        authorizationID: AuthorizationID,
+        authorizationGeneration: AuthorizationGeneration,
+        authorizationBinding: AuthorizationBinding,
+        effectiveScope: AuthorizationScope,
+        lifetime: AuthorizationLifetime,
+        freshness: AuthorizationFreshness,
+        replayID: AuthorizationReplayID,
+        consumptionID: AuthorizationConsumptionID
+    ) {
+        self.authorizationID = authorizationID
+        authorizationVersion = .v1
+        self.authorizationGeneration = authorizationGeneration
+        self.authorizationBinding = authorizationBinding
+        self.effectiveScope = effectiveScope
+        self.lifetime = lifetime
+        self.freshness = freshness
+        self.replayID = replayID
+        self.consumptionID = consumptionID
+        consumptionContract = .atomicSingleUseRequired
+    }
+}
+
 /// Complete exact structural binding for one authorization artifact.
 public struct AuthorizationBinding: Sendable, Hashable {
     /// Exact controlled policy decision.

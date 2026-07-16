@@ -20,6 +20,8 @@ public struct Authorization: Sendable, Hashable {
     public let freshness: AuthorizationFreshness
     /// Replay identity and future atomic-consumption contract.
     public let replay: AuthorizationReplayBinding
+    /// Complete non-consuming binding for a future host-owned atomic store.
+    public let consumptionBinding: AuthorizationConsumptionBinding
 
     fileprivate init(
         id: AuthorizationID,
@@ -28,7 +30,8 @@ public struct Authorization: Sendable, Hashable {
         scope: AuthorizationScope,
         lifetime: AuthorizationLifetime,
         freshness: AuthorizationFreshness,
-        replay: AuthorizationReplayBinding
+        replay: AuthorizationReplayBinding,
+        consumptionBinding: AuthorizationConsumptionBinding
     ) {
         self.id = id
         version = .v1
@@ -38,6 +41,7 @@ public struct Authorization: Sendable, Hashable {
         self.lifetime = lifetime
         self.freshness = freshness
         self.replay = replay
+        self.consumptionBinding = consumptionBinding
     }
 }
 
@@ -58,9 +62,15 @@ public enum AuthorizationIssuer: Sendable {
         evaluationInput: EvaluationInput,
         registrySnapshot: ToolRegistrySnapshot,
         policySnapshot: PolicySnapshot,
+        issuedAt: EpochSeconds,
         lifetimeRequest: AuthorizationLifetimeRequest
     ) throws -> Authorization {
-        guard evaluationInput.hostAuthority.isBound(to: hostCapabilityBoundary) else {
+        guard
+            EvaluationInputValidator.isBound(
+                evaluationInput,
+                to: hostCapabilityBoundary
+            )
+        else {
             throw AuthorizationError.make(.hostAuthorityMismatch, field: .hostAuthority)
         }
         guard policySnapshot.isBound(to: hostCapabilityBoundary) else {
@@ -75,10 +85,13 @@ public enum AuthorizationIssuer: Sendable {
         guard decision.evaluationInput == evaluationInput else {
             throw AuthorizationError.make(.evaluationMismatch, field: .evaluationInput)
         }
-        try validatePolicyBinding(decision: decision, snapshot: policySnapshot)
+        try validatePolicyBinding(
+            decision: decision,
+            snapshot: policySnapshot,
+            hostCapabilityBoundary: hostCapabilityBoundary
+        )
         try validateRegistryBinding(input: evaluationInput, snapshot: registrySnapshot)
         try validateIdentityBinding(evaluationInput)
-        try validateObligations(decision.obligations, input: evaluationInput)
         guard generation.generation == evaluationInput.renewalGeneration.generation else {
             throw AuthorizationError.make(.generationMismatch, field: .generation)
         }
@@ -86,7 +99,13 @@ public enum AuthorizationIssuer: Sendable {
         let scope = try effectiveScope(decision: decision, input: evaluationInput)
         let lifetime = try authorizationLifetime(
             request: lifetimeRequest,
-            input: evaluationInput
+            input: evaluationInput,
+            issuedAt: issuedAt
+        )
+        try validateObligations(
+            decision.obligations,
+            input: evaluationInput,
+            issuedAt: issuedAt
         )
         let binding = AuthorizationBinding(
             policyDecision: decision,
@@ -102,40 +121,59 @@ public enum AuthorizationIssuer: Sendable {
             delegationID: binding.delegationID,
             canonicalRequest: binding.canonicalRequest
         )
+        let freshness = AuthorizationFreshness(
+            evaluationTime: evaluationInput.evaluationTime,
+            renewalGeneration: evaluationInput.renewalGeneration
+        )
+        let replay = AuthorizationReplayBinding(
+            replayID: replayID,
+            consumptionID: consumptionID,
+            scope: replayScope
+        )
+        let consumptionBinding = AuthorizationConsumptionBinding(
+            authorizationID: id,
+            authorizationGeneration: generation,
+            authorizationBinding: binding,
+            effectiveScope: scope,
+            lifetime: lifetime,
+            freshness: freshness,
+            replayID: replayID,
+            consumptionID: consumptionID
+        )
         return Authorization(
             id: id,
             generation: generation,
             binding: binding,
             scope: scope,
             lifetime: lifetime,
-            freshness: AuthorizationFreshness(
-                evaluationTime: evaluationInput.evaluationTime,
-                renewalGeneration: evaluationInput.renewalGeneration
-            ),
-            replay: AuthorizationReplayBinding(
-                replayID: replayID,
-                consumptionID: consumptionID,
-                scope: replayScope
-            )
+            freshness: freshness,
+            replay: replay,
+            consumptionBinding: consumptionBinding
         )
     }
 
     private static func validatePolicyBinding(
         decision: PolicyDecision,
-        snapshot: PolicySnapshot
+        snapshot: PolicySnapshot,
+        hostCapabilityBoundary: HostCapabilityBoundary
     ) throws {
-        guard decision.binding.snapshotID == snapshot.id,
+        guard decision.binding.snapshot == snapshot,
+            decision.binding.snapshotID == snapshot.id,
             decision.binding.snapshotVersion == snapshot.version
         else { throw AuthorizationError.make(.policyMismatch, field: .policy) }
         do {
-            _ = try snapshot.lookup(
+            let exactPolicy = try snapshot.lookup(
                 id: decision.binding.policyID,
                 version: decision.binding.policyVersion
             )
+            guard decision.binding.policyDefinition == exactPolicy else {
+                throw AuthorizationError.make(.policyMismatch, field: .policy)
+            }
             let recomputed = try PolicyEvaluator.evaluate(
                 decisionID: decision.id,
                 input: decision.evaluationInput,
                 snapshot: snapshot,
+                hostCapabilityBoundary: hostCapabilityBoundary,
                 policyID: decision.binding.policyID,
                 policyVersion: decision.binding.policyVersion
             )
@@ -188,7 +226,8 @@ public enum AuthorizationIssuer: Sendable {
 
     private static func validateObligations(
         _ obligations: [PolicyObligation],
-        input: EvaluationInput
+        input: EvaluationInput,
+        issuedAt: EpochSeconds
     ) throws {
         for obligation in obligations {
             switch obligation {
@@ -196,7 +235,13 @@ public enum AuthorizationIssuer: Sendable {
                 throw AuthorizationError.make(.confirmationRequired, field: .obligation)
             case .requireAuditEvent:
                 throw AuthorizationError.make(.obligationUnsatisfied, field: .obligation)
-            case .requireFreshEvaluation, .requireSingleUseAuthorization:
+            case .maximumEvaluationAgeSeconds(let maximumAge):
+                guard issuedAt >= input.evaluationTime,
+                    issuedAt.value - input.evaluationTime.value <= maximumAge
+                else {
+                    throw AuthorizationError.make(.evaluationTooOld, field: .obligation)
+                }
+            case .requireSingleUseAuthorization:
                 continue
             case .requireCompleteInfluenceBoundary(let boundaryID):
                 guard
@@ -247,9 +292,12 @@ public enum AuthorizationIssuer: Sendable {
 
     private static func authorizationLifetime(
         request: AuthorizationLifetimeRequest,
-        input: EvaluationInput
+        input: EvaluationInput,
+        issuedAt: EpochSeconds
     ) throws -> AuthorizationLifetime {
-        let issuedAt = input.evaluationTime
+        guard issuedAt >= input.evaluationTime else {
+            throw AuthorizationError.make(.futureAuthorization, field: .lifetime)
+        }
         guard request.expiresAt > issuedAt else {
             throw AuthorizationError.make(.invalidLifetime, field: .lifetime)
         }

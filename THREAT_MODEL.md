@@ -120,7 +120,7 @@ The principal residual risk is before the Phase 3 boundary: a permissive host pa
 | T-004 Confused deputy | Exact subject, tenant, session state, intent scope, capabilities, resources, renewal, and canonical request must agree | Incorrect host authentication/delegation facts or an overly broad bounded-tool intent remain dangerous |
 | T-006 TOCTOU | Intent, context, and attestations carry explicit validity and are rechecked at `EvaluationInput` construction against explicit time | Phase 4 has no trusted clock, revocation service, external resource precondition, or authorization-time recheck |
 | T-009 Privilege escalation | Host roles are fact-specific; assurance and delegation are attested; subject/tenant/session mismatch rejects | A compromised authority publisher or host integration can supply false structured evidence |
-| T-010 Capability escalation | Intended/requested capability sets are nonempty bounded subsets of the exact definition maximum; resources are exact bounded identifiers | Final capability intersection and argument-to-resource entitlement mapping remain Phase 5 |
+| T-010 Capability escalation | Intended/requested capability sets are nonempty bounded subsets of the exact definition maximum; resources are exact values derived from reviewed typed schema nodes | Final policy and authorization intersections remain required |
 | T-012 Malicious tool output | Tool output is a descriptive untrusted provenance/influence source unless exact provenance evidence validates the record; trusted transport does not upgrade content | Future policy must conservatively use trust/completeness, and host pipelines can still lose lineage |
 
 Phase 4 attestations are not cryptographic. `hostVerified` verifies a bounded
@@ -171,3 +171,17 @@ would be insecure.
 ## Validation strategy
 
 Each threat maps to at least one invariant in [SECURITY_INVARIANTS.md](SECURITY_INVARIANTS.md). Later phase test plans must include malicious inputs, boundary values, concurrency/replay tests, parser differential tests, dependency failures, and executor conformance tests. Passing happy paths is not sufficient.
+
+## RC0.2 composition threats
+
+| Threat | RC0.2 mitigation | Residual risk |
+|---|---|---|
+| Cross-proposal lineage substitution | Exact assessment, proposal, lineage IDs, and domain persist through authorization | Host collector can omit unseen material; no global completeness |
+| Mixed authority domain | Independent proof before policy evaluation and later transitions | Genuine same-process boundary possession remains privileged |
+| Role confused deputy | Exact role issuer plus common non-unioned ceiling | Host bootstrap can misassign roles |
+| Empty-resource ambiguity | Exact empty sets compose; nonempty canonical resources require matching ceilings | Incorrect schema governance remains possible |
+| Observational policy substitution | Complete exact snapshot and policy retained before re-evaluation | No cryptographic authenticity |
+| Replay-ID collision | Complete structural future consumption binding | No durable atomic store or collision namespace |
+| Boundary allocator reuse | Strong private object retention and `===` | No process isolation |
+| Ambiguous freshness | Positive bounded maximum age over explicit times | No trusted time or rollback protection |
+| Policy resource exhaustion | Aggregate rules/nodes and component limits | Exact comparison remains bounded but nontrivial |

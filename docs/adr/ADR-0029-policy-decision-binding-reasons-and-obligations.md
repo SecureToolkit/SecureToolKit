@@ -15,3 +15,9 @@ version. Obligations are inert declarations. Allow is explicitly not authorizati
 Ordinary callers cannot fabricate evaluated evidence through a public initializer.
 Authenticity, trusted time, confirmation, issuance, consumption, and execution are
 not implied and remain later-phase responsibilities.
+
+## RC0.2 supersession
+
+ADR-0040 requires complete exact snapshot and selected-policy content in the
+decision binding. ADR-0041 replaces zero-parameter freshness with a positive
+bounded maximum evaluation age.

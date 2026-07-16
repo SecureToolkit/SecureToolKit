@@ -20,6 +20,7 @@ let authorization = try AuthorizationIssuer.issue(
     evaluationInput: evaluationInput,
     registrySnapshot: registrySnapshot,
     policySnapshot: policySnapshot,
+    issuedAt: explicitIssuanceTime,
     lifetimeRequest: try AuthorizationLifetimeRequest(
         expiresAt: explicitExpiry,
         maximumLifetimeSeconds: 300
@@ -35,6 +36,7 @@ let validation = try AuthorizationValidator.validate(
     authorization,
     hostCapabilityBoundary: hostCapabilityBoundary,
     context: AuthorizationValidationContext(
+        authorizationID: hostExpectedAuthorizationID,
         version: .v1,
         generation: try AuthorizationGeneration(1),
         policyDecision: policyDecision,
@@ -49,7 +51,7 @@ let validation = try AuthorizationValidator.validate(
         delegationID: evaluationInput.securityContext.delegationID,
         scope: expectedScope,
         lifetime: AuthorizationLifetimeExpectation(
-            issuedAt: evaluationInput.evaluationTime,
+            issuedAt: explicitIssuanceTime,
             expiresAt: explicitExpiry,
             maximumLifetimeSeconds: 300
         ),
@@ -59,8 +61,9 @@ let validation = try AuthorizationValidator.validate(
     evaluationTime: explicitValidationTime
 )
 
-// Stop. `validation.consumptionContract` tells the host that a future
-// integration must atomically consume once before any side effect. Phase 6 has
+// Stop. `validation.consumptionBinding` identifies the complete logical
+// authorization for a future host store, and `validation.consumptionContract`
+// says the host must atomically consume once before any side effect. Phase 6 has
 // no consumption store and no execution path.
 ```
 

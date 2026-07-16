@@ -25,10 +25,10 @@ Issuance fails closed unless the decision is `.allow`, binds the exact supplied
 `EvaluationInput`, resolves the exact policy in the supplied policy snapshot,
 resolves the exact tool in the supplied registry snapshot, matches canonical
 request and identity facts, recomputes scope, and accepts a bounded lifetime.
-Because Phase 5 decisions carry snapshot identity rather than full snapshot
-content, Phase 6 re-evaluates the decision against the supplied snapshot and
-requires complete decision equality. This rejects same-ID/different-content
-snapshot substitution without introducing hashing or cryptography.
+Phase 5 decisions carry complete exact snapshot and selected-policy content.
+Phase 6 compares that content and also re-evaluates against the supplied snapshot
+as defense in depth. Observationally equivalent same-ID substitutions reject
+without introducing cryptographic commitments.
 
 ## Exact binding
 
@@ -43,8 +43,8 @@ of those facts invalidates validation; there is no latest-version fallback.
 - `requireConfirmation` rejects issuance because Phase 6 cannot confirm.
 - `requireAuditEvent` rejects issuance because Phase 6 cannot prove that a future
   audit event exists.
-- `requireFreshEvaluation` is satisfied only by retaining the exact explicit
-  Phase 4 evaluation time and applying authorization lifetime validation.
+- `maximumEvaluationAgeSeconds` requires a positive bounded age and compares the
+  explicit issuance time with the exact Phase 4 evaluation time.
 - `requireSingleUseAuthorization` is represented by the mandatory
   `atomicSingleUseRequired` consumption contract; Phase 6 does not enforce it.
 - `requireCompleteInfluenceBoundary` requires an exact matching validated complete
@@ -73,8 +73,9 @@ scope. Scope is bounded, unique, and sorted. Empty means no authority.
 
 ## Lifetime and time
 
-`issuedAt` is exactly `EvaluationInput.evaluationTime`. The host explicitly
-supplies `expiresAt` and a maximum duration. Expiry is exclusive, must be after
+The host supplies `issuedAt` explicitly. It must not precede
+`EvaluationInput.evaluationTime`; any maximum-evaluation-age obligation applies
+independently. The host also supplies `expiresAt` and a maximum duration. Expiry is exclusive, must be after
 issue, must not exceed the requested maximum, the global 3,600-second Phase 6
 ceiling, intent expiry, context expiry, or any applicable attestation expiry.
 Validation receives an explicit `EpochSeconds`; it reads no system clock. This is
@@ -85,7 +86,11 @@ time representation and comparison, not trusted-time infrastructure.
 The host supplies bounded `AuthorizationReplayID` and
 `AuthorizationConsumptionID` values. They are identifiers, not randomness,
 reservations, authenticity, or proof of uniqueness. Replay scope binds the
-authorization, subject, tenant, session, delegation, and canonical request.
+authorization, subject, tenant, session, delegation, and canonical request and
+is correlation-only. The complete `AuthorizationConsumptionBinding` additionally
+binds version/generation, exact host domain through controlled values,
+request/tool/registry/policy content, effective scope, lifetime, replay ID, and
+consumption ID.
 
 `atomicSingleUseRequired` means the host must atomically record one successful
 consumption before any future side effect. Phase 6 validation intentionally does
@@ -94,11 +99,12 @@ restart/concurrency guarantee until a later explicitly approved integration.
 
 ## Validation
 
-The host supplies an `AuthorizationValidationContext` containing exact expected
-values and an explicit validation time. `AuthorizationValidator` compares every
+The host supplies an `AuthorizationValidationContext` containing an independently
+expected `AuthorizationID`, all other exact expected values, and an explicit
+validation time. `AuthorizationValidator` compares every
 version, generation, policy, input, request, definition, snapshot, identity,
 scope, lifetime, replay, and consumption binding. Success returns a controlled
-reference and the consumption contract. It does not persist, consume, confirm,
+reference, complete future consumption binding, and the consumption contract. It does not persist, consume, confirm,
 or execute.
 
 ## Error privacy

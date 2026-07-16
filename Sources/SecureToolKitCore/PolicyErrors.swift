@@ -47,6 +47,7 @@ public enum PolicyEvaluationFailure: Sendable, Hashable {
     case unsupportedEvaluationInputVersion
     case conditionIndeterminate
     case policyInputMismatch
+    case hostAuthorityDomainMismatch
     case evaluationLimitExceeded
 }
 
@@ -64,6 +65,10 @@ public enum PolicyLimits: Sendable {
     public static let maximumIdentifierLength = 64
     /// Maximum policies in one immutable snapshot.
     public static let maximumPoliciesPerSnapshot = 32
+    /// Maximum aggregate rules across one immutable snapshot.
+    public static let maximumRulesPerSnapshot = 512
+    /// Maximum aggregate condition nodes across one immutable snapshot.
+    public static let maximumConditionNodesPerSnapshot = 8_192
     /// Maximum rules in one policy definition.
     public static let maximumRulesPerPolicy = 128
     /// Maximum total nodes in one rule condition.
@@ -84,6 +89,8 @@ public enum PolicyLimits: Sendable {
     public static let maximumResourcesPerConstraint = 32
     /// Maximum closed capabilities in one policy constraint.
     public static let maximumCapabilitiesPerConstraint = 16
+    /// Maximum explicit evaluation age accepted by a freshness obligation.
+    public static let maximumEvaluationAgeSeconds: UInt64 = 3_600
 }
 
 enum PolicyValidation {

@@ -17,6 +17,7 @@ PHASE4_FILES = (
     CORE / "AuthenticatedContext.swift",
     CORE / "Phase4Lineage.swift",
     CORE / "EvaluationInput.swift",
+    CORE / "ProposalAssessment.swift",
 )
 
 PHASE4_VALUES = (
@@ -78,6 +79,9 @@ PHASE4_VALUES = (
     "ValidatedInfluenceSet",
     "EvaluationScopeClaim",
     "EvaluationInput",
+    "ProposalAssessmentID",
+    "ProposalAssessmentClaim",
+    "ProposalAssessmentReference",
 )
 
 CONTROLLED_VALUES = (
@@ -168,8 +172,8 @@ def check_sources() -> None:
     for description, pattern in forbidden.items():
         if re.search(pattern, code, flags=re.MULTILINE | re.IGNORECASE):
             fail(f"Phase 4 source contains prohibited {description}")
-    if "Hasher" in combined:
-        fail("Phase 4 must not introduce explicit hashing")
+    if "ObjectIdentifier" in combined:
+        fail("Phase 4 must strongly retain host boundary objects")
 
     if re.search(
         r"\bpublic\s+let\s+(?:rawPrompt|rawDocument|rawContent|content|secret|token|privateKey)\b",
@@ -213,7 +217,7 @@ def check_sources() -> None:
         "capabilityBoundary: HostCapabilityBoundary",
         "public let scope: HostAuthorityScope",
         "public let hostAuthority: HostAuthority",
-        "attestations.allSatisfy({ $0.hostAuthority == hostAuthority })",
+        "attestations.allSatisfy({",
         "requested.resourceScope.resources == canonicalRequest.boundResources",
         "hostAuthority.scope.capabilities.contains",
         "hostAuthority.scope.resources.contains",
@@ -222,8 +226,19 @@ def check_sources() -> None:
         if token not in combined:
             fail(f"missing RC0.1 host/exact binding {token!r}")
     attestation_validator = declaration_body(combined, "HostAttestationValidator")
-    if attestation_validator.count("capabilityBoundary: HostCapabilityBoundary") != 2:
-        fail("both host attestation validation paths must require the capability boundary")
+    if attestation_validator.count("capabilityBoundary: HostCapabilityBoundary") < 3:
+        fail("all host attestation validation paths must require the capability boundary")
+    for token in (
+        "private let capabilityBoundary: HostCapabilityBoundary",
+        "self.capabilityBoundary === capabilityBoundary",
+        "public let proposalAssessment: ProposalAssessmentReference",
+        "provenance.proposalAssessment == canonicalRequest.proposalAssessment",
+        "influences.proposalAssessment == canonicalRequest.proposalAssessment",
+        "case duplicateRoleAuthority",
+        "case authorityScopeMismatch",
+    ):
+        if token not in combined:
+            fail(f"missing RC0.2 Phase 4 binding {token!r}")
 
     limit_tokens = (
         "maximumIntentCapabilities",
@@ -255,6 +270,7 @@ def check_tests_and_docs() -> None:
             path.name.startswith("Policy")
             or path.name.startswith("Authorization")
             or path.name in {"Phase5Fixtures.swift", "Phase6Fixtures.swift"}
+            or path.name == "RC02SecurityRemediationTests.swift"
         ):
             continue
         test_count += len(
@@ -275,6 +291,18 @@ def check_tests_and_docs() -> None:
     host_tests = (ROOT / "Tests" / "SecureToolKitTesting" / "HostAttestationTests.swift").read_text(encoding="utf-8")
     if "testHostAuthorityScopeBoundariesAreExactAndDeterministic" not in host_tests:
         fail("missing host authority scope boundary regression")
+    rc02 = (ROOT / "Tests" / "SecureToolKitTesting" / "RC02SecurityRemediationTests.swift").read_text(encoding="utf-8")
+    for test in (
+        "testResourceFreeRequestCompletesAuthorizationProtocol",
+        "testEmptyResourceScopeIsNotWildcard",
+        "testChangedAssessmentContentRejectsAtEvaluationHandoff",
+        "testSeparateAuthenticationAndIntentAuthoritiesCompose",
+        "testCollectorCannotManufactureAuthenticationEvidence",
+        "testRoleAuthorityFromAnotherBoundaryRejects",
+        "testBoundaryIsStronglyRetainedAndReplacementRejects",
+    ):
+        if test not in rc02:
+            fail(f"missing RC0.2 Phase 4 regression {test}")
 
     required = (
         ROOT / "docs" / "PHASE_4_DECISIONS.md",

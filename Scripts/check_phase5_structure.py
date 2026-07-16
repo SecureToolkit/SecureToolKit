@@ -76,8 +76,8 @@ def check_sources() -> None:
         if re.search(r"\bpublic\s+init\b", declaration_body(combined, controlled)):
             fail(f"{controlled} must not expose a public initializer")
     snapshot = declaration_body(combined, "PolicySnapshot")
-    if "private let capabilityIdentity: ObjectIdentifier" not in snapshot:
-        fail("PolicySnapshot must retain the host capability boundary identity")
+    if "private let capabilityBoundary: HostCapabilityBoundary" not in snapshot:
+        fail("PolicySnapshot must strongly retain the host capability boundary")
     if code.count("capabilityBoundary: HostCapabilityBoundary") < 4:
         fail("policy publication paths must require the host capability boundary")
 
@@ -92,7 +92,7 @@ def check_sources() -> None:
         "randomness": r"\b(?:UUID|random|SystemRandomNumberGenerator)\b",
         "networking": r"\b(?:URLSession|URLRequest|NWConnection|Network)\b",
         "persistence": r"\b(?:FileManager|UserDefaults|CoreData|SQLite|Keychain)\b",
-        "hashing or cryptography": r"\b(?:Hasher|CryptoKit|CommonCrypto|SHA\w*|HMAC|digest|signature)\b",
+        "cryptographic hashing": r"\b(?:CryptoKit|CommonCrypto|SHA\w*|HMAC|digest|signature)\b",
         "authorization construction": r"\bAuthorization\s*\(",
         "confirmation construction": r"\bApprovalChallenge\s*\(",
         "execution": r"\bfunc\s+(?:execute|invoke|runTool|callTool)\b",
@@ -114,6 +114,7 @@ def check_sources() -> None:
         "maximumObligationsPerDecision", "maximumReasonsPerDecision",
         "maximumMatchedRules",
         "maximumResourcesPerConstraint", "maximumCapabilitiesPerConstraint",
+        "maximumRulesPerSnapshot", "maximumConditionNodesPerSnapshot",
     ):
         if code.count(limit) < 2:
             fail(f"limit {limit} is not declared and enforced")
@@ -144,6 +145,16 @@ def check_sources() -> None:
     ):
         if token not in code:
             fail(f"missing RC0.1 fail-closed policy token {token!r}")
+    for token in (
+        "hostCapabilityBoundary: HostCapabilityBoundary",
+        "hostAuthorityDomainMismatch",
+        "snapshot.isBound(to: hostCapabilityBoundary)",
+        "public let snapshot: PolicySnapshot",
+        "public let policyDefinition: PolicyDefinition?",
+        "case maximumEvaluationAgeSeconds(UInt64)",
+    ):
+        if token not in code:
+            fail(f"missing RC0.2 policy binding {token!r}")
 
 
 def check_tests_and_docs() -> None:
@@ -151,12 +162,23 @@ def check_tests_and_docs() -> None:
         len(re.findall(r"^\s*func\s+test", path.read_text(encoding="utf-8"), re.MULTILINE))
         for path in (ROOT / "Tests").rglob("*.swift")
         if not path.name.startswith("Authorization") and path.name != "Phase6Fixtures.swift"
+        and path.name != "RC02SecurityRemediationTests.swift"
     )
     if test_count != 265:
         fail(f"expected exact RC0.1 265 XCTest methods, found {test_count}")
     predicate_tests = (ROOT / "Tests" / "SecureToolKitTesting" / "PolicyPredicateTests.swift").read_text(encoding="utf-8")
     if "testEveryCollectionPredicateRejectsAnEmptyOperand" not in predicate_tests:
         fail("missing empty collection predicate regression test")
+    rc02 = (ROOT / "Tests" / "SecureToolKitTesting" / "RC02SecurityRemediationTests.swift").read_text(encoding="utf-8")
+    for test in (
+        "testMixedBoundaryPolicyEvaluationRejectsBeforeRules",
+        "testSameIDPolicyWithUnmatchedRuleRejectsIssuance",
+        "testInvalidFreshnessObligationRejectsPublication",
+        "testAggregatePolicyRuleLimitRejectsWithoutTruncation",
+        "testAggregatePolicyConditionNodeLimitRejectsWithoutTruncation",
+    ):
+        if test not in rc02:
+            fail(f"missing RC0.2 Phase 5 regression {test}")
     required = (
         ROOT / "docs" / "PHASE_5_DECISIONS.md",
         ROOT / "Examples" / "PHASE_5.md",

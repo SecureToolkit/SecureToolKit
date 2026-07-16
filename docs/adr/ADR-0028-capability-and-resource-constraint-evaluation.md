@@ -13,8 +13,8 @@ inference exists. Canonical bytes are not parsed.
 
 ## Consequences
 
-Policy cannot add or union scope. Argument-derived resource facts remain deferred
-until a separately reviewed typed binding exists.
+Policy cannot add or union scope. The original deferral of argument-derived
+resource facts was closed by the accepted RC0.1 amendment below.
 
 ## RC0.1 amendment
 

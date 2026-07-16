@@ -5,6 +5,8 @@
 /// authenticated context, credential, callback, implementation, or execution
 /// reference. Only `SchemaValidator` can construct it.
 public struct CanonicalRequest: Sendable, Hashable {
+    /// Privacy-safe host-collected proposal and lineage continuity.
+    public let proposalAssessment: ProposalAssessmentReference
     /// The exact snapshot-bound tool definition used during validation.
     public let toolReference: ToolDefinitionReference
 
@@ -54,11 +56,13 @@ public struct CanonicalRequest: Sendable, Hashable {
     fileprivate init(
         lookup: ToolLookupResult,
         schema: SchemaDefinition,
+        proposalAssessment: ProposalAssessmentReference,
         canonicalizationVersion: CanonicalizationVersion,
         validatedFieldCount: Int,
         canonicalValue: CanonicalValue,
         representation: [UInt8]
     ) {
+        self.proposalAssessment = proposalAssessment
         toolReference = lookup.reference
         schemaDefinition = schema
         registrySnapshotID = lookup.reference.snapshotID
@@ -93,6 +97,8 @@ public enum SchemaValidator: Sendable {
         for lookup: ToolLookupResult,
         schema: SchemaDefinition,
         proposal: ToolProposal,
+        proposalAssessment: ProposalAssessmentReference,
+        hostCapabilityBoundary: HostCapabilityBoundary,
         canonicalizationVersion: CanonicalizationVersion
     ) throws -> CanonicalRequest {
         guard
@@ -105,6 +111,11 @@ public enum SchemaValidator: Sendable {
             lookup.definition.schemaDefinition == schema
         else {
             throw SchemaValidationError.make(.schemaReferenceMismatch)
+        }
+        guard proposalAssessment.proposalID == proposal.id,
+            proposalAssessment.isBound(to: hostCapabilityBoundary)
+        else {
+            throw SchemaValidationError.make(.proposalAssessmentMismatch)
         }
 
         let rootPath = FieldPath()
@@ -125,6 +136,7 @@ public enum SchemaValidator: Sendable {
         return CanonicalRequest(
             lookup: lookup,
             schema: schema,
+            proposalAssessment: proposalAssessment,
             canonicalizationVersion: canonicalizationVersion,
             validatedFieldCount: canonicalFields.count,
             canonicalValue: canonicalRoot,

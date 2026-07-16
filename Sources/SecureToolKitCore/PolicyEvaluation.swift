@@ -14,22 +14,29 @@ public enum PolicyEvaluator: Sendable {
         decisionID: DecisionID,
         input: EvaluationInput,
         snapshot: PolicySnapshot,
+        hostCapabilityBoundary: HostCapabilityBoundary,
         policyID: PolicyID,
         policyVersion: PolicyVersion
     ) throws -> PolicyDecision {
+        guard EvaluationInputValidator.isBound(input, to: hostCapabilityBoundary),
+            snapshot.isBound(to: hostCapabilityBoundary)
+        else {
+            throw PolicyEvaluationError(reason: .hostAuthorityDomainMismatch, limit: nil)
+        }
         guard input.version == .v1 else {
             throw PolicyEvaluationError(
                 reason: .unsupportedEvaluationInputVersion,
                 limit: nil
             )
         }
+        let policy = snapshot.policy(id: policyID, version: policyVersion)
         let binding = PolicyDecisionBinding(
-            snapshotID: snapshot.id,
-            snapshotVersion: snapshot.version,
+            snapshot: snapshot,
             policyID: policyID,
-            policyVersion: policyVersion
+            policyVersion: policyVersion,
+            policyDefinition: policy
         )
-        guard let policy = snapshot.policy(id: policyID, version: policyVersion) else {
+        guard let policy else {
             let reason: PolicyReasonCode =
                 snapshot.policies.contains { $0.id == policyID }
                 ? .policyUnknown : .policyMissing

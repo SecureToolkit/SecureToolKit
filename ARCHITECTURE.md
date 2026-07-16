@@ -268,3 +268,28 @@ Authorization resources
 The opaque boundary is an in-process capability, not a secret, signature, hash,
 or process sandbox. The host passes it independently to issuance and validation.
 Execution remains outside the SecureToolKit trust boundary.
+
+## RC0.2 authority topology and binding chain
+
+One host domain is represented by a strongly retained opaque
+`HostCapabilityBoundary`. Role-specific `HostAuthority` values attenuate fact
+issuance and policy administration without merging entitlement. All participating
+authorities share one exact ceiling. Proposal assessment, canonical request,
+lineage, evaluation input, policy snapshot/decision, authorization, and
+validation each close the same domain at their own transition.
+
+```text
+ToolProposal ID + host assessment
+  -> CanonicalRequest (assessment outside v1 bytes)
+  -> assessed lineage + role-specific attestations
+  -> EvaluationInput
+  -> exact PolicySnapshot + PolicyDefinition -> PolicyDecision
+  -> Authorization + complete AuthorizationConsumptionBinding
+  -> repeatable structural validation
+  -> future host atomic consumption (not implemented)
+  -> host execution (outside SecureToolKit)
+```
+
+Canonical bytes are weaker than the complete structural envelope. No future
+approval, audit commitment, signature, hash, or portable artifact may use v1
+canonical bytes alone as a commitment to complete protocol state.

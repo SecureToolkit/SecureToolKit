@@ -136,7 +136,8 @@ default. Broader task intent remains deferred because its safe constraint model
 is not yet specified.
 
 Every intent has nonempty, unique, sorted, bounded intended capabilities and
-exact resources. Intended capabilities must be within the registered
+bounded exact resources. Resources may be exactly empty for a genuinely
+resource-free canonical request; empty is never wildcard. Intended capabilities must be within the registered
 definition maximum. This is validation of an upper bound, not final policy
 intersection or a grant. Resources are exact scaffolding identifiers, not
 predicates or proof of access.
@@ -212,9 +213,24 @@ Construction rejects canonical/tool, subject, tenant, session, renewal,
 freshness, attestation, capability, resource, provenance, or influence scope
 mismatch. Requested capabilities/resources must be subsets of explicit intent;
 capabilities must also remain within the definition maximum. This is not final
-capability intersection and does not establish resource entitlement. Mapping
-canonical argument fields to resource semantics remains a Phase 5 policy/schema
-responsibility.
+capability intersection and does not establish resource entitlement. Phase 3
+derives exact resources only from reviewed typed `resourceID` schema nodes;
+Phase 4 requires requested resources to equal that canonical-derived set.
+
+## RC0.2 assessment and role-authority composition
+
+`CanonicalRequest` retains a controlled privacy-safe
+`ProposalAssessmentReference`. Provenance and influence validation retain the
+same reference, and complete input construction requires exact equality plus an
+independently supplied common boundary. Raw Phase 1 declarations never upgrade
+trust.
+
+Distinct role-specific authorities may provide authentication, intent,
+provenance, influence, and delegation evidence. They must share the genuine
+boundary and one exact entitlement ceiling. Exact issuer-role binding,
+conflicting-scope rejection, and deterministic issuer ordering prevent authority
+union or role substitution. A monolithic all-role authority is only an explicit
+trusted-host profile.
 
 `EvaluationInput` has no decision, allow/deny result, policy reference,
 authorization, confirmation, callback, executor, or side effect.

@@ -51,7 +51,7 @@ let readAllow = try PolicyRule(
     effect: .allow,
     reason: .allowRuleMatched,
     constraints: readScope,
-    obligations: [.requireFreshEvaluation]
+    obligations: [.maximumEvaluationAgeSeconds(60)]
 )
 
 let policy = try PolicyDefinition(
@@ -64,21 +64,25 @@ var draft = PolicyDraft()
 try draft.add(policy)
 let snapshot = try draft.publishInitial(
     id: PolicySnapshotID(validating: "production-policy"),
+    authority: policyAdministrationAuthority,
     capabilityBoundary: hostCapabilityBoundary
 )
 let exact = try snapshot.lookup(id: policy.id, version: policy.version)
 
 let denied = try PolicyEvaluator.evaluate(
     decisionID: DecisionID(validating: "decision-transfer"), input: transferInput,
-    snapshot: snapshot, policyID: exact.id, policyVersion: exact.version
+    snapshot: snapshot, hostCapabilityBoundary: hostCapabilityBoundary,
+    policyID: exact.id, policyVersion: exact.version
 )
 let confirmation = try PolicyEvaluator.evaluate(
     decisionID: DecisionID(validating: "decision-message"), input: messageInput,
-    snapshot: snapshot, policyID: exact.id, policyVersion: exact.version
+    snapshot: snapshot, hostCapabilityBoundary: hostCapabilityBoundary,
+    policyID: exact.id, policyVersion: exact.version
 )
 let allowed = try PolicyEvaluator.evaluate(
     decisionID: DecisionID(validating: "decision-read"), input: readInput,
-    snapshot: snapshot, policyID: exact.id, policyVersion: exact.version
+    snapshot: snapshot, hostCapabilityBoundary: hostCapabilityBoundary,
+    policyID: exact.id, policyVersion: exact.version
 )
 
 // Reasons and obligations are stable. allowed.outcome == .allow is evidence only.

@@ -112,7 +112,7 @@ final class AuthorizationIssuanceTests: XCTestCase {
 
     func testIssuerAcceptsFreshEvaluationObligationStructurally() throws {
         let fixture = try Phase6Fixture(rules: [
-            phase5Rule(obligations: [.requireFreshEvaluation])
+            phase5Rule(obligations: [.maximumEvaluationAgeSeconds(60)])
         ])
         XCTAssertEqual(
             try fixture.authorization().freshness.evaluationTime,

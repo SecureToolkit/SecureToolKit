@@ -111,7 +111,7 @@ final class SchemaValidationTests: XCTestCase {
             )
             let arguments = StructuredObject(fields: [try phase3Field("value", .string(text))])
             assertSchemaError(.typeMismatch) {
-                _ = try SchemaValidator.canonicalRequest(
+                _ = try canonicalPhase3Request(
                     for: makePhase3Lookup(schemaID: "number", schemaDefinition: schema),
                     schema: schema,
                     proposal: makePhase3Proposal(arguments: arguments),
@@ -146,7 +146,7 @@ final class SchemaValidationTests: XCTestCase {
             try phase3Field("unsigned-max", .unsignedInteger(UInt64.max)),
         ])
         XCTAssertNoThrow(
-            try SchemaValidator.canonicalRequest(
+            try canonicalPhase3Request(
                 for: makePhase3Lookup(
                     schemaID: "integer-bounds",
                     schemaDefinition: schema
@@ -170,7 +170,7 @@ final class SchemaValidationTests: XCTestCase {
     func testSchemaReferenceMismatchFailsBeforeValueValidation() throws {
         let schema = try makePhase3Schema(id: "different-schema")
         assertSchemaError(.schemaReferenceMismatch) {
-            _ = try SchemaValidator.canonicalRequest(
+            _ = try canonicalPhase3Request(
                 for: makePhase3Lookup(schemaID: "payments-submit"),
                 schema: schema,
                 proposal: makePhase3Proposal(arguments: StructuredObject(fields: [])),
@@ -186,7 +186,7 @@ final class SchemaValidationTests: XCTestCase {
             toolID: "calendar.create-draft"
         )
         assertSchemaError(.proposalIdentityMismatch) {
-            _ = try SchemaValidator.canonicalRequest(
+            _ = try canonicalPhase3Request(
                 for: lookup,
                 schema: makePhase3Schema(),
                 proposal: proposal,

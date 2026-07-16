@@ -73,8 +73,9 @@ validity windows, and renewal generation.
 Display metadata, descriptive metadata, raw proposal fields, intent display summary,
 attestation payload details, evidence content, prompts/documents, canonical byte
 decoding, resource ownership, semantic similarity, and arbitrary argument fields
-are unavailable. Phase 5 does not introduce a `PolicyFactSet`; argument-derived
-resource mapping remains deferred because no reviewed typed mapping exists.
+are unavailable. Phase 5 does not introduce a `PolicyFactSet`. Phase 3 derives
+exact resource IDs exclusively from reviewed typed `resourceID` nodes; Phase 5
+can constrain but never add those resources.
 
 Assurance categories are unordered and use exact set membership. `hostVerified`
 provenance means only that the lineage record matched host evidence; it is not a
@@ -83,10 +84,12 @@ An omitted boundary cannot be inferred; this is a residual host-collector risk.
 
 ## Obligations and decisions
 
-Obligations are closed inert declarations for confirmation, fresh evaluation,
+Obligations are closed inert declarations for confirmation, bounded maximum
+evaluation age,
 complete named influence boundary, future single-use authorization, and future
 audit. They run no behavior. `PolicyDecision` has no public initializer and binds
-its caller-supplied correlation ID, decision version, exact policy/snapshot identity,
+its caller-supplied correlation ID, decision version, complete exact policy and
+snapshot content and identity,
 the complete `EvaluationInput`, outcome, stable reasons, matched rules, constrained
 sets, and obligations. It contains no authorization, callback, endpoint, secret,
 credential, signature, token, or expiry selected for authorization.
@@ -97,6 +100,8 @@ credential, signature, token, or expiry selected for authorization.
 |---|---:|
 | policies per snapshot | 32 |
 | rules per policy | 128 |
+| aggregate rules per snapshot | 512 |
+| aggregate condition nodes per snapshot | 8,192 |
 | nodes per rule | 64 |
 | condition depth | 8 |
 | children per compound | 16 |
@@ -109,6 +114,13 @@ credential, signature, token, or expiry selected for authorization.
 
 Limits reject before publication without truncation. Phase 4's tighter actual
 request bounds remain in force.
+
+## RC0.2 domain closure
+
+Policy publication requires an exact `.policyAdministrationAuthority` and the
+independently retained `HostCapabilityBoundary`. Evaluation also requires that
+boundary independently and rejects an input/snapshot domain mismatch before any
+rule runs. The decision retains the exact snapshot and selected policy value.
 
 ## Deferred to Phase 6
 

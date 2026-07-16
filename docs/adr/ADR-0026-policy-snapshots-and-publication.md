@@ -22,3 +22,9 @@ Policy publication requires the opaque host capability boundary and each snapsho
 retains its exact identity. Authorization issuance rejects a structurally valid
 policy snapshot published under a parallel boundary, even when IDs, versions,
 rules, and decisions are otherwise equal.
+
+## RC0.2 supersession
+
+ADR-0036 requires an exact policy-administration authority and rejects mixed
+input/snapshot domains before rule evaluation. Snapshots strongly retain the
+actual boundary object rather than only its `ObjectIdentifier`.

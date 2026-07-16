@@ -20,7 +20,10 @@ let attestationScope = HostAttestationScope(
     sessionBinding: session
 )
 
-// Authenticated host configuration path only.
+// Authenticated host configuration path only. This compact example uses an
+// explicitly trusted monolithic-host profile. Production integrations should
+// prefer separate role-specific authorities sharing this one domain and exact
+// entitlement scope.
 let hostCapabilityBoundary = HostCapabilityBoundary()
 let authority = try HostAuthorityValidator.validate(
     HostAuthorityClaim(
@@ -173,6 +176,8 @@ let intent = try UserIntentValidator.validate(
 
 let provenance = try ProvenanceValidator.validate(
     rawProvenance,
+    proposalAssessment: canonicalRequest.proposalAssessment,
+    hostCapabilityBoundary: hostCapabilityBoundary,
     scope: attestationScope,
     attestations: attestations,
     evaluationTime: evaluationTime
@@ -189,6 +194,8 @@ let influences = try InfluenceValidator.validate(
         )
     ],
     provenance: provenance,
+    proposalAssessment: canonicalRequest.proposalAssessment,
+    hostCapabilityBoundary: hostCapabilityBoundary,
     scope: attestationScope,
     attestations: attestations,
     evaluationTime: evaluationTime
@@ -206,6 +213,7 @@ let evaluationInput = try EvaluationInputValidator.validate(
     ),
     provenance: provenance,
     influences: influences,
+    hostCapabilityBoundary: hostCapabilityBoundary,
     evaluationTime: evaluationTime,
     renewalGeneration: IntentRenewalGeneration(1)
 )
@@ -225,6 +233,7 @@ do {
         ),
         provenance: provenance,
         influences: influences,
+        hostCapabilityBoundary: hostCapabilityBoundary,
         evaluationTime: evaluationTime,
         renewalGeneration: IntentRenewalGeneration(1)
     )
@@ -238,6 +247,8 @@ do {
         [],
         collections: [unattestedCompleteCollection],
         provenance: provenance,
+        proposalAssessment: canonicalRequest.proposalAssessment,
+        hostCapabilityBoundary: hostCapabilityBoundary,
         scope: attestationScope,
         attestations: [],
         evaluationTime: evaluationTime

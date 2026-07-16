@@ -63,7 +63,7 @@ final class EvaluationInputTests: XCTestCase {
                 toolID: substituted.toolID,
                 version: substituted.version
             )
-            let substitutedRequest = try SchemaValidator.canonicalRequest(
+            let substitutedRequest = try canonicalPhase3Request(
                 for: lookup,
                 schema: substituted.schemaDefinition,
                 proposal: makePhase3Proposal(arguments: makePhase3Arguments()),
@@ -106,7 +106,7 @@ final class EvaluationInputTests: XCTestCase {
         let fixture = try Phase4Fixture()
         let schema = try makePhase3Schema()
         let arguments = try makePhase3Arguments()
-        let versionTwo = try SchemaValidator.canonicalRequest(
+        let versionTwo = try canonicalPhase3Request(
             for: makePhase3Lookup(version: 2),
             schema: schema,
             proposal: makePhase3Proposal(arguments: arguments, version: 2),
@@ -206,7 +206,7 @@ final class EvaluationInputTests: XCTestCase {
     func testProvenanceScopeMismatchRejects() throws {
         let fixture = try Phase4Fixture()
         let mismatched = try phase4Provenance(
-            claims: [],
+            proposalAssessment: fixture.canonicalRequest.proposalAssessment,
             scope: phase4Scope(subject: SubjectID(rawValue: "subject-2"))
         )
         assertPhase4Error(.attestationScopeMismatch) {
@@ -217,11 +217,13 @@ final class EvaluationInputTests: XCTestCase {
     func testInfluenceScopeMismatchRejects() throws {
         let fixture = try Phase4Fixture()
         let otherScope = phase4Scope(tenant: TenantID(rawValue: "tenant-2"))
-        let provenance = try phase4Provenance(claims: [], scope: otherScope)
+        let provenance = try phase4Provenance(
+            proposalAssessment: fixture.canonicalRequest.proposalAssessment,
+            scope: otherScope
+        )
         let influences = try phase4Influences(
-            claims: [],
-            collections: [],
             provenance: provenance,
+            proposalAssessment: fixture.canonicalRequest.proposalAssessment,
             scope: otherScope
         )
         assertPhase4Error(.attestationScopeMismatch) {
@@ -279,6 +281,7 @@ final class EvaluationInputTests: XCTestCase {
                 requestedScope: requested,
                 provenance: provenance,
                 influences: influences,
+                hostCapabilityBoundary: phase4HostCapabilityBoundary,
                 evaluationTime: phase4Time(100),
                 renewalGeneration: IntentRenewalGeneration(1)
             )
@@ -295,9 +298,11 @@ final class EvaluationInputTests: XCTestCase {
                 transformations: []
             )
         }
-        let firstProvenance = try phase4Provenance(claims: provenanceClaims)
+        let firstProvenance = try phase4Provenance(
+            claims: provenanceClaims, influenceCollectionIDs: []
+        )
         let secondProvenance = try phase4Provenance(
-            claims: Array(provenanceClaims.reversed())
+            claims: Array(provenanceClaims.reversed()), influenceCollectionIDs: []
         )
         let firstInfluences = try phase4Influences(
             claims: [],
@@ -309,15 +314,10 @@ final class EvaluationInputTests: XCTestCase {
             collections: [],
             provenance: secondProvenance
         )
-        let first = try fixture.evaluationInput(
-            provenance: firstProvenance,
-            influences: firstInfluences
-        )
-        let second = try fixture.evaluationInput(
-            provenance: secondProvenance,
-            influences: secondInfluences
-        )
-        XCTAssertEqual(first, second)
+        XCTAssertEqual(firstProvenance, secondProvenance)
+        XCTAssertEqual(firstInfluences, secondInfluences)
+        XCTAssertNotEqual(
+            firstProvenance.proposalAssessment, fixture.canonicalRequest.proposalAssessment)
     }
 
     func testEquivalentCompleteFixturesProduceEqualInputs() throws {

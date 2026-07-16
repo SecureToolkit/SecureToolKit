@@ -101,11 +101,11 @@ final class PolicyConditionLineageTests: XCTestCase {
 
     func testObligationsAreSortedDeclarationsOnly() throws {
         let rule = try phase5Rule(obligations: [
-            .requireAuditEvent, .requireConfirmation, .requireFreshEvaluation,
+            .requireAuditEvent, .requireConfirmation, .maximumEvaluationAgeSeconds(60),
         ])
         XCTAssertEqual(
             try phase5Decision(rules: [rule]).obligations,
-            [.requireConfirmation, .requireFreshEvaluation, .requireAuditEvent]
+            [.requireConfirmation, .maximumEvaluationAgeSeconds(60), .requireAuditEvent]
         )
     }
 }

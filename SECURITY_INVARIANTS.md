@@ -144,5 +144,78 @@ boundary from untrusted same-process code.
 ### INV-021 — Empty policy operands are never permissive
 
 Every collection-valued policy predicate rejects an empty operand at publication.
-Empty authority or intent scopes reject construction; empty policy constraints
-mean no authority and cannot satisfy a nonempty request.
+Empty capability authority or intent scopes reject construction. Exact resource
+scopes may be empty only under INV-024. Empty policy constraints mean no
+authority and cannot satisfy a nonempty request.
+
+## RC0.2 protocol-composition guarantees
+
+### INV-022 — Host authority domains close at every transition
+
+Proposal assessment, role authority, attestation, evaluation input, policy
+snapshot, policy decision, authorization issuance, and validation must prove the
+same genuine `HostCapabilityBoundary` at their own transition. A later-phase
+check cannot legitimize a mixed-domain intermediate state.
+
+### INV-023 — Proposal assessment and lineage remain continuous
+
+The exact privacy-safe host assessment identity, raw `ProposalID`, expected
+provenance IDs, expected influence collection IDs, and host domain remain bound
+to the complete `CanonicalRequest`, `EvaluationInput`, `PolicyDecision`, and
+`Authorization`. Phase 1 proposal provenance and influence are untrusted
+declarations and cannot upgrade trust.
+
+### INV-024 — Empty resource authority is exact, never wildcard
+
+For a genuinely resource-free canonical request, host, intent, request, policy,
+and effective authorization resource sets may be exactly empty. Empty means no
+resource authority. A nonempty canonical resource set cannot be paired with an
+empty requested, intended, or host ceiling.
+
+### INV-025 — Authorization identity is independently expected
+
+Validation compares the artifact's `AuthorizationID` to a host-supplied expected
+ID that is not derived from the artifact under validation. Self-consistency,
+identifier equality, and syntax do not claim uniqueness, authenticity,
+reservation, or consumption.
+
+### INV-026 — Policy content continuity is exact
+
+A decision retains the complete exact immutable `PolicyDefinition` and
+`PolicySnapshot`, including host-domain identity. Same-ID/version content
+substitution rejects even when the changed content would not affect the observed
+decision. Re-evaluation remains defense in depth.
+
+### INV-027 — Future consumption identity is complete and non-consuming
+
+Successful validation returns a complete structural
+`AuthorizationConsumptionBinding` covering the logical authorization. The value
+is not a receipt, reservation, store operation, uniqueness proof, or consumption.
+A future store must compare the complete binding atomically rather than keying on
+replay or consumption IDs alone.
+
+### INV-028 — Host authority is role-specific and non-broadening
+
+Role-specific authorities may compose only inside one host domain and with one
+exact entitlement ceiling. Each attestation binds its exact issuer authority.
+Duplicate role issuers, conflicting ceilings, cross-role issuance, and
+cross-domain composition reject. Composition never unions entitlement.
+
+### INV-029 — Freshness obligations are explicit and measurable
+
+`maximumEvaluationAgeSeconds` is positive, bounded, and checked between explicit
+evaluation and issuance times. Zero, excess, future evaluation, or over-age
+issuance rejects. No ambient or trusted clock is implied.
+
+### INV-030 — Version transitions never trap
+
+Every successor check rejects before positive-generation arithmetic can overflow.
+Aggregate artifact limits reject without truncation or partial publication.
+
+### INV-031 — Canonical bytes are not complete protocol equality
+
+Canonicalization v1 commits only its documented registry/tool/schema identities
+and canonical argument value encoding. Complete `CanonicalRequest` structural
+equality additionally binds full definition/schema and proposal assessment.
+Future approvals, audit commitments, signatures, hashes, and portable artifacts
+must bind a complete versioned envelope or introduce a new encoding version.

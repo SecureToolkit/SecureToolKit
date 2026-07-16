@@ -13,6 +13,8 @@ public enum HostAttestationRole: Sendable, Hashable {
     case influenceCollector
     /// Supplies an exact delegation reference for a security context.
     case delegationAuthority
+    /// Publishes deterministic policy snapshots within one host domain.
+    case policyAdministrationAuthority
 
     var deterministicOrder: UInt8 {
         switch self {
@@ -21,6 +23,7 @@ public enum HostAttestationRole: Sendable, Hashable {
         case .provenanceAuthority: 2
         case .influenceCollector: 3
         case .delegationAuthority: 4
+        case .policyAdministrationAuthority: 5
         }
     }
 }
@@ -61,7 +64,7 @@ public struct HostAuthority: Sendable, Hashable {
     public let roles: [HostAttestationRole]
     /// Exact immutable authority ceilings.
     public let scope: HostAuthorityScope
-    private let capabilityIdentity: ObjectIdentifier
+    private let capabilityBoundary: HostCapabilityBoundary
 
     fileprivate init(
         id: HostAuthorityID,
@@ -72,11 +75,24 @@ public struct HostAuthority: Sendable, Hashable {
         self.id = id
         self.roles = roles
         self.scope = scope
-        capabilityIdentity = ObjectIdentifier(capabilityBoundary)
+        self.capabilityBoundary = capabilityBoundary
     }
 
     func isBound(to capabilityBoundary: HostCapabilityBoundary) -> Bool {
-        capabilityIdentity == ObjectIdentifier(capabilityBoundary)
+        self.capabilityBoundary === capabilityBoundary
+    }
+
+    /// Exact equality includes the private retained host-domain identity.
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.id == rhs.id && lhs.roles == rhs.roles && lhs.scope == rhs.scope
+            && lhs.capabilityBoundary === rhs.capabilityBoundary
+    }
+
+    /// Hashing exposes no address-like boundary token.
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+        hasher.combine(roles)
+        hasher.combine(scope)
     }
 }
 
@@ -285,6 +301,74 @@ public enum HostAttestationValidator: Sendable {
         for claim in claims {
             guard !result.contains(where: { $0.id == claim.id }) else {
                 throw Phase4Error.make(.invalidAttestation, field: .attestation)
+            }
+            result.append(
+                try validate(
+                    claim,
+                    authority: authority,
+                    capabilityBoundary: capabilityBoundary,
+                    evaluationTime: evaluationTime
+                )
+            )
+        }
+        return result.sorted { $0.id < $1.id }
+    }
+
+    /// Validates claims using distinct least-authority issuers in one host domain.
+    ///
+    /// Authority IDs and configured roles must be unambiguous. All issuer scopes
+    /// must equal the authenticated entitlement ceiling; composition never unions
+    /// or broadens capability or resource authority.
+    public static func validate(
+        _ claims: [HostAttestationClaim],
+        authorities: [HostAuthority],
+        capabilityBoundary: HostCapabilityBoundary,
+        evaluationTime: EpochSeconds
+    ) throws -> [ValidatedHostAttestation] {
+        guard !authorities.isEmpty,
+            authorities.count <= Phase4Limits.maximumAttestations
+        else {
+            throw Phase4Error.make(.invalidHostAuthority, field: .hostAuthority)
+        }
+        guard authorities.allSatisfy({ $0.isBound(to: capabilityBoundary) }) else {
+            throw Phase4Error.make(.invalidHostAuthority, field: .hostAuthority)
+        }
+        let ordered = authorities.sorted { $0.id < $1.id }
+        guard Set(ordered.map(\.id)).count == ordered.count else {
+            throw Phase4Error.make(.invalidHostAuthority, field: .hostAuthority)
+        }
+        guard let entitlementScope = ordered.first?.scope,
+            ordered.allSatisfy({ $0.scope == entitlementScope })
+        else {
+            throw Phase4Error.make(.authorityScopeMismatch, field: .hostAuthority)
+        }
+        var roleIssuers: [HostAttestationRole: HostAuthorityID] = [:]
+        for authority in ordered {
+            for role in authority.roles {
+                guard roleIssuers[role] == nil else {
+                    throw Phase4Error.make(.duplicateRoleAuthority, field: .hostAuthority)
+                }
+                roleIssuers[role] = authority.id
+            }
+        }
+        guard claims.count <= Phase4Limits.maximumAttestations else {
+            throw Phase4Error.make(
+                .resourceLimitExceeded,
+                field: .attestation,
+                limit: Phase4Limits.maximumAttestations
+            )
+        }
+        var result: [ValidatedHostAttestation] = []
+        for claim in claims {
+            guard !result.contains(where: { $0.id == claim.id }) else {
+                throw Phase4Error.make(.invalidAttestation, field: .attestation)
+            }
+            guard
+                let authority = ordered.first(where: {
+                    $0.id == claim.issuerID && $0.roles.contains(claim.role)
+                })
+            else {
+                throw Phase4Error.make(.attestationIssuerMismatch, field: .attestation)
             }
             result.append(
                 try validate(

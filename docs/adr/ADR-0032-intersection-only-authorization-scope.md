@@ -28,3 +28,7 @@ Capabilities are definition ∩ host authority ∩ intent ∩ request ∩ policy
 Resources are argument-derived resources ∩ host authority ∩ intent ∩ request ∩
 policy. Phase 4 requires the requested resource set to equal the argument-derived
 set, preventing a caller from omitting an affected resource from policy.
+
+ADR-0038 clarifies that the same equation admits exact empty resource sets for a
+genuinely resource-free request. Empty contributes no authority and cannot satisfy
+a nonempty canonical resource requirement.

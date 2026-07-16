@@ -67,6 +67,7 @@ final class PolicyPublicationTests: XCTestCase {
         assertPolicyPublicationError(.duplicatePolicy) {
             _ = try draft.publishInitial(
                 id: phase5SnapshotID,
+                authority: phase4Authority(),
                 capabilityBoundary: phase4HostCapabilityBoundary
             )
         }
@@ -116,6 +117,7 @@ final class PolicyPublicationTests: XCTestCase {
                 id: phase5SnapshotID,
                 version: PolicySnapshotVersion(3),
                 previous: initial,
+                authority: phase4Authority(),
                 capabilityBoundary: phase4HostCapabilityBoundary
             )
         }
@@ -130,6 +132,7 @@ final class PolicyPublicationTests: XCTestCase {
                 id: phase5SnapshotID,
                 version: PolicySnapshotVersion(2),
                 previous: initial,
+                authority: phase4Authority(),
                 capabilityBoundary: HostCapabilityBoundary()
             )
         }
@@ -137,6 +140,7 @@ final class PolicyPublicationTests: XCTestCase {
             id: phase5SnapshotID,
             version: PolicySnapshotVersion(2),
             previous: initial,
+            authority: phase4Authority(),
             capabilityBoundary: phase4HostCapabilityBoundary
         )
         XCTAssertEqual(initial.policies[0].lifecycle, .active)

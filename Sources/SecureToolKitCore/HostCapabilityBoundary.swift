@@ -15,7 +15,8 @@ public final class HostCapabilityBoundary: Sendable {
 /// Exact immutable ceilings established by authenticated host bootstrap.
 ///
 /// These values are authority upper bounds, not policy output or execution
-/// permission. Both sets are nonempty, bounded, unique, and deterministic.
+/// permission. Capabilities are nonempty. Resources may be exactly empty for a
+/// genuinely resource-free tool; empty is never a wildcard.
 public struct HostAuthorityScope: Sendable, Hashable {
     /// Maximum capabilities the authenticated host may authorize.
     public let capabilities: [CapabilityID]
@@ -34,7 +35,7 @@ public struct HostAuthorityScope: Sendable, Hashable {
                 limit: Phase4Limits.maximumIntentCapabilities
             )
         }
-        guard !resources.isEmpty, Set(resources).count == resources.count else {
+        guard Set(resources).count == resources.count else {
             throw Phase4Error.make(.invalidHostAuthority, field: .resources)
         }
         guard resources.count <= Phase4Limits.maximumIntentResources else {

@@ -29,3 +29,7 @@ Exact binding includes the complete schema, Phase 3 tool-definition reference,
 argument-derived resource set, and authenticated host authority. Validation also
 requires the external host-retained capability boundary rather than trusting a
 value recovered from the artifact.
+
+ADR-0037, ADR-0039, and ADR-0040 extend exact binding to proposal assessment,
+complete future consumption identity, and observationally unchanged policy
+content. Validation also independently expects `AuthorizationID`.

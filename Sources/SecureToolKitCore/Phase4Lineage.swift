@@ -201,6 +201,8 @@ public struct ValidatedProvenanceRecord: Sendable, Hashable {
 /// There is no public initializer. Empty input remains explicit `.unknown`
 /// coverage and never becomes a trusted or complete provenance assertion.
 public struct ValidatedProvenanceSet: Sendable, Hashable {
+    /// Exact privacy-safe proposal assessment continuity.
+    public let proposalAssessment: ProposalAssessmentReference
     /// The exact subject, tenant, and session boundary.
     public let scope: HostAttestationScope
     /// Records sorted by exact provenance identifier.
@@ -209,10 +211,12 @@ public struct ValidatedProvenanceSet: Sendable, Hashable {
     public let coverage: ProvenanceCoverage
 
     fileprivate init(
+        proposalAssessment: ProposalAssessmentReference,
         scope: HostAttestationScope,
         records: [ValidatedProvenanceRecord],
         coverage: ProvenanceCoverage
     ) {
+        self.proposalAssessment = proposalAssessment
         self.scope = scope
         self.records = records
         self.coverage = coverage
@@ -231,10 +235,17 @@ public enum ProvenanceValidator: Sendable {
     /// reject an attempted upgrade instead of silently falling back.
     public static func validate(
         _ claims: [ProvenanceClaim],
+        proposalAssessment: ProposalAssessmentReference,
+        hostCapabilityBoundary: HostCapabilityBoundary,
         scope: HostAttestationScope,
         attestations: [ValidatedHostAttestation],
         evaluationTime: EpochSeconds
     ) throws -> ValidatedProvenanceSet {
+        guard proposalAssessment.isBound(to: hostCapabilityBoundary),
+            claims.map(\.id).sorted() == proposalAssessment.provenanceIDs
+        else {
+            throw Phase4Error.make(.proposalAssessmentMismatch, field: .proposalAssessment)
+        }
         guard claims.count <= Phase4Limits.maximumProvenanceRecords else {
             throw Phase4Error.make(
                 .resourceLimitExceeded,
@@ -294,6 +305,7 @@ public enum ProvenanceValidator: Sendable {
         }
 
         return ValidatedProvenanceSet(
+            proposalAssessment: proposalAssessment,
             scope: scope,
             records: result.sorted { $0.id < $1.id },
             coverage: claims.isEmpty ? .unknown : .represented
@@ -493,6 +505,8 @@ public struct ValidatedInfluenceCollection: Sendable, Hashable {
 /// There is no public initializer. Empty records with no collection claim remain
 /// `.unknown`; an empty attested complete collection is represented distinctly.
 public struct ValidatedInfluenceSet: Sendable, Hashable {
+    /// Exact privacy-safe proposal assessment continuity.
+    public let proposalAssessment: ProposalAssessmentReference
     /// The exact subject, tenant, and session boundary.
     public let scope: HostAttestationScope
     /// Validated records sorted by exact influence identity.
@@ -503,10 +517,12 @@ public struct ValidatedInfluenceSet: Sendable, Hashable {
     public let unassignedCompleteness: ValidatedInfluenceCompleteness
 
     fileprivate init(
+        proposalAssessment: ProposalAssessmentReference,
         scope: HostAttestationScope,
         records: [ValidatedInfluenceRecord],
         collections: [ValidatedInfluenceCollection]
     ) {
+        self.proposalAssessment = proposalAssessment
         self.scope = scope
         self.records = records
         self.collections = collections
@@ -522,10 +538,17 @@ public enum InfluenceValidator: Sendable {
         _ claims: [InfluenceClaim],
         collections collectionClaims: [InfluenceCollectionClaim],
         provenance: ValidatedProvenanceSet,
+        proposalAssessment: ProposalAssessmentReference,
+        hostCapabilityBoundary: HostCapabilityBoundary,
         scope: HostAttestationScope,
         attestations: [ValidatedHostAttestation],
         evaluationTime: EpochSeconds
     ) throws -> ValidatedInfluenceSet {
+        guard proposalAssessment.isBound(to: hostCapabilityBoundary),
+            provenance.proposalAssessment == proposalAssessment
+        else {
+            throw Phase4Error.make(.proposalAssessmentMismatch, field: .proposalAssessment)
+        }
         guard claims.count <= Phase4Limits.maximumInfluenceRecords else {
             throw Phase4Error.make(
                 .resourceLimitExceeded,
@@ -595,7 +618,11 @@ public enum InfluenceValidator: Sendable {
             }
         }
         boundaries.sort { $0.boundaryID < $1.boundaryID }
+        guard boundaries.map(\.boundaryID) == proposalAssessment.influenceCollectionIDs else {
+            throw Phase4Error.make(.proposalAssessmentMismatch, field: .proposalAssessment)
+        }
         return ValidatedInfluenceSet(
+            proposalAssessment: proposalAssessment,
             scope: scope,
             records: records,
             collections: boundaries

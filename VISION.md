@@ -49,3 +49,11 @@ RC0.1 makes authenticated host facts concrete through an opaque host capability
 boundary and immutable authority ceilings. It also requires exact schema/tool
 continuity and derives resource authority from reviewed typed arguments rather
 than caller assertions.
+
+RC0.2 closes structural composition gaps before confirmation work: proposal
+assessment and lineage remain continuous, attenuated role authorities share one
+host domain without entitlement union, policy decisions retain exact policy
+content, resource-free operations use exact empty authority, authorization ID is
+independently expected, and validation returns a complete future consumption
+binding. These are in-memory structural guarantees, not production authenticity,
+trusted time, durable single use, audit, or execution.

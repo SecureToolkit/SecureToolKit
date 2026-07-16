@@ -36,6 +36,9 @@ public enum SchemaValidationFailureReason: Sendable, Hashable {
     /// The proposal's exact tool identity did not match the registry resolution.
     case proposalIdentityMismatch
 
+    /// The host-collected proposal assessment did not match the proposal or domain.
+    case proposalAssessmentMismatch
+
     /// A structured value did not have the exact kind required by the schema.
     case typeMismatch
 

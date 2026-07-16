@@ -20,6 +20,7 @@ struct Phase6Fixture {
             decisionID: DecisionID(validating: "authorization-decision"),
             input: evaluationInput,
             snapshot: policySnapshot,
+            hostCapabilityBoundary: phase4HostCapabilityBoundary,
             policyID: phase5PolicyID,
             policyVersion: phase5PolicyVersion
         )
@@ -35,6 +36,7 @@ struct Phase6Fixture {
         registrySnapshot: ToolRegistrySnapshot? = nil,
         policySnapshot: PolicySnapshot? = nil,
         expiresAt: UInt64 = 105,
+        issuedAt: UInt64 = 100,
         maximumLifetime: UInt64 = 10,
         hostCapabilityBoundary: HostCapabilityBoundary = phase4HostCapabilityBoundary
     ) throws -> Authorization {
@@ -48,6 +50,7 @@ struct Phase6Fixture {
             evaluationInput: evaluationInput ?? self.evaluationInput,
             registrySnapshot: registrySnapshot ?? self.registrySnapshot,
             policySnapshot: policySnapshot ?? self.policySnapshot,
+            issuedAt: phase4Time(issuedAt),
             lifetimeRequest: AuthorizationLifetimeRequest(
                 expiresAt: phase4Time(expiresAt),
                 maximumLifetimeSeconds: maximumLifetime
@@ -57,6 +60,7 @@ struct Phase6Fixture {
 
     func context(
         for authorization: Authorization,
+        authorizationID: AuthorizationID? = nil,
         version: AuthorizationVersion = .v1,
         generation: AuthorizationGeneration? = nil,
         policyDecision: PolicyDecision? = nil,
@@ -85,6 +89,7 @@ struct Phase6Fixture {
             )
         }
         return AuthorizationValidationContext(
+            authorizationID: authorizationID ?? authorization.id,
             version: version,
             generation: generation ?? authorization.generation,
             policyDecision: policyDecision ?? binding.policyDecision,

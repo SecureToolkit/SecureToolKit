@@ -15,6 +15,10 @@ public enum Phase4FailureReason: Sendable, Hashable {
     case expired
     /// A host authority declaration was empty, duplicate, or excessive.
     case invalidHostAuthority
+    /// Role-specific authority scopes did not share one entitlement ceiling.
+    case authorityScopeMismatch
+    /// More than one configured authority claimed the same issuer role.
+    case duplicateRoleAuthority
     /// An attestation was missing or structurally invalid.
     case invalidAttestation
     /// An attestation issuer was not the selected host authority.
@@ -41,6 +45,10 @@ public enum Phase4FailureReason: Sendable, Hashable {
     case renewalMismatch
     /// Intent did not bind the exact canonical request or tool identity.
     case requestMismatch
+    /// A proposal assessment was malformed or did not identify the proposal.
+    case invalidProposalAssessment
+    /// Proposal assessment continuity differed across protocol handoffs.
+    case proposalAssessmentMismatch
     /// Intended or requested capabilities exceeded an explicit bound.
     case capabilityScopeMismatch
     /// Intended or requested resources exceeded an explicit bound.
@@ -105,6 +113,8 @@ public enum Phase4Field: Sendable, Hashable {
     case collectionBoundary
     /// Complete EvaluationInput construction.
     case evaluationInput
+    /// Privacy-safe proposal assessment and lineage correlation.
+    case proposalAssessment
 }
 
 /// A typed privacy-safe Phase 4 validation error.

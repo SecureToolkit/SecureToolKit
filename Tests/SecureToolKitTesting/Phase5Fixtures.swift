@@ -68,6 +68,7 @@ func phase5Snapshot(
     }
     return try draft.publishInitial(
         id: id,
+        authority: phase4Authority(capabilityBoundary: capabilityBoundary),
         capabilityBoundary: capabilityBoundary
     )
 }
@@ -85,6 +86,7 @@ func phase5Decision(
         decisionID: DecisionID(validating: "decision-1"),
         input: input ?? fixture.evaluationInput(),
         snapshot: snapshot,
+        hostCapabilityBoundary: phase4HostCapabilityBoundary,
         policyID: phase5PolicyID,
         policyVersion: phase5PolicyVersion
     )

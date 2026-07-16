@@ -214,13 +214,12 @@ final class IntentSecurityContextTests: XCTestCase {
         }
     }
 
-    func testEmptyCapabilityAndResourceScopesReject() throws {
+    func testEmptyCapabilityRejectsAndEmptyResourceScopeIsExact() throws {
         assertPhase4Error(.invalidIntent) {
             _ = try IntentCapabilityScope(capabilities: [])
         }
-        assertPhase4Error(.invalidIntent) {
-            _ = try IntentResourceScope(resources: [])
-        }
+        let resourceScope = try IntentResourceScope(resources: [])
+        XCTAssertEqual(resourceScope.resources, [])
     }
 
     func testScopeCollectionsRejectDuplicatesAndSort() throws {

@@ -34,6 +34,8 @@ public struct EvaluationInput: Sendable, Hashable {
     public let toolReference: ToolDefinitionReference
     /// The authenticated host authority and opaque capability boundary binding.
     public let hostAuthority: HostAuthority
+    /// Distinct role-specific authorities participating in this exact input.
+    public let hostAuthorities: [HostAuthority]
     /// The validated host-originated structured intent.
     public let intent: UserIntentEnvelope
     /// The validated host-attested security context.
@@ -61,6 +63,7 @@ public struct EvaluationInput: Sendable, Hashable {
         provenance: ValidatedProvenanceSet,
         influences: ValidatedInfluenceSet,
         attestations: [ValidatedHostAttestation],
+        hostAuthorities: [HostAuthority],
         evaluationTime: EpochSeconds,
         renewalGeneration: IntentRenewalGeneration
     ) {
@@ -68,6 +71,7 @@ public struct EvaluationInput: Sendable, Hashable {
         self.canonicalRequest = canonicalRequest
         self.toolReference = toolReference
         hostAuthority = securityContext.authenticationAttestation.hostAuthority
+        self.hostAuthorities = hostAuthorities
         self.intent = intent
         self.securityContext = securityContext
         self.requestedScope = requestedScope
@@ -88,6 +92,7 @@ public struct EvaluationInput: Sendable, Hashable {
         provenance: ValidatedProvenanceSet,
         influences: ValidatedInfluenceSet,
         attestations: [ValidatedHostAttestation],
+        hostAuthorities: [HostAuthority],
         evaluationTime: EpochSeconds,
         renewalGeneration: IntentRenewalGeneration
     ) -> EvaluationInput {
@@ -101,6 +106,7 @@ public struct EvaluationInput: Sendable, Hashable {
             provenance: provenance,
             influences: influences,
             attestations: attestations,
+            hostAuthorities: hostAuthorities,
             evaluationTime: evaluationTime,
             renewalGeneration: renewalGeneration
         )
@@ -122,11 +128,18 @@ public enum EvaluationInputValidator: Sendable {
         requestedScope: EvaluationScopeClaim,
         provenance: ValidatedProvenanceSet,
         influences: ValidatedInfluenceSet,
+        hostCapabilityBoundary: HostCapabilityBoundary,
         evaluationTime: EpochSeconds,
         renewalGeneration: IntentRenewalGeneration
     ) throws -> EvaluationInput {
         guard requestMatchesLookup(canonicalRequest, lookup: lookup) else {
             throw Phase4Error.make(.requestMismatch, field: .evaluationInput)
+        }
+        guard canonicalRequest.proposalAssessment.isBound(to: hostCapabilityBoundary),
+            provenance.proposalAssessment == canonicalRequest.proposalAssessment,
+            influences.proposalAssessment == canonicalRequest.proposalAssessment
+        else {
+            throw Phase4Error.make(.proposalAssessmentMismatch, field: .proposalAssessment)
         }
         guard intent.subjectID == securityContext.subjectID else {
             throw Phase4Error.make(.subjectMismatch, field: .subject)
@@ -175,9 +188,36 @@ public enum EvaluationInputValidator: Sendable {
             evaluationTime: evaluationTime
         )
         let hostAuthority = securityContext.authenticationAttestation.hostAuthority
-        guard attestations.allSatisfy({ $0.hostAuthority == hostAuthority }) else {
+        guard hostAuthority.isBound(to: hostCapabilityBoundary),
+            attestations.allSatisfy({
+                $0.hostAuthority.isBound(to: hostCapabilityBoundary)
+                    && $0.hostAuthority.scope == hostAuthority.scope
+            })
+        else {
             throw Phase4Error.make(.invalidHostAuthority, field: .hostAuthority)
         }
+        var roleIssuers: [HostAttestationRole: HostAuthorityID] = [:]
+        for attestation in attestations {
+            if let existing = roleIssuers[attestation.role] {
+                guard existing == attestation.hostAuthority.id else {
+                    throw Phase4Error.make(.duplicateRoleAuthority, field: .hostAuthority)
+                }
+            } else {
+                roleIssuers[attestation.role] = attestation.hostAuthority.id
+            }
+        }
+        var hostAuthorities: [HostAuthority] = []
+        for attestation in attestations {
+            if let existing = hostAuthorities.first(where: { $0.id == attestation.hostAuthority.id }
+            ) {
+                guard existing == attestation.hostAuthority else {
+                    throw Phase4Error.make(.invalidHostAuthority, field: .hostAuthority)
+                }
+            } else {
+                hostAuthorities.append(attestation.hostAuthority)
+            }
+        }
+        hostAuthorities.sort { $0.id < $1.id }
         return EvaluationInput.validated(
             version: version,
             canonicalRequest: canonicalRequest,
@@ -188,9 +228,18 @@ public enum EvaluationInputValidator: Sendable {
             provenance: provenance,
             influences: influences,
             attestations: attestations,
+            hostAuthorities: hostAuthorities,
             evaluationTime: evaluationTime,
             renewalGeneration: renewalGeneration
         )
+    }
+
+    static func isBound(
+        _ input: EvaluationInput,
+        to capabilityBoundary: HostCapabilityBoundary
+    ) -> Bool {
+        input.canonicalRequest.proposalAssessment.isBound(to: capabilityBoundary)
+            && input.hostAuthorities.allSatisfy({ $0.isBound(to: capabilityBoundary) })
     }
 
     private static func validateIntentTarget(
