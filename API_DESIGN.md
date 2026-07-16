@@ -73,7 +73,9 @@ A host-attested snapshot of authenticated subject, tenant, session, delegated au
 - **EvaluationInput:** complete immutable bundle of canonical request, host authority, intent, provenance/influence, security context, registry/policy bindings, and explicit host-supplied comparison time.
 - **DecisionReason:** stable machine-readable reason code plus safe diagnostics; free text is never an authorization input.
 - **ConfirmationResponse:** host-attested response bound to an exact challenge and authenticated subject.
-- **ConsumptionReceipt:** host evidence that one authorization was atomically consumed; design deferred to Phase 6.
+- **ConsumptionReceipt:** future host evidence that one authorization was
+  atomically consumed; Phase 6 deliberately defines no receipt or consumption
+  operation.
 - **IdempotencyKey:** identity of one logical operation, distinct from a model-supplied retry label.
 
 ## Phase 2 Tool Registry API

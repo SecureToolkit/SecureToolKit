@@ -1,143 +1,138 @@
 # Roadmap
 
-> Current work is RC0.2 remediation within Phases 1–6. Phase 7 has not begun.
-> The 372-test number in older sections is the historical RC0.1 baseline, not an
-> RC0.2 validation claim. RC0.2 validation and macOS validation remain pending.
+Each phase requires explicit approval. Scope never rolls forward automatically.
+Phase completion requires documented public API, negative coverage for every
+applicable invariant, complete tests, strict formatting, and structural checks.
 
-Each phase requires explicit approval. Scope does not roll forward automatically. Before a phase is declared complete, all public APIs introduced in that phase must be documented with usage examples, every applicable security invariant must have negative tests, and the complete suite must pass.
+## Current milestone — RC0 final
 
-## RC0.1 security remediation
+The current milestone freezes the completed Phase 1–6 source baseline after
+documentation consolidation and release validation. It introduces no protocol,
+API, confirmation, audit, consumption, execution, persistence, networking,
+cryptography, hashing, or trusted-time behavior. Phase 7 has not begun.
 
-RC0.1 repairs accepted findings F-01 through F-06 without beginning Phase 7.
-It adds exact schema/tool continuity, reviewed argument-derived resources,
-authenticated host capability/resource ceilings, an opaque host capability
-boundary, and fail-closed collection predicates. The resulting baselines are 90
-Phase 1–3 tests, 178 Phase 1–4 tests, 265 Phase 1–5 tests, and 372 total tests.
-On 2026-07-16, package description, build, normal and verbose tests, strict
-formatter lint, and Phase 1–6 structural checks passed under Swift 6.0.3 in the
-official Ubuntu container. macOS validation remains required; earlier phase
-validation counts below remain historical evidence only.
+The current RC0.2 baseline passed package description, build, 397 normal and
+verbose XCTest methods with zero failures, strict formatter lint, Phase 1–6
+structural checks, and `git diff --check` under Swift 6.0.3 in the official
+Ubuntu container on 2026-07-16. Current-baseline macOS validation remains
+pending. The recommended source-freeze label is `RC0_FINAL`; this is not a
+production-deployment approval.
 
-## Phase 0 — Architecture
+## Completed phases
 
-**Scope:** Repository contract, vocabulary, trust boundaries, threat model, invariants, API philosophy, roadmap, and ADRs.
+### Phase 0 — Architecture
 
-**Exit criteria:** Documents are mutually consistent; execution is outside the boundary; open questions and risks are explicit; manifest has no products, targets, or dependencies; no runtime code exists.
+Established repository goals, vocabulary, trust boundaries, threat model,
+security invariants, API philosophy, roadmap, and ADR process. Execution is
+permanently outside SecureToolKit.
 
-## Phase 1 — Package skeleton
+### Phase 1 — Package skeleton
 
-**Scope:** Select supported Swift/platform baselines and module boundaries; add compilable public type shells, typed identifiers, documentation, strict-concurrency settings, test harness, lint/format/CI decisions, and invariant-to-test traceability. No authorization behavior.
+Established Swift 6/SPM baselines, one platform-neutral library target, immutable
+`Sendable` public shells, tests, formatting, CI, Apache-2.0 licensing, and the
+initial invariant matrix.
 
-**Exit criteria:** Clean build and complete tests on supported platforms; every public shell is documented; no executable closure/tool endpoint enters core; unresolved algorithm and policy choices remain unimplemented.
+### Phase 2 — Tool Registry
 
-**Implementation status:** The skeleton, tests, CI configuration, decisions, and traceability matrix are present. CI execution is required before the phase can be declared validated on supported platforms.
+Implemented exact tool identity/version rules, immutable complete definitions,
+metadata/capability boundaries, atomic snapshot publication, exact lookup,
+lifecycle transitions, deterministic limits, and negative tests.
 
-## Phase 2 — Tool Registry
+### Phase 3 — Schema Validation
 
-**Scope:** Immutable `ToolDefinition`, identity/version rules, metadata classification, capability declarations, registry snapshots, authorized publication interface, duplicate/confusable/collision rejection, and retirement semantics.
+Implemented the closed typed schema/value model, occurrence-preserving objects,
+exact definition/schema binding, strict validation without parsing or coercion,
+reviewed typed resource derivation, and canonicalization v1. Canonical bytes have
+not changed during RC0 remediation.
 
-**Exit criteria:** Deterministic lookup; exact version binding; concurrency-safe snapshot behavior; negative tests for ambiguity, unknown versions, collisions, stale definitions, and capability/metadata misuse.
+### Phase 4 — Intent Binding
 
-**Implementation status:** The strict identities, immutable definitions/snapshots, lifecycle, all-or-nothing publication, exact lookup, limits, tests, structural checks, ADRs, and traceability are implemented. A supported Swift 6 build, complete test run, and formatting validation are required before Phase 2 is declared complete.
+Implemented controlled host authority and attestations, authenticated context,
+structured exact intent, conservative provenance, boundary-local influence
+completeness, proposal assessment continuity, explicit freshness/renewal, and
+complete immutable `EvaluationInput` binding.
 
-The exact Phase 2 contract is recorded in [PHASE_2_DECISIONS.md](PHASE_2_DECISIONS.md) and ADR-0012 through ADR-0015.
+### Phase 5 — Policy Engine
 
-## Phase 3 — Schema Validation
+Implemented bounded closed policy conditions, immutable exact snapshots,
+role-specific policy administration, full-rule deterministic evaluation,
+deny-before-confirmation-before-allow precedence, stable reasons, inert
+obligations, domain closure, and intersection-only scope evidence.
 
-**Scope:** Choose and ADR the supported typed schema subset and canonical security representation; implement bounded validation of host-parsed values and `CanonicalRequest` without parsing, coercion, or normalization.
+### Phase 6 — Authorization
 
-**Exit criteria:** Unknown and duplicate fields reject; host-parser contract and canonicalization conformance vectors exist; locale/order/numeric/Unicode ambiguity and resource limits have negative tests; canonical bytes are reusable by host verification.
+Implemented controlled immutable structural authorization artifacts, sole-path
+issuance, exact full-value bindings, independently expected authorization
+identity, explicit bounded lifetime/freshness, capability/resource intersection,
+complete future consumption binding, repeatable non-consuming validation, and a
+declarative host atomic-single-use contract. No executor or store exists.
 
-**Implementation status:** The closed schema/value model, exact definition binding, pure validation, canonical representation version 1, limits, 88 Phase 1–3 tests, structural checker, ADRs, and traceability are implemented. The fixed canonical byte vector passes in the complete 170-test suite under Swift 6.0.3 in the official Ubuntu container. macOS CI validation remains separate.
+## Completed security remediations
 
-The exact Phase 3 contract is recorded in [PHASE_3_DECISIONS.md](PHASE_3_DECISIONS.md) and ADR-0016 through ADR-0019.
+### RC0.1
 
-## Phase 4 — Intent Binding
+Resolved host-authority ceilings, argument-derived resources, exact schema/tool
+continuity, opaque host-domain capability binding, and empty policy operand
+validation. The historical validated baseline was 372 tests.
 
-**Scope:** `UserIntentEnvelope`, `Provenance`, `Influence`, `TrustClass`, and `SecurityContext` validation/binding; host attestation boundaries; freshness and renewal rules.
+### RC0.2
 
-**Exit criteria:** Model content cannot synthesize trusted facts; missing provenance is untrusted; subject/tenant/scope/freshness mismatch tests pass; influence-loss behavior is documented.
+Resolved proposal lineage continuity, role-specific authority, domain closure,
+exact resource-free composition, independent authorization identity, complete
+consumption binding, exact policy content, strong boundary lifetime, measurable
+freshness, overflow guards, aggregate limits, CI coverage, and documentation
+consistency. The current validated Linux baseline is 397 tests.
 
-**Implementation status:** Controlled host authority/attestation validation,
-`SecurityContext`, exact/bounded structured intent, conservative provenance,
-boundary-local influence completeness, explicit freshness/renewal, and complete
-`EvaluationInput` binding are implemented. On 2026-07-15, package description,
-build, 170 normal and verbose tests, strict formatter lint, and Phase 1–4
-structural checks passed with Swift 6.0.3 in the official Ubuntu container.
-macOS CI validation remains pending and must not be inferred from this Linux run.
+## Future phases
 
-The exact Phase 4 contract is recorded in
-[PHASE_4_DECISIONS.md](PHASE_4_DECISIONS.md) and ADR-0020 through ADR-0024.
+### Phase 7 — Confirmation
 
-## Phase 5 — Policy Engine
+**Scope:** `ApprovalChallenge`, safe display, host adapter contracts,
+authenticated response binding, expiry, cancellation, and single-use handling.
+No library-owned UI or Face ID implementation.
 
-**Scope:** Adopt a bounded versioned policy representation; deterministic evaluation; deny/confirmation/allow outcomes; reason codes; obligations; policy snapshot administration contract.
+**Exit criteria:** Mutation, display-confusion, replay, and subject-swap negatives;
+unavailable confirmation fails closed; adapters remain separately scoped.
 
-**Exit criteria:** Missing/unknown/invalid policy denies; determinism corpus passes across supported platforms; no semantic model result can allow; complexity/resource bounds and policy migration are documented.
+### Phase 8 — Audit
 
-**Implementation status:** The bounded typed policy model, immutable exact-version
-snapshots, full-rule deterministic evaluator, fail-closed precedence, stable
-reasons, inert obligations, constrained scope evidence, tests, ADRs, and structural
-checker are implemented. On 2026-07-15, package description, build, 256 normal and
-verbose XCTest methods, strict formatter lint, and Phase 1–5 structural checks
-passed with Swift 6.0.3 in the official Ubuntu container. macOS validation remains
-pending and must not be inferred from this Linux run.
+**Scope:** Versioned privacy-minimized `AuditEvent`, event sequencing,
+tamper-evidence design, sink contract, redaction/classification, failure behavior,
+and external anchoring guidance.
 
-The exact Phase 5 contract is recorded in
-[PHASE_5_DECISIONS.md](PHASE_5_DECISIONS.md) and ADR-0025 through ADR-0029.
+**Exit criteria:** Mutation, reorder, insertion, gap, leakage, and unavailable-sink
+negative tests; durability responsibilities are explicit.
 
-## Phase 6 — Authorization
+### Phase 9 — Demo
 
-**Scope:** Implement an in-memory structural artifact, controlled issuance and
-validation contracts, exact full-value bindings, explicit expiry, capability and
-resource intersection, replay/consumption identity, and a declarative atomic
-single-use host contract. Protection, trusted time, and actual consumption remain
-outside Phase 6.
+**Scope:** A separate host-owned reference application showing provisioning,
+proposal assessment, confirmation adapter, verification/atomic consumption, and
+a harmless non-production executor.
 
-**Exit criteria:** Controlled construction; exact mutation rejection; deterministic
-scope and lifetime tests; explicit replay limitations; structural prohibition of
-storage, clock, cryptography, confirmation, and execution; complete supported
-platform validation.
+**Exit criteria:** Trust boundaries are visible and threat-model attacks reject;
+the demo cannot be mistaken for production configuration.
 
-**Implementation status:** Controlled immutable authorization artifacts, exact
-issuance/validation, intersection-only scope, explicit-time bounded lifetime,
-replay/consumption identities, a single-use host contract, 107 Phase 6 negative
-and contract tests, ADRs, example, and structural checker are present. On
-2026-07-15, package description, build, 361 normal and verbose XCTest methods,
-strict formatter lint, and Phase 1–6 structural checks passed with Swift 6.0.3 in
-the official Ubuntu container. macOS validation remains pending and must not be
-inferred from this Linux run.
+### Phase 10 — Release
 
-The exact Phase 6 contract is recorded in
-[PHASE_6_DECISIONS.md](PHASE_6_DECISIONS.md), ADR-0030 through ADR-0035, and
-[RC0_1_SECURITY_REMEDIATION.md](RC0_1_SECURITY_REMEDIATION.md).
+**Scope:** Independent security/API review, platform CI matrix, fuzzing strategy,
+resource testing, supply-chain controls, disclosure process, release signing,
+and operations documentation.
 
-## Phase 7 — Confirmation
+**Exit criteria:** Findings resolved or accepted; supported versions declared;
+reproducible release process and security contact published.
 
-**Scope:** `ApprovalChallenge`, safe display model, host adapter protocols, authenticated response binding, expiry, cancellation, and single-use handling. No library-owned UI or Face ID implementation.
+## Historical records
 
-**Exit criteria:** Mutation/display-confusion/replay/subject-swap tests; inaccessible/unavailable confirmation fails closed; platform adapters remain separately scoped future work.
+- Phase decisions: [Phase 1](PHASE_1_DECISIONS.md),
+  [Phase 2](PHASE_2_DECISIONS.md), [Phase 3](PHASE_3_DECISIONS.md),
+  [Phase 4](PHASE_4_DECISIONS.md), [Phase 5](PHASE_5_DECISIONS.md), and
+  [Phase 6](PHASE_6_DECISIONS.md).
+- Remediations: [RC0.1](RC0_1_SECURITY_REMEDIATION.md) and
+  [RC0.2](RC0_2_SECURITY_REMEDIATION.md).
+- Ordered source migrations: [MIGRATIONS.md](MIGRATIONS.md).
+- ADR status: [adr/README.md](adr/README.md).
+- Security review archive: [security/reviews](security/reviews/README.md).
 
-## Phase 8 — Audit
-
-**Scope:** Versioned privacy-minimized `AuditEvent`, event sequencing, tamper-evidence design, sink protocol, redaction/classification rules, failure behavior, and external anchoring guidance.
-
-**Exit criteria:** Mutation/reorder/insertion/gap tests; secret/raw-prompt leakage tests; truncation guarantees and host durability responsibilities documented; required-sink failure never silently downgrades.
-
-## Phase 9 — Demo
-
-**Scope:** Separate host-owned reference application showing registry/policy provisioning, proposal assessment, confirmation adapter, authorization verification/atomic consumption, and a harmless non-production executor.
-
-**Exit criteria:** Trust boundaries are visible in code/module graph; attacks from the threat model are demonstrated as rejected; demo cannot be mistaken for production configuration.
-
-## Phase 10 — Release
-
-**Scope:** Independent security review, API compatibility review, platform CI matrix, fuzzing strategy, performance/resource limits, supply-chain controls, license, security disclosure process, release signing, and operational documentation.
-
-**Exit criteria:** Review findings resolved or explicitly accepted; all tests and docs pass; public API and supported versions declared; reproducible release process and security contact published.
-
-## Phase 1 decisions
-
-The toolchain/platform baseline, module boundary, serialization policy, CI/formatting policy, and Apache-2.0 license are recorded in [PHASE_1_DECISIONS.md](PHASE_1_DECISIONS.md) and ADR-0007 through ADR-0011.
-
-The private security contact and code-of-conduct choice remain release-governance blockers. Cryptographic format, replay/consumption storage, trusted time, confirmation, audit, and adapters remain deliberately deferred to separately approved work.
+The published private security contact and code-of-conduct choice remain release
+governance gaps. Production facilities listed in the RC0 final assessment remain
+deliberately deferred to separately approved work.

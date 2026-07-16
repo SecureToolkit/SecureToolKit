@@ -1,23 +1,29 @@
 # SecureToolKit
 
-SecureToolKit is a proposed Swift security library for placing a deterministic authorization and policy boundary between LLM-generated tool proposals and side-effecting host tools.
+SecureToolKit is a Swift 6 security library that places a deterministic
+authorization and policy boundary between LLM-generated tool proposals and
+side-effecting host tools.
 
 The model proposes. SecureToolKit decides whether authority may be issued. The host application executes.
 
-> Project status: **RC0.2 security remediation over Phase 6 (validation pending).** The package implements controlled
+> Project status: **RC0 final candidate over completed Phases 1–6.** The package implements controlled
 > immutable structural authorization artifacts, exact issuance and validation,
 > intersection-only scope including authenticated host authority, exact schema
 > and definition continuity, typed argument/resource binding, explicit lifetime,
-> and a declarative single-use host consumption contract. The historical RC0.1
-> 372-test baseline passed under Swift 6.0.3; RC0.2 validation is not yet recorded.
-> macOS RC0.2 validation remains pending. The package contains no confirmation behavior, execution, persistence,
+> and a declarative single-use host consumption contract. The current RC0.2
+> baseline passed 397 XCTest methods under Swift 6.0.3 on Ubuntu.
+> Current-baseline macOS validation remains pending. The package contains no confirmation behavior, execution, persistence,
 > replay store, networking, hashing, cryptography, trusted clock, or platform adapter.
 
 ## Problem statement
 
 Tool-using language models can produce useful structured requests, but model output is untrusted input. A fluent proposal is not evidence of user intent, identity, authority, provenance, or policy compliance. Connecting proposals directly to side effects creates confused-deputy, prompt-injection, replay, substitution, and argument-smuggling risks.
 
-SecureToolKit defines a narrow layer that validates a registered tool proposal, binds it to authenticated host context and user intent, evaluates deterministic policy, obtains confirmation when policy requires it, and issues a scoped authorization artifact. It does not execute tools.
+SecureToolKit defines a narrow layer that validates a registered tool proposal,
+binds it to authenticated host context and user intent, and evaluates
+deterministic policy. Phase 1–6 can issue structural authorization evidence only
+for an eligible allow decision. Confirmation is a future phase. SecureToolKit
+does not execute tools.
 
 ## Architecture
 
@@ -274,6 +280,33 @@ SecureToolKit assumes model proposals, retrieved content, tool output, and absen
 | 10 — Release | Security review, API stability, documentation, CI, and release process |
 
 Detailed gates are in [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Current status and documentation
+
+Phases 0–6 and the RC0.1/RC0.2 security remediations are implemented. The
+current milestone is an RC0 final Phase 1–6 source freeze; Phase 7 has not begun.
+This baseline is not a complete production authorization system because trusted
+time, cryptographic authenticity, durable atomic consumption, replay storage,
+revocation, audit persistence, and executor binding do not exist.
+
+The [documentation map](docs/README.md) identifies normative records, migration
+guidance, examples, and the
+[RC0 security review archive](docs/security/reviews/README.md).
+
+## Supported platforms
+
+The package declares macOS 13, iOS 16, tvOS 16, watchOS 9, and visionOS 1
+deployment minima and uses Swift 6 language mode. Swift 6.0 on Ubuntu 22.04 is
+the validated non-Apple baseline. macOS 15 with Swift 6 is configured in CI;
+successful current-baseline macOS evidence remains pending. Windows and the
+non-macOS Apple SDK targets are not claimed as executed validation platforms.
+
+## Security policy
+
+Read [SECURITY.md](SECURITY.md) before reporting a vulnerability. Do not put
+secrets, customer data, raw prompts, or exploit details in a public issue. A
+published private reporting route remains required before a public production
+release.
 
 ## Contributing
 

@@ -18,8 +18,11 @@ rejects future evaluation or age beyond the bound with a dedicated reason.
 Authorization expiry remains a separate constraint. All time is host supplied;
 no ambient or trusted clock is implemented.
 
+This decision explicitly supersedes ADR-0033's requirement that issue time equal
+evaluation time. ADR-0033's non-conflicting expiry and validation-boundary rules
+remain active.
+
 ## Consequences
 
 Callers must supply explicit issuance time and migrate the old obligation. A
 trusted-time facility remains a production blocker.
-

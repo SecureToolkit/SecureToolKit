@@ -1,5 +1,8 @@
 # RC0.1 Source Migration
 
+> Historical ordered migration step. New integrations should start with the
+> [consolidated migration index](MIGRATIONS.md) and apply RC0.1 before RC0.2.
+
 RC0.1 is a pre-1.0 security-breaking source migration. It changes no execution
 behavior because SecureToolKit contains no executor.
 

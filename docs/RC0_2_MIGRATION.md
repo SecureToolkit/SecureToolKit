@@ -1,5 +1,8 @@
 # RC0.2 Migration Guide
 
+> Current second ordered migration step. See the
+> [consolidated migration index](MIGRATIONS.md) before migrating.
+
 RC0.2 intentionally changes pre-1.0 Phase 3–6 APIs. Migrate in this order.
 
 1. Retain one `HostCapabilityBoundary` strongly for each host domain. Do not
@@ -37,4 +40,3 @@ must bind a complete structural envelope or introduce a new versioned encoding.
 
 RC0.2 remains non-production-ready for the deployment blockers listed in
 [RC0_2_SECURITY_REMEDIATION.md](RC0_2_SECURITY_REMEDIATION.md).
-

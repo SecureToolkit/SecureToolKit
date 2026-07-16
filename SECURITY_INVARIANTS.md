@@ -1,6 +1,23 @@
 # Security Invariants
 
-These guarantees are normative. Later phases must implement them and add negative tests proving that violating inputs are rejected. A phase cannot be complete while an applicable invariant lacks negative coverage.
+These invariants are normative for the phase in which they apply. They do not
+claim that a deferred facility already exists. Later phases must implement their
+applicable invariants and add negative tests proving that violating inputs are
+rejected.
+
+## Applicability at the RC0 final Phase 1–6 baseline
+
+| Category | Invariants | Meaning now |
+|---|---|---|
+| Implemented core guarantees | INV-001–005, INV-007–008, INV-012–014, INV-016, INV-018–031 | Enforced structurally by the Phase 1–6 core, subject to the explicit host trust assumptions in the security model |
+| Host integration obligations | INV-002, INV-009–011, INV-017 | The core provides structural inputs/results, explicit time, expiry, and a consumption contract; the host must authenticate, supply trustworthy time, verify, atomically consume, and refuse execution on failure |
+| Future-phase requirements | INV-006 approval behavior, INV-010 approval single use, INV-015 audit tamper evidence, and future-facility portions of INV-017 | Normative requirements for later approved phases; not implemented or claimed by Phase 1–6 |
+| Production prerequisites | Trusted time for INV-009; durable atomic consumption/replay handling for INV-010; host verification/executor binding for INV-011; durable tamper-evident audit for INV-015; cryptographic authenticity, revocation, and fail-closed facility integration under INV-017 | Required before a host may claim a complete production authorization deployment; absent from RC0 final |
+
+An invariant can span categories. In particular, authorization expiry is checked
+against explicit host-supplied time, but Phase 1–6 does not provide trusted time;
+authorization carries a single-use contract, but validation does not consume;
+and execution remains entirely outside SecureToolKit.
 
 ## Authority
 

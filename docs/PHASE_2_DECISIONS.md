@@ -87,7 +87,11 @@ Phase 2 provides a closed scaffolding vocabulary:
 - `financial.transfer`
 - `resource.delete`
 
-A `Capability` is a maximum classification only—not a grant, host entitlement, user intent, policy result, or authorization. Definitions require 1–16 unique declarations. Unknown, empty, duplicate, or excessive declarations reject. Phase 2 deliberately attaches no `ResourceID` or free-form constraint; capability intersection and resource scope are deferred to Phase 5.
+A `Capability` is a maximum classification only—not a grant, host entitlement, user intent, policy result, or authorization. Definitions require 1–16 unique declarations. Unknown, empty, duplicate, or excessive declarations reject. Phase 2 deliberately attaches no `ResourceID` or free-form constraint; at the Phase 2 boundary, capability intersection and resource scope were deferred.
+
+RC0.1 later resolved resource derivation through reviewed Phase 3
+`FieldKind.resourceID` nodes and carried those exact values through Phase 4–6.
+This amendment does not add resource semantics to the Phase 2 registry itself.
 
 ## Lookup and errors
 

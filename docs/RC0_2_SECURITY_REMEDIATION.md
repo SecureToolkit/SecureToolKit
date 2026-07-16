@@ -103,3 +103,10 @@ later approved work supplies, integrates, and validates all of the following:
 Absence of any required facility must fail closed under INV-017. RC0.2 makes no
 claim that these facilities exist.
 
+## Validation evidence
+
+On 2026-07-16, the official Swift 6.0.3 Ubuntu container completed package
+description, build, 397 normal and verbose XCTest methods with zero failures,
+strict formatter lint, Phase 1–6 structural checks, and `git diff --check` for
+the RC0.2 implementation baseline. Current-baseline macOS validation remains
+pending and must not be inferred from the Linux result.
