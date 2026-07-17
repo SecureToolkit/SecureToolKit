@@ -22,9 +22,9 @@ incomplete because the baseline does not provide cryptographic authenticity,
 trusted time, revocation, durable replay prevention, atomic consumption storage,
 audit persistence, or executor binding.
 
-Phase 7 has not begun. This document defines no confirmation behavior and no
-deployment profile. It is the first protocol-document slice and intentionally
-does not specify the complete protocol.
+Phase 7 has not begun. This document defines no confirmation collection or
+approval behavior and no deployment profile. It is developed in bounded slices
+and intentionally does not specify the complete protocol.
 
 ## 2. Normative language
 
@@ -814,3 +814,557 @@ into later policy evaluation. It remains neither a policy result nor a grant.
 These properties establish exact bounded input for later processing. They do not
 specify policy evaluation, Authorization issuance or validation, replay storage,
 Consumption implementation, execution, confirmation, or deployment.
+
+## 19. Policy Snapshot and administration
+
+A Policy Snapshot is an immutable, explicitly selected, exactly versioned
+collection of complete policy content. It is bound to one exact Host authority
+domain and is created only through an authorized policy-administration role in
+that domain. Policy administration is authority to define bounded policy
+content; it is not authority to use or execute a tool.
+
+A Policy Snapshot binds at least:
+
+- its exact snapshot identity and positive generation;
+- every complete Policy Definition in deterministic identity and version order;
+- every exact rule identity, condition tree, effect, constraint, reason, and
+  obligation;
+- each policy lifecycle and applicability identity;
+- the exact publishing Role Authority and Host authority domain; and
+- all applicable per-policy and aggregate deterministic limits.
+
+Initial publication uses generation one. A successor retains prior policy
+versions and their complete rule content, uses the same snapshot identity and
+exact next generation, and permits only accepted one-way lifecycle transitions.
+Old snapshots remain immutable. Retired policy versions remain inspectable but
+are ineligible for lookup and evaluation.
+
+Policy selection MUST name the exact Snapshot identity and generation and the
+exact Policy identity and generation. It MUST NOT use an ambient singleton,
+mutable global configuration, deployment state, Model choice, or an inferred
+“current” or “latest” version. Identifier and version equality are insufficient
+when complete Snapshot or Policy Definition content differs. Observationally
+equivalent rule outcomes do not establish policy equality, and a later Snapshot
+with similar content is not automatically the same Snapshot.
+
+Policy content can only preserve or reduce authority. It MUST NOT introduce a
+Capability or Resource absent from an applicable prior ceiling.
+
+Publication or selection MUST fail closed for a missing or unknown Snapshot,
+wrong generation, missing or unknown Policy version, mixed Host domains,
+missing policy-administration role, Snapshot or content substitution, retired
+Policy, excessive size or complexity, unsupported structure, invalid lifecycle
+transition, or non-successor generation. Publication is all-or-nothing. The
+core verifies the structural role and domain binding; authenticating and
+restricting the administrative caller remains a Host obligation.
+
+## 20. Policy rule model
+
+The policy vocabulary is closed. A Policy Definition contains one or more
+immutable uniquely identified rules in deterministic identity order. Each rule
+contains one normalized bounded condition, one effect, one stable reason, an
+explicit Capability and Resource constraint for every non-deny effect, and a
+bounded set of inert obligations.
+
+Conditions are limited to unordered `all`, unordered `any`, and the accepted
+typed predicates below. Empty or duplicate compound children reject. Compound
+children are normalized to deterministic order. Nesting is root-inclusive and
+finite. Negation, priority, first-match control flow, callbacks, arbitrary field
+paths, scripts, regular expressions, semantic Model judgment, network lookup,
+ambient external state, and side effects are not supported. Evaluation MUST NOT
+mutate either Evaluation Input or Policy Snapshot.
+
+Each predicate produces **matched**, **not matched**, or **indeterminate**.
+Within both `all` and `any`, any indeterminate child makes the compound
+indeterminate. Otherwise `all` matches only when every child matches, and `any`
+matches when at least one child matches. Any indeterminate condition anywhere
+in the selected Policy causes global denial.
+
+The accepted condition families are:
+
+| Condition family | Exact Evaluation Input fact and comparison | Indeterminate case | Operand and limit rule |
+|---|---|---|---|
+| Tool identity | Exact Tool Identifier, Tool Version, or Tool Definition identity equality | None | Exact typed value |
+| Registry identity | Exact Registry Snapshot identity and generation equality | None | Exact typed pair |
+| Tool classification | Exact lifecycle, risk, side-effect, or reversibility classification equality | None | Closed classification |
+| Subject and tenant | Exact subject or tenant equality | None | Exact typed identity |
+| Session | Exact session equality, or exact session-independent state | Exact-session comparison when the input is session-independent | Closed session state |
+| Delegation | Presence test or exact delegation identity equality | Exact-identity comparison when delegation is absent | Exact optional identity |
+| Assurance | Exact membership of the input's one assurance classification in an accepted set | None | Nonempty, unique, at most 6 classifications |
+| Authentication methods | Exact method membership or inclusion of every required method | None | Multi-value operand is nonempty, unique, and at most 6 methods |
+| Requested Capabilities | Requested set is a subset of the operand, or includes every operand member | None | Nonempty, unique, at most 16 Capabilities |
+| Intended Capabilities | Intent ceiling includes every operand member | None | Nonempty, unique, at most 16 Capabilities |
+| Requested Resources | Requested set equals one exact singleton Resource, is a subset of the operand, or includes every operand member | None | Multi-value operand is nonempty, unique, and at most 32 exact Resources |
+| Provenance coverage | Exact unknown or represented coverage equality | None | Closed coverage classification |
+| Provenance source | At least one record has the exact source classification | Coverage is not represented | Closed source classification |
+| Provenance trust | Every represented record has a trust classification in the accepted set | Coverage is not represented or the represented record set is empty | Nonempty, unique, at most 3 trust classifications |
+| Provenance transformation | At least one record contains the exact transformation | Coverage is not represented | Closed transformation classification |
+| Absence of semantic transformation | Every represented record lacks a transformation that prevents trust upgrade | Coverage is not represented | No operand |
+| Influence boundary completeness | Exact completeness for one exact collection boundary | The boundary is absent | Exact boundary and closed completeness classification |
+| All Influence boundaries complete | Every declared collection is complete | No Influence collection exists | No operand; never implies global completeness |
+| Influence kind presence | At least one Influence record has the exact kind | None | Closed kind classification |
+| Influence kind absence | No Influence record has the exact kind | No Influence collection exists | Closed kind classification |
+| Influence boundary presence | The exact collection boundary exists | None | Exact boundary identity |
+| Maximum Influence count | Record count is no greater than the operand | None | Integer from 0 through 64 |
+| Evaluation validity | Evaluation time is at or after the exact not-before boundary and before the exact expiry | None | One valid explicit interval |
+| Renewal generation | Exact positive renewal-generation equality | None | Exact typed generation |
+| Maximum Intent age | Evaluation time minus Intent issue time is no greater than the operand | Evaluation precedes Intent issue time | Inclusive age from 0 through the maximum 64-bit unsigned protocol-time value |
+| Maximum Security Context age | Evaluation time minus Security Context issue time is no greater than the operand | Evaluation precedes Context issue time | Inclusive age from 0 through the maximum 64-bit unsigned protocol-time value |
+
+A false comparison is not matched. An indeterminate comparison is never treated
+as false for the purpose of recovering an allow path; it causes global denial.
+Invalid predicate operands, empty collection operands, duplicates, unsupported
+condition forms, or exceeded limits reject publication before evaluation.
+
+The accepted structural limits are 32 Policies per Snapshot, 128 rules per
+Policy, 512 rules per Snapshot, 8,192 condition nodes per Snapshot, 64 nodes per
+rule, depth 8, 16 compound children, 8 obligations per rule, 128 unique
+obligations per Decision, 128 reasons, and 128 matched rule identities. Limits
+reject without truncation or partial publication.
+
+## 21. Policy evaluation semantics
+
+Evaluation applies one exact Evaluation Input to one exact Policy Snapshot and
+one exactly selected Policy Definition within the same Host authority domain.
+The transition is pure and deterministic over those explicit values.
+
+Every rule is evaluated. No matching rule can short-circuit evaluation, and no
+early success can hide a later deny or indeterminate condition. Resolution is:
+
+1. any indeterminate condition results in deny;
+2. otherwise, any matched deny rule results in deny;
+3. otherwise, any matched confirmation rule results in require confirmation;
+4. otherwise, an eligible matched allow rule results in allow; and
+5. otherwise, the result is deny.
+
+The precedence is therefore:
+
+```text
+deny > requireConfirmation > allow
+```
+
+Deny is terminal for Authorization eligibility. Require confirmation is not
+allow and is not satisfiable in Phase 1–6. Allow is necessary but insufficient
+for Authorization. A Policy Decision is deterministic controlled evidence, not
+permission to execute.
+
+Every matched non-deny rule contributes an explicit Capability ceiling and
+Resource ceiling. Evaluation starts from the requested scope, intersects it
+with authenticated Host Authority, and filters it through every matched
+non-deny constraint. It MUST NOT union constraints or add a value. A non-deny
+outcome is eligible only when every exact requested Capability and Resource
+survives. Scope loss produces denial rather than an under-bound non-deny result.
+
+Missing Policy, unknown Policy version, retired Policy, no eligible match,
+indeterminate evidence, scope loss, or exceeded Decision limits results in
+denial. A mixed Host domain, unsupported Evaluation Input version, or other
+structural evaluator misuse rejects the transition without an authoritative
+partial Decision. Both forms are fail-closed and make Authorization ineligible.
+
+Decision reasons consist of the stable outcome reason plus the stable reasons
+from all matched rules. They are deduplicated and ordered by the closed protocol
+reason order. Matched rule identities are unique and sorted. Obligations from
+all matched rules are deduplicated and ordered by their closed deterministic
+obligation order. If a Decision aggregation limit is exceeded, the result is a
+deny Decision with the policy-limit reason, empty constrained scope, and no
+obligations.
+
+The complete Policy Decision binds the exact Evaluation Input, complete Policy
+Snapshot and selected Policy Definition where present, exact outcome,
+constrained Capability and Resource scopes, reasons, matched rules,
+obligations, Decision identity and version, and Host authority domain.
+
+## 22. Policy Decision continuity
+
+Complete Policy Decision continuity includes:
+
+- the exact Decision identity and representation version;
+- the complete exact Evaluation Input;
+- the complete exact Policy Snapshot and selected Policy Definition;
+- requested Snapshot and Policy identities and generations;
+- the exact outcome;
+- exact constrained Capabilities and Resources;
+- exact reasons, matched rule identities, and obligations; and
+- the exact Host authority domain retained by the controlled values.
+
+Outcome equality alone is insufficient. Allow outcomes from different Policy
+Snapshots are not interchangeable. Matching constrained scope with different
+reasons, matches, or obligations does not establish equality. Identifier and
+version equality does not replace complete content equality. An
+observationally similar recomputation does not permit substitution.
+
+Controlled issuance MUST compare exact Decision content and independently
+re-evaluate the exact selected Policy against the exact Evaluation Input and
+Snapshot. Re-evaluation is defense in depth and does not relax the preceding
+structural equality requirement.
+
+Before controlled issuance, a Policy Decision remains non-authoritative because
+it has not satisfied issuance eligibility, final exact scope recomputation,
+obligation handling, lifetime, replay, consumption, and artifact-construction
+requirements. Even an exact allow Decision is not Authorization.
+
+## 23. Authorization issuance eligibility
+
+Controlled issuance requires all of the following:
+
+- one exact controlled Evaluation Input;
+- one exact Policy Snapshot and selected complete Policy Definition;
+- one exact controlled Policy Decision whose outcome is allow;
+- one exact Host authority domain proven by the independently retained Host
+  Capability Boundary;
+- exact Proposal Assessment continuity through Canonical Request and
+  Evaluation Input;
+- exact Registry Snapshot, Tool Definition, Schema, canonicalization version,
+  typed arguments, and argument-derived Resource continuity;
+- exact subject, tenant, session, optional delegation, Intent, Security Context,
+  validity, and renewal continuity;
+- exact policy identity, generation, complete content, Decision, constrained
+  scope, reasons, matches, and obligations;
+- complete satisfaction or accepted representation of every supported
+  obligation;
+- explicit Authorization identity and renewal-bound generation;
+- explicit replay and future Consumption identities;
+- explicit issuance time, expiry, and requested maximum lifetime; and
+- valid freshness and all bound-input validity constraints.
+
+**PolicyDecision.allow is necessary but insufficient for Authorization.**
+
+Issuance MUST NOT trust caller-provided outcome or constrained scope. It MUST
+compare the supplied Decision to the exact Evaluation Input and Policy
+Snapshot, resolve the exact Policy, re-evaluate it deterministically, resolve
+the exact Tool Definition from the exact Registry Snapshot, recheck identity
+and request continuity, recompute final scope, process every obligation, and
+validate lifetime and freshness. A mismatch rejects without a partial artifact.
+
+Deny and require-confirmation Decisions are ineligible. Phase 1–6 does not
+collect confirmation and cannot convert require confirmation into allow.
+
+## 24. Authorization scope derivation
+
+At issuance, effective Authorization Capabilities MUST equal:
+
+```text
+Tool Definition maximum
+  INTERSECTION authenticated Host Authority
+  INTERSECTION authenticated Intent ceiling
+  INTERSECTION explicitly requested Capabilities
+  INTERSECTION Policy-constrained Capabilities
+```
+
+Effective Authorization Resources MUST equal:
+
+```text
+canonical argument-derived Resources
+  INTERSECTION authenticated Host Authority
+  INTERSECTION authenticated Intent ceiling
+  INTERSECTION explicitly requested Resources
+  INTERSECTION Policy-constrained Resources
+```
+
+Issuance MUST recompute both intersections exactly. It MUST NOT use union,
+omit a ceiling, infer a grant, expand a wildcard, or allow a caller to select a
+different broader or under-bound subset. The issued scope MUST equal the
+recomputed scope and the exact constrained scope in the Policy Decision.
+
+Empty Resource scope means exactly no Resource authority. A Resource-bearing
+Canonical Request cannot produce Resource-free Authorization, and a
+Resource-free request cannot acquire a Resource. The accepted baseline requires
+nonempty Capability ceilings for Host Authority, Intent, and requested scope.
+An empty Policy Capability constraint permits no Capability, so it denies a
+nonempty request; it cannot produce an empty-scope allow Authorization.
+
+## 25. Authorization identity and content
+
+Authorization is complete controlled immutable structural evidence. It binds:
+
+- the exact Authorization identity, representation version, and positive
+  renewal-bound generation;
+- the exact Host authority domain and Host Authority ceiling;
+- exact subject, tenant, session state, and optional delegation;
+- the complete Policy Decision, Evaluation Input, Canonical Request, Tool
+  Definition, Registry Snapshot, and Policy Snapshot;
+- complete Tool Definition, Schema, canonicalization, typed argument, Resource,
+  Proposal Assessment, Intent, Security Context, Provenance, and Influence
+  continuity through those exact values;
+- exact effective Capabilities and Resources;
+- exact evaluation time and Intent renewal generation;
+- inclusive issuance time, exclusive expiry, and maximum lifetime;
+- exact replay identity and its request/identity correlation scope;
+- exact future Consumption identity and complete Authorization Consumption
+  Binding;
+- the mandatory atomic-single-use Host contract; and
+- exact reasons and supported obligations retained within the complete Policy
+  Decision.
+
+State is not omitted merely because canonicalization-v1 bytes do not represent
+it. Materially different Authorization values MUST remain structurally
+distinct.
+
+Only the controlled issuer constructs Authorization. No arbitrary public
+construction path is conforming. Authorization content is immutable and has no
+callback, endpoint, executable behavior, credential, or secret. This baseline
+claims neither cryptographic authenticity nor portability. Possession alone is
+not permission to execute, and issuance performs no side effect.
+
+## 26. Authorization lifetime and freshness
+
+The protocol uses these explicit time values:
+
+- **evaluation time:** the time bound into Evaluation Input;
+- **issuance time:** the inclusive start of Authorization lifetime;
+- **expiry time:** the exclusive end of Authorization lifetime;
+- **validation time:** the explicit time supplied for one Validation;
+- **maximum Authorization lifetime:** the smaller applicable ceiling from the
+  Host request and the global 3,600-second bound; and
+- **maximum evaluation age:** each positive bounded freshness obligation
+  retained by the exact Policy Decision.
+
+All time values are explicit Host inputs. No ambient clock is read, and explicit
+time is not trusted time.
+
+Issuance time MUST be at or after evaluation time. It MAY be later when the
+difference is within every applicable maximum-evaluation-age obligation. Each
+such obligation MUST be positive and no greater than 3,600 seconds. The age
+comparison is inclusive: an age exactly equal to the bound is valid. Subtraction
+occurs only after verifying that issuance is not earlier than evaluation;
+invalid ordering or arithmetic that cannot be represented MUST reject.
+
+Expiry MUST be later than issuance. Authorization duration MUST NOT exceed the
+Host-requested maximum or 3,600 seconds. Expiry MUST NOT exceed Intent, Security
+Context, or applicable Host-attestation expiry. Issuance is inclusive and expiry
+is exclusive. Validation time before issuance or at or after expiry rejects.
+
+ADR-0041 supersedes ADR-0033 only where ADR-0033 required issuance time to equal
+evaluation time. That equality rule is historical and MUST NOT be reintroduced.
+ADR-0033's finite duration, bound-input expiry, explicit Validation time,
+inclusive issuance boundary, and exclusive expiry boundary remain active.
+Validation MUST recheck issuance no earlier than evaluation and every retained
+maximum-evaluation-age obligation.
+
+This section specifies time representation and deterministic comparison only.
+It does not specify a trusted clock, rollback protection, or time attestation.
+
+## 27. Obligation handling
+
+Obligations are inert structured requirements bound into rule, Decision, and
+issuance continuity. They are not callbacks and grant no authority. Unknown,
+unsupported, removed, substituted, weakened, duplicated, or excessive
+obligations prevent conforming publication or issuance.
+
+The accepted Phase 1–6 obligations are:
+
+| Obligation | Issuance treatment |
+|---|---|
+| Require confirmation | Reject; Phase 7 confirmation collection does not exist |
+| Maximum evaluation age | Require a positive value no greater than 3,600 seconds and enforce it at issuance and Validation |
+| Require complete Influence boundary | Require the exact named boundary to exist with validated complete status |
+| Require single-use Authorization | Bind the mandatory atomic-single-use Host contract; no Consumption is performed |
+| Require audit event | Reject because Phase 1–6 cannot prove that an audit event exists |
+
+Obligations MUST remain exactly present through complete Policy Decision,
+Authorization, and Validation continuity. Confirmation-related content remains
+structurally unresolved and does not define approval behavior. Obligations MUST
+NOT depend on hidden runtime code, mutable ambient state, or side effects.
+
+## 28. Replay identity and Consumption Binding
+
+Replay Identity is an explicit bounded Host-supplied correlation identifier. It
+is bound into Authorization but is not proof of randomness, uniqueness,
+reservation, replay prevention, or Consumption.
+
+The limited replay correlation scope binds the Authorization identity, subject,
+tenant, session, optional delegation, and exact Canonical Request. Equal replay
+identifiers do not make distinct Authorizations equal.
+
+The complete Authorization Consumption Binding is the logical structural value
+a future Host-owned atomic store MUST compare. It contains:
+
+- exact Authorization identity, representation version, and generation;
+- the complete Authorization binding, including complete Policy Decision,
+  Evaluation Input, Canonical Request, Tool Definition, Host Authority,
+  Registry Snapshot, Policy Snapshot, subject, tenant, session, and delegation;
+- Proposal Assessment, Intent, Security Context, exact Policy content, and all
+  other state transitively retained by those complete values;
+- exact effective Capability and Resource scope;
+- exact lifetime and freshness, including evaluation time and renewal state;
+- exact replay and future Consumption identities; and
+- the mandatory atomic-single-use Consumption contract.
+
+Materially different Authorizations MUST remain structurally distinct even when
+their descriptive Authorization, replay, or Consumption identifiers are equal.
+The Consumption Binding is not a receipt, reservation, uniqueness proof, store
+operation, mutation, or evidence that Consumption occurred.
+
+Phase 1–6 implements no durable store and no atomic Consumption transition. A
+future Host facility MUST define namespace and collision handling and atomically
+reject a second successful Consumption of the complete logical binding. This
+section defines neither persistence nor a storage algorithm.
+
+## 29. Authorization Validation Context
+
+Authorization Validation Context is the Host-controlled independent expectation
+set for one Validation. It contains:
+
+- independently expected Authorization identity;
+- expected Authorization version and renewal-bound generation;
+- exact expected Policy Decision and Evaluation Input;
+- exact expected Canonical Request and Tool Definition;
+- complete expected Registry and Policy Snapshots;
+- expected subject, tenant, session, and optional delegation;
+- exact expected effective Capabilities and Resources;
+- expected issuance time, expiry, and maximum lifetime;
+- expected replay and future Consumption identities; and
+- an explicit Validation time supplied separately to the Validation transition.
+
+The independently retained Host Capability Boundary is also supplied separately;
+it MUST NOT be recovered from Authorization. Exact private-domain identity is
+required.
+
+Proposal Assessment, Intent, Security Context, policy content, evaluation time,
+freshness obligations, renewal state, and the complete expected Consumption
+Binding are determined by the complete independently expected values above. The
+accepted baseline does not duplicate them as separate context fields. Validation
+reconstructs the complete Consumption Binding from the exact checked
+constituents and compares it to the artifact's binding.
+
+Self-consistency is insufficient. A Host that copies expectations blindly from
+the artifact under Validation has not supplied independent expectations and is
+not conforming. In particular, expected Authorization identity MUST originate
+independently from the artifact.
+
+## 30. Authorization validation semantics
+
+Validation is pure deterministic complete structural comparison. It MUST:
+
+- establish that the Evaluation Input and Policy Snapshot remain bound to the
+  independently retained Host Capability Boundary;
+- compare exact Authorization identity, version, and renewal-bound generation;
+- compare exact Policy Decision, Evaluation Input, Canonical Request, Tool
+  Definition, Registry Snapshot, Policy Snapshot, subject, tenant, session,
+  delegation, effective scope, lifetime, replay identity, and Consumption
+  identity against the independent expectations;
+- verify complete Proposal Assessment, Schema, Intent, Security Context,
+  Provenance, Influence, Host Authority, and policy-content continuity through
+  the exact complete bound values;
+- resolve the exact Policy and Tool Definition again and deterministically
+  re-evaluate the Policy Decision;
+- recompute exact intersection-only Capabilities and Resources;
+- verify exact freshness and evaluation-time continuity;
+- verify issuance time is not earlier than evaluation time;
+- recheck every retained maximum-evaluation-age obligation;
+- verify finite duration and every bound-input expiry;
+- apply inclusive issuance and exclusive expiry at the explicit Validation
+  time;
+- verify replay correlation scope and the mandatory single-use contract; and
+- reconstruct and compare the complete Authorization Consumption Binding.
+
+Invalid ordering is rejected before subtraction. Unsupported versions, invalid
+duration, excessive age, stale input, future-invalid state, overflow, or any
+mismatch rejects the entire Validation.
+
+Validation has no partial success, repair, normalization, mutation,
+reservation, durable replay check, Consumption, or execution. Identical complete
+inputs produce identical results. Successful Validation returns controlled
+structural evidence, the complete future Consumption Binding, and the mandatory
+Host atomic-single-use requirement. It is neither a grant nor replay
+protection.
+
+## 31. Issuance-to-validation consistency
+
+Any Authorization validly issued under this contract MUST validate when supplied
+with the exact corresponding independent Validation Context, the same Host
+Capability Boundary, and an explicit Validation time within its lifetime. Any
+mutation or substitution of security-relevant state MUST reject.
+
+| Case | Issuance result | Validation result | Reason |
+|---|---|---|---|
+| Issuance time equals evaluation time | Succeeds when all other checks pass | Succeeds at or after issuance and before expiry | Equality is a valid no-earlier-than case |
+| Later issuance within maximum evaluation age | Succeeds | Succeeds with exact expectations | Later issuance is permitted by ADR-0041 |
+| Later issuance at exact maximum-age boundary | Succeeds | Succeeds with exact expectations | Age comparison is inclusive |
+| Later issuance beyond maximum age | Rejects | No valid artifact; any substituted artifact rejects | Freshness obligation exceeded |
+| Issuance before evaluation | Rejects | No valid artifact; inconsistent state rejects | Issuance MUST NOT precede evaluation |
+| Issuance-time mutation | Original issuance can succeed; mutation is not controlled issuance | Rejects | Exact lifetime expectation and complete binding differ |
+| Evaluation-time mutation | Substituted input cannot satisfy exact Decision continuity | Rejects | Evaluation Input and freshness continuity differ |
+| Freshness-obligation mutation or removal | Substituted Policy/Decision cannot satisfy exact issuance continuity | Rejects | Complete Policy content and Decision differ |
+| Validation exactly at issuance | Succeeds | Succeeds | Issuance boundary is inclusive |
+| Validation exactly at expiry | Succeeds before the later Validation attempt | Rejects | Expiry boundary is exclusive |
+| Repeated identical Validation | One controlled artifact was issued | Every Validation returns the same result | Validation is deterministic and non-consuming |
+
+## 32. Validation result and authority status
+
+A successful Validation result attests only that one controlled Authorization
+matched the supplied independent structural expectations at the explicit
+Validation time. It carries no executable behavior, performs no Consumption,
+reserves no replay identity, proves no uniqueness, establishes no cryptographic
+authenticity, and establishes no trusted time. It MUST NOT be reused as implicit
+execution permission.
+
+| State | Meaning |
+|---|---|
+| Valid Authorization | A controlled artifact satisfying complete issuance and current independent Validation preconditions; it remains unconsumed and non-executable |
+| Successful Validation | Controlled evidence that the artifact exactly matched independent expectations and explicit time |
+| Successful Consumption | A future Host atomic state transition accepting the complete logical binding exactly once; not implemented here |
+| Execution | A later Host-owned side effect after every required check and successful Consumption; outside SecureToolKit |
+
+Successful Host atomic Consumption remains mandatory before a protected side
+effect. Validation cannot substitute for it.
+
+## 33. Slice 3 failure model
+
+This slice fails closed as follows:
+
+| Failure | Required result |
+|---|---|
+| Missing Policy Snapshot or Policy | Deny or reject without Authorization eligibility |
+| Unknown Policy version or unsupported Policy content | Deny or reject without an authoritative partial Decision |
+| Policy-content or Snapshot substitution | Reject exact continuity |
+| Mixed Host authority domains | Reject before rule evaluation or issuance |
+| Unsupported or indeterminate condition | Reject publication, or deny when evidence is indeterminate |
+| No matching eligible allow | Deny |
+| Matched deny | Deny regardless of confirmation or allow matches |
+| Require-confirmation outcome | No Authorization; Phase 1–6 cannot satisfy it |
+| Unsupported, removed, or weakened obligation | Reject publication, issuance, or Validation as applicable |
+| Stale Evaluation Input or excessive evaluation age | Reject issuance or Validation |
+| Issuance before evaluation, invalid expiry, or excessive lifetime | Reject issuance or Validation |
+| Arithmetic overflow or invalid subtraction ordering | Reject before arithmetic is used authoritatively |
+| Capability or Resource scope excess or mismatch | Deny or reject; never broaden or return a partial scope |
+| Authorization identity mismatch | Reject Validation |
+| Request, Proposal Assessment, Tool, Registry, Schema, Intent, or identity substitution | Reject exact continuity |
+| Policy or Policy Decision substitution | Reject exact continuity and re-evaluation |
+| Capability or Resource substitution | Reject exact recomputation or expectation comparison |
+| Replay identity or Consumption identity substitution | Reject Validation |
+| Complete Consumption Binding substitution | Reject Validation |
+| Validation at or after expiry, or before issuance | Reject Validation |
+| Required future atomic Consumption facility absent or unavailable | Structural Validation can succeed, but the Host MUST NOT perform the protected side effect |
+
+No failure MAY return a partial authority-bearing Policy Decision,
+Authorization, or Validation result. A deny Decision carries empty constrained
+scope. An unavailable future facility never permits a weaker execution path.
+
+## 34. Slice 3 security properties
+
+| Property | Classification | Established meaning |
+|---|---|---|
+| Immutable exact Policy selection | Implemented core guarantee | Snapshot identity, generation, complete content, lifecycle, and Host domain are exact |
+| Deterministic Policy evaluation | Implemented core guarantee | Closed bounded conditions evaluate without ambient state or side effects |
+| Deny precedence | Implemented core guarantee | Deny dominates require confirmation, which dominates allow |
+| Allow is not Authorization | Implemented core guarantee | Only controlled issuance can construct Authorization |
+| Exact policy-content continuity | Implemented core guarantee | Decisions, issuance, and Validation retain and compare complete content |
+| Issuer-only Authorization construction | Implemented core guarantee | Public arbitrary construction is unavailable |
+| Restriction of issuer access | Host integration obligation | The Host MUST expose issuance only through authenticated control flow |
+| Intersection-only issued scope | Implemented core guarantee | Every Capability and Resource remains in every applicable ceiling |
+| Explicit freshness and finite lifetime | Implemented core guarantee | Explicit values and bounded comparisons are enforced |
+| Trustworthy time and rollback protection | Future Host facility | Explicit time is not trusted time |
+| Independently expected Authorization identity | Host integration obligation | The Host MUST source the expected identity independently of the artifact |
+| Complete structural Validation | Implemented core guarantee | Every accepted exact binding is compared and key state is recomputed |
+| Validation is non-consuming | Implemented core guarantee | Repeated identical Validation remains identical and performs no mutation |
+| Replay Identity is correlation only | Implemented core guarantee | It proves no uniqueness, reservation, or replay prevention |
+| Complete Authorization Consumption Binding | Implemented core guarantee | The full logical binding is returned for future Host use |
+| Atomic single-use Consumption | Future Host facility | A durable atomic store and transition remain required before execution |
+| Independent expectation and boundary protection | Host integration obligation | The Host MUST retain the genuine boundary and avoid copying expectations from the artifact |
+
+These properties complete the Phase 1–6 structural path through Authorization
+Validation. They do not define confirmation, replay persistence, atomic
+Consumption implementation, cryptographic authenticity, trusted time,
+revocation, audit persistence, networking, portable artifacts, execution, or a
+deployment profile.
