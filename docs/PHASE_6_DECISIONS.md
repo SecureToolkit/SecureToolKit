@@ -44,7 +44,8 @@ of those facts invalidates validation; there is no latest-version fallback.
 - `requireAuditEvent` rejects issuance because Phase 6 cannot prove that a future
   audit event exists.
 - `maximumEvaluationAgeSeconds` requires a positive bounded age and compares the
-  explicit issuance time with the exact Phase 4 evaluation time.
+  explicit issuance time with the exact bound Phase 4 evaluation time. Issuance
+  and validation both enforce the same no-earlier-than and maximum-age relations.
 - `requireSingleUseAuthorization` is represented by the mandatory
   `atomicSingleUseRequired` consumption contract; Phase 6 does not enforce it.
 - `requireCompleteInfluenceBoundary` requires an exact matching validated complete
@@ -80,6 +81,13 @@ issue, must not exceed the requested maximum, the global 3,600-second Phase 6
 ceiling, intent expiry, context expiry, or any applicable attestation expiry.
 Validation receives an explicit `EpochSeconds`; it reads no system clock. This is
 time representation and comparison, not trusted-time infrastructure.
+
+Validation binds `AuthorizationLifetime.issuedAt` exactly to the host's expected
+lifetime, binds `AuthorizationFreshness.evaluationTime` exactly to the retained
+evaluation input, rechecks `issuedAt >= evaluationTime`, and rechecks every
+retained `maximumEvaluationAgeSeconds` obligation. A caller cannot replace or
+remove that obligation because the complete policy decision and snapshot are
+also exact expected validation inputs.
 
 ## Replay and consumption
 

@@ -4,19 +4,27 @@ Each phase requires explicit approval. Scope never rolls forward automatically.
 Phase completion requires documented public API, negative coverage for every
 applicable invariant, complete tests, strict formatting, and structural checks.
 
-## Current milestone — RC0 final
+## Current milestone — post-RC0 frozen-contract errata
 
-The current milestone freezes the completed Phase 1–6 source baseline after
-documentation consolidation and release validation. It introduces no protocol,
-API, confirmation, audit, consumption, execution, persistence, networking,
-cryptography, hashing, or trusted-time behavior. Phase 7 has not begun.
+The historical `RC0_FINAL` tag froze a Phase 1–6 baseline that retained one
+superseded issue-time equality check in validation. The current narrowly scoped
+errata aligns validation with ADR-0041's already accepted issuance contract. It
+introduces no protocol, API, confirmation, audit, consumption, execution,
+persistence, networking, cryptography, hashing, or trusted-time behavior. Phase
+7 has not begun.
 
-The current RC0.2 baseline passed package description, build, 397 normal and
+The historical RC0.2 baseline passed package description, build, 397 normal and
 verbose XCTest methods with zero failures, strict formatter lint, Phase 1–6
 structural checks, and `git diff --check` under Swift 6.0.3 in the official
 Ubuntu container on 2026-07-16. Current-baseline macOS validation remains
-pending. The recommended source-freeze label is `RC0_FINAL`; this is not a
-production-deployment approval.
+pending for the corrected baseline. The corrected worktree passed package
+description, build, 407 normal and verbose XCTest methods with zero failures,
+strict formatter lint, Phase 1–6 structural checks, Markdown and public API
+documentation checks, and `git diff --check` under Swift 6.0.3 in the official
+Ubuntu container on 2026-07-17. The historical `RC0_FINAL` tag is not moved or
+described as defect-free. After current-baseline macOS validation and committed
+evidence, the recommended successor annotated tag is `RC0_FINAL_1`. This is not
+a production-deployment approval.
 
 ## Completed phases
 

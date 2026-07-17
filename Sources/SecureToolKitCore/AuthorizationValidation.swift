@@ -251,14 +251,20 @@ public enum AuthorizationValidator: Sendable {
         let lifetime = authorization.lifetime
         guard lifetime.issuedAt == context.lifetime.issuedAt,
             lifetime.expiresAt == context.lifetime.expiresAt,
-            lifetime.maximumLifetimeSeconds == context.lifetime.maximumLifetimeSeconds,
-            lifetime.issuedAt == authorization.freshness.evaluationTime
+            lifetime.maximumLifetimeSeconds == context.lifetime.maximumLifetimeSeconds
         else { throw AuthorizationError.make(.invalidLifetime, field: .lifetime) }
+        let input = authorization.binding.evaluationInput
+        guard authorization.freshness.evaluationTime == input.evaluationTime else {
+            throw AuthorizationError.make(.evaluationMismatch, field: .evaluationInput)
+        }
+        guard lifetime.issuedAt >= authorization.freshness.evaluationTime else {
+            throw AuthorizationError.make(.futureAuthorization, field: .lifetime)
+        }
+        try validateMaximumEvaluationAge(authorization)
         guard lifetime.expiresAt > lifetime.issuedAt else {
             throw AuthorizationError.make(.invalidLifetime, field: .lifetime)
         }
         let duration = lifetime.expiresAt.value - lifetime.issuedAt.value
-        let input = authorization.binding.evaluationInput
         guard duration <= lifetime.maximumLifetimeSeconds,
             duration <= AuthorizationLimits.maximumLifetimeSeconds,
             lifetime.expiresAt <= input.intent.validity.expiresAt,
@@ -270,6 +276,25 @@ public enum AuthorizationValidator: Sendable {
         }
         guard evaluationTime < lifetime.expiresAt else {
             throw AuthorizationError.make(.expiredAuthorization, field: .lifetime)
+        }
+    }
+
+    private static func validateMaximumEvaluationAge(
+        _ authorization: Authorization
+    ) throws {
+        let issuedAt = authorization.lifetime.issuedAt
+        let evaluationTime = authorization.freshness.evaluationTime
+        for obligation in authorization.binding.policyDecision.obligations {
+            guard case .maximumEvaluationAgeSeconds(let maximumAge) = obligation else {
+                continue
+            }
+            guard maximumAge > 0,
+                maximumAge <= PolicyLimits.maximumEvaluationAgeSeconds,
+                issuedAt >= evaluationTime,
+                issuedAt.value - evaluationTime.value <= maximumAge
+            else {
+                throw AuthorizationError.make(.evaluationTooOld, field: .obligation)
+            }
         }
     }
 

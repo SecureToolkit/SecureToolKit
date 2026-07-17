@@ -1,8 +1,23 @@
 # RC0 Final Security Assessment
 
+## Post-RC0 frozen-contract errata
+
+The historical `RC0_FINAL` tag contains a Phase 6 issuance/validation
+contradiction: issuance permits an explicit `issuedAt` later than evaluation time
+under ADR-0041, while validation retained ADR-0033's superseded equality check.
+The post-tag worktree repairs validation to enforce the accepted no-earlier-than
+and bounded maximum-age contract. This note does not amend the historical tag or
+claim that it was defect-free. The correction passed Swift 6.0.3 Linux package
+inspection, build, 407 normal and verbose XCTest methods, strict formatter lint,
+Phase 1–6 structural checks, Markdown and public API documentation checks, and
+`git diff --check` on 2026-07-17. Current-baseline macOS evidence and committed
+documentation evidence remain required before creating the recommended successor
+tag, `RC0_FINAL_1`.
+
 ## Executive summary
 
-SecureToolKit Phase 1–6 is architecturally coherent as a deterministic,
+Subject to validation of the post-RC0 errata, SecureToolKit Phase 1–6 is
+architecturally coherent as a deterministic,
 fail-closed, in-memory authorization boundary. Models propose; authenticated host
 context and deterministic policy constrain issuance; the host remains solely
 responsible for consumption and execution. RC0.1 and RC0.2 accepted findings are
@@ -10,9 +25,10 @@ resolved in the current source contract, subject to the residual risks below.
 
 ## Architecture decision
 
-**Approve the Phase 1–6 architecture and source baseline. Hold the `RC0_FINAL`
-tag until current-worktree release validation and current-baseline macOS
-validation are recorded. Do not approve it as a complete production
+**Approve the Phase 1–6 architecture. Do not treat the historical `RC0_FINAL`
+tag as the corrected source baseline. Hold `RC0_FINAL_1` until corrected-worktree
+Linux validation, current-baseline macOS validation, and committed evidence are
+recorded. Do not approve it as a complete production
 authorization deployment.** No phase is removed or merged. Phase 7 has not
 begun.
 
@@ -36,13 +52,15 @@ complete consumption binding, explicit freshness, and bounded transitions.
 
 ## Remaining blockers
 
-The remaining release-evidence blocker to the `RC0_FINAL` tag is successful
-current-baseline macOS validation. The documentation-cleanup worktree passed
+The historical `RC0_FINAL` evidence predates the errata above. The
+documentation-cleanup baseline passed
 Swift 6.0.3 Linux formatting, package inspection, build, 397 normal and verbose
 XCTest methods, strict formatter lint, Phase 1–6 structural checks, Markdown and
 public-documentation checks, and `git diff --check` on 2026-07-16.
 
-There is no identified Phase 1–6 source or architecture blocker. The following
+The errata has passed the required Linux validation; current-baseline macOS
+validation and committed evidence remain required before a corrected
+source-freeze tag. There is no identified Phase 1–6 architecture blocker. The following
 are blockers to claiming a complete production authorization deployment:
 
 - cryptographic artifact authenticity plus key/trust management;
@@ -81,5 +99,6 @@ exist.
 
 ## Approval decision
 
-**CONDITIONAL GO for the RC0 final Phase 1–6 source freeze after current-baseline
-macOS validation passes. NO-GO for production deployment.**
+**CONDITIONAL GO for a successor Phase 1–6 source freeze only after corrected
+Linux and current-baseline macOS validation pass and evidence is committed.
+NO-GO for production deployment.**

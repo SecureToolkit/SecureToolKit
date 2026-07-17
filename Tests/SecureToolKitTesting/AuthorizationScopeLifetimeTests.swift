@@ -111,7 +111,7 @@ final class AuthorizationScopeLifetimeTests: XCTestCase {
         }
     }
 
-    func testIssuerCopiesEvaluationTimeAsIssuedAt() throws {
+    func testIssuerAcceptsEvaluationTimeAsIssuedAt() throws {
         let fixture = try Phase6Fixture()
         XCTAssertEqual(
             try fixture.authorization().lifetime.issuedAt, fixture.evaluationInput.evaluationTime)

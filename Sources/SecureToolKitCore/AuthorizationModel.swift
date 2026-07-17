@@ -97,7 +97,8 @@ public struct AuthorizationLifetimeExpectation: Sendable, Hashable {
 
 /// Controlled explicit authorization lifetime with no trusted-time claim.
 public struct AuthorizationLifetime: Sendable, Hashable {
-    /// Inclusive issue time copied from `EvaluationInput.evaluationTime`.
+    /// Explicit inclusive host-supplied issue time. It is no earlier than the
+    /// bound evaluation time and may follow it only within bound freshness obligations.
     public let issuedAt: EpochSeconds
     /// Exclusive expiry bounded by every applicable input expiry.
     public let expiresAt: EpochSeconds

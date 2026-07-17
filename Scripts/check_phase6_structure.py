@@ -147,6 +147,9 @@ def check_sources() -> None:
         "authorization.consumptionBinding == expectedConsumptionBinding",
         "issuedAt: EpochSeconds",
         "case .maximumEvaluationAgeSeconds(let maximumAge)",
+        "authorization.freshness.evaluationTime == input.evaluationTime",
+        "lifetime.issuedAt >= authorization.freshness.evaluationTime",
+        "issuedAt.value - evaluationTime.value <= maximumAge",
         "case evaluationTooOld",
     ):
         if token not in code:
@@ -175,6 +178,23 @@ def check_tests_and_docs() -> None:
     ):
         if test not in rc02:
             fail(f"missing RC0.2 Phase 6 regression {test}")
+    errata = (
+        ROOT / "Tests" / "SecureToolKitTesting" / "AuthorizationLifetimeErrataTests.swift"
+    ).read_text(encoding="utf-8")
+    for test in (
+        "testEqualIssueAndEvaluationTimeValidates",
+        "testLaterIssueTimeWithinMaximumAgeValidatesIssuerArtifact",
+        "testLaterIssueTimeAtMaximumAgeBoundaryValidates",
+        "testLaterIssueTimeBeyondMaximumAgeRejectsIssuance",
+        "testIssueTimeBeforeEvaluationTimeRejectsIssuance",
+        "testIssuedAtArtifactSubstitutionRejectsExactValidation",
+        "testEvaluationTimeSubstitutionRejectsExactValidation",
+        "testFreshnessObligationRemovalOrMutationRejectsExactValidation",
+        "testIssueBoundaryIsInclusiveAndExpiryBoundaryIsExclusive",
+        "testLaterIssueTimeValidationIsDeterministicAndNonConsuming",
+    ):
+        if test not in errata:
+            fail(f"missing RC0 frozen-contract errata regression {test}")
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     for phase in range(1, 7):
         if f"python3 Scripts/check_phase{phase}_structure.py" not in ci:
