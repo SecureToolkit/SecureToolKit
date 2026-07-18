@@ -65,44 +65,38 @@ public enum AuthorizationIssuer: Sendable {
         issuedAt: EpochSeconds,
         lifetimeRequest: AuthorizationLifetimeRequest
     ) throws -> Authorization {
-        guard
-            EvaluationInputValidator.isBound(
-                evaluationInput,
-                to: hostCapabilityBoundary
-            )
-        else {
-            throw AuthorizationError.make(.hostAuthorityMismatch, field: .hostAuthority)
-        }
-        guard policySnapshot.isBound(to: hostCapabilityBoundary) else {
-            throw AuthorizationError.make(.hostAuthorityMismatch, field: .policy)
-        }
-        guard decision.outcome == .allow else {
-            let reason: AuthorizationFailureReason =
-                decision.outcome == .requireConfirmation
-                ? .confirmationRequired : .decisionNotAllowed
-            throw AuthorizationError.make(reason, field: .policy)
-        }
-        guard decision.evaluationInput == evaluationInput else {
-            throw AuthorizationError.make(.evaluationMismatch, field: .evaluationInput)
-        }
-        try validatePolicyBinding(
+        try AuthorizationChecks.validateIssuanceHostBoundary(
+            evaluationInput: evaluationInput,
+            policySnapshot: policySnapshot,
+            hostCapabilityBoundary: hostCapabilityBoundary
+        )
+        try AuthorizationChecks.validateAllowedDecision(decision)
+        try AuthorizationChecks.validateDecisionEvaluationInput(
+            decision: decision,
+            evaluationInput: evaluationInput
+        )
+        try AuthorizationChecks.validatePolicyBinding(
             decision: decision,
             snapshot: policySnapshot,
             hostCapabilityBoundary: hostCapabilityBoundary
         )
-        try validateRegistryBinding(input: evaluationInput, snapshot: registrySnapshot)
-        try validateIdentityBinding(evaluationInput)
-        guard generation.generation == evaluationInput.renewalGeneration.generation else {
-            throw AuthorizationError.make(.generationMismatch, field: .generation)
-        }
+        try AuthorizationChecks.validateRegistryBinding(
+            input: evaluationInput,
+            snapshot: registrySnapshot
+        )
+        try AuthorizationChecks.validateIdentityBinding(evaluationInput)
+        try AuthorizationChecks.validateGeneration(generation, input: evaluationInput)
 
-        let scope = try effectiveScope(decision: decision, input: evaluationInput)
-        let lifetime = try authorizationLifetime(
+        let scope = try AuthorizationChecks.effectiveScope(
+            decision: decision,
+            input: evaluationInput
+        )
+        let lifetime = try AuthorizationChecks.authorizationLifetime(
             request: lifetimeRequest,
             input: evaluationInput,
             issuedAt: issuedAt
         )
-        try validateObligations(
+        try AuthorizationChecks.validateObligations(
             decision.obligations,
             input: evaluationInput,
             issuedAt: issuedAt
@@ -152,173 +146,4 @@ public enum AuthorizationIssuer: Sendable {
         )
     }
 
-    private static func validatePolicyBinding(
-        decision: PolicyDecision,
-        snapshot: PolicySnapshot,
-        hostCapabilityBoundary: HostCapabilityBoundary
-    ) throws {
-        guard decision.binding.snapshot == snapshot,
-            decision.binding.snapshotID == snapshot.id,
-            decision.binding.snapshotVersion == snapshot.version
-        else { throw AuthorizationError.make(.policyMismatch, field: .policy) }
-        do {
-            let exactPolicy = try snapshot.lookup(
-                id: decision.binding.policyID,
-                version: decision.binding.policyVersion
-            )
-            guard decision.binding.policyDefinition == exactPolicy else {
-                throw AuthorizationError.make(.policyMismatch, field: .policy)
-            }
-            let recomputed = try PolicyEvaluator.evaluate(
-                decisionID: decision.id,
-                input: decision.evaluationInput,
-                snapshot: snapshot,
-                hostCapabilityBoundary: hostCapabilityBoundary,
-                policyID: decision.binding.policyID,
-                policyVersion: decision.binding.policyVersion
-            )
-            guard recomputed == decision else {
-                throw AuthorizationError.make(.policyMismatch, field: .policy)
-            }
-        } catch {
-            throw AuthorizationError.make(.policyMismatch, field: .policy)
-        }
-    }
-
-    private static func validateRegistryBinding(
-        input: EvaluationInput,
-        snapshot: ToolRegistrySnapshot
-    ) throws {
-        guard input.toolReference.snapshotID == snapshot.id,
-            input.toolReference.snapshotVersion == snapshot.version
-        else { throw AuthorizationError.make(.registryMismatch, field: .registry) }
-        do {
-            _ = try snapshot.lookup(reference: input.toolReference)
-        } catch {
-            throw AuthorizationError.make(.toolMismatch, field: .tool)
-        }
-    }
-
-    private static func validateIdentityBinding(_ input: EvaluationInput) throws {
-        guard input.intent.subjectID == input.securityContext.subjectID else {
-            throw AuthorizationError.make(.subjectMismatch, field: .subject)
-        }
-        guard input.intent.tenantID == input.securityContext.tenantID else {
-            throw AuthorizationError.make(.tenantMismatch, field: .tenant)
-        }
-        guard input.intent.sessionBinding == input.securityContext.sessionBinding else {
-            throw AuthorizationError.make(.sessionMismatch, field: .session)
-        }
-        let request = input.canonicalRequest
-        let definition = input.toolReference.definition
-        guard request.toolID == definition.toolID,
-            request.toolVersion == definition.version,
-            request.definitionID == definition.id,
-            request.toolReference.definition == definition,
-            request.schemaDefinition == definition.schemaDefinition,
-            request.schemaID == definition.schemaDefinition.id,
-            request.schemaVersion == definition.schemaDefinition.version,
-            request.boundResources == input.requestedScope.resourceScope.resources
-        else {
-            throw AuthorizationError.make(.canonicalRequestMismatch, field: .canonicalRequest)
-        }
-    }
-
-    private static func validateObligations(
-        _ obligations: [PolicyObligation],
-        input: EvaluationInput,
-        issuedAt: EpochSeconds
-    ) throws {
-        for obligation in obligations {
-            switch obligation {
-            case .requireConfirmation:
-                throw AuthorizationError.make(.confirmationRequired, field: .obligation)
-            case .requireAuditEvent:
-                throw AuthorizationError.make(.obligationUnsatisfied, field: .obligation)
-            case .maximumEvaluationAgeSeconds(let maximumAge):
-                guard issuedAt >= input.evaluationTime,
-                    issuedAt.value - input.evaluationTime.value <= maximumAge
-                else {
-                    throw AuthorizationError.make(.evaluationTooOld, field: .obligation)
-                }
-            case .requireSingleUseAuthorization:
-                continue
-            case .requireCompleteInfluenceBoundary(let boundaryID):
-                guard
-                    input.influences.collections.contains(where: {
-                        $0.boundaryID == boundaryID && $0.completeness == .complete
-                    })
-                else {
-                    throw AuthorizationError.make(.obligationUnsatisfied, field: .obligation)
-                }
-            }
-        }
-    }
-
-    static func effectiveScope(
-        decision: PolicyDecision,
-        input: EvaluationInput
-    ) throws -> AuthorizationScope {
-        let definition = input.toolReference.definition.maximumCapabilities.map(\.id)
-        let intendedCapabilities = input.intent.scope.capabilityScope.capabilities
-        let requestedCapabilities = input.requestedScope.capabilityScope.capabilities
-        let policyCapabilities = decision.constrainedCapabilities
-        let hostCapabilities = input.hostAuthority.scope.capabilities
-        let capabilities = requestedCapabilities.filter {
-            definition.contains($0)
-                && hostCapabilities.contains($0)
-                && intendedCapabilities.contains($0)
-                && policyCapabilities.contains($0)
-        }
-        guard capabilities == policyCapabilities else {
-            throw AuthorizationError.make(.capabilityMismatch, field: .capabilities)
-        }
-
-        let intendedResources = input.intent.scope.resourceScope.resources
-        let requestedResources = input.requestedScope.resourceScope.resources
-        let policyResources = decision.constrainedResources
-        let hostResources = input.hostAuthority.scope.resources
-        let resources = requestedResources.filter {
-            hostResources.contains($0)
-                && intendedResources.contains($0)
-                && policyResources.contains($0)
-                && input.canonicalRequest.boundResources.contains($0)
-        }
-        guard resources == policyResources else {
-            throw AuthorizationError.make(.resourceMismatch, field: .resources)
-        }
-        return AuthorizationScope(capabilities: capabilities, resources: resources)
-    }
-
-    private static func authorizationLifetime(
-        request: AuthorizationLifetimeRequest,
-        input: EvaluationInput,
-        issuedAt: EpochSeconds
-    ) throws -> AuthorizationLifetime {
-        guard issuedAt >= input.evaluationTime else {
-            throw AuthorizationError.make(.futureAuthorization, field: .lifetime)
-        }
-        guard request.expiresAt > issuedAt else {
-            throw AuthorizationError.make(.invalidLifetime, field: .lifetime)
-        }
-        let duration = request.expiresAt.value - issuedAt.value
-        guard duration <= request.maximumLifetimeSeconds,
-            duration <= AuthorizationLimits.maximumLifetimeSeconds
-        else {
-            throw AuthorizationError.make(
-                .lifetimeLimitExceeded,
-                field: .lifetime,
-                limit: AuthorizationLimits.maximumLifetimeSeconds
-            )
-        }
-        guard request.expiresAt <= input.intent.validity.expiresAt,
-            request.expiresAt <= input.securityContext.validity.expiresAt,
-            input.attestations.allSatisfy({ request.expiresAt <= $0.validity.expiresAt })
-        else { throw AuthorizationError.make(.invalidLifetime, field: .lifetime) }
-        return AuthorizationLifetime(
-            issuedAt: issuedAt,
-            expiresAt: request.expiresAt,
-            maximumLifetimeSeconds: request.maximumLifetimeSeconds
-        )
-    }
 }
