@@ -301,6 +301,72 @@ struct Phase7ChallengeFixture {
     }
 }
 
+struct Phase7PresentationEvidenceFixture {
+    let challengeFixture: Phase7ChallengeFixture
+    let challenge: ConfirmationChallenge
+
+    init(challengeFixture: Phase7ChallengeFixture? = nil) throws {
+        let fixture = try challengeFixture ?? Phase7ChallengeFixture()
+        self.challengeFixture = fixture
+        challenge = try fixture.challenge()
+    }
+
+    func evidence(
+        challenge: ConfirmationChallenge? = nil,
+        expectedChallengeBinding: ConfirmationChallengeBinding? = nil,
+        retainExpectedChallengeBinding: Bool = true,
+        evidenceID: String = "phase7-presentation-evidence-1",
+        challengeID: String? = nil,
+        presentationFacts: ConfirmationPresentationFacts? = nil,
+        subjectID: SubjectID? = nil,
+        hostAuthorityDomain: HostCapabilityBoundary = phase4HostCapabilityBoundary,
+        presentedAt: UInt64 = 101,
+        completeness: ConfirmationPresentationCompleteness = .allRequiredFieldsPresented,
+        interaction: ConfirmationPresentationInteraction = .explicitBinaryChoice,
+        authorizationID: String = "phase7-authorization-1",
+        authorizationGeneration: UInt64 = 1,
+        registrySnapshot: ToolRegistrySnapshot? = nil,
+        policySnapshot: PolicySnapshot? = nil,
+        authorizationIssuedAt: UInt64 = 100,
+        authorizationExpiresAt: UInt64 = 105,
+        authorizationMaximumLifetime: UInt64 = 10,
+        replayID: String = "phase7-replay-1",
+        consumptionID: String = "phase7-consumption-1"
+    ) throws -> ConfirmationPresentationEvidence {
+        let exactChallenge = challenge ?? self.challenge
+        return try ConfirmationPresentationEvidence.construct(
+            challenge: exactChallenge,
+            expectedChallengeBinding: retainExpectedChallengeBinding
+                ? expectedChallengeBinding ?? self.challenge.binding : nil,
+            evidenceID: ConfirmationPresentationEvidenceID(validating: evidenceID),
+            challengeID: ConfirmationChallengeID(
+                validating: challengeID ?? exactChallenge.binding.challengeID.rawValue
+            ),
+            presentationFacts: presentationFacts ?? exactChallenge.binding.presentationFacts,
+            subjectID: subjectID
+                ?? exactChallenge.binding.prospectiveAuthorization.frozenAuthorizationBinding
+                .subjectID,
+            hostAuthorityDomain: hostAuthorityDomain,
+            presentedAt: phase4Time(presentedAt),
+            completeness: completeness,
+            interaction: interaction,
+            authorizationID: Phase7AuthorizationID(validating: authorizationID),
+            authorizationGeneration: authorizationGeneration,
+            registrySnapshot: registrySnapshot
+                ?? challengeFixture.prospectiveFixture.phase6.registrySnapshot,
+            policySnapshot: policySnapshot
+                ?? challengeFixture.prospectiveFixture.phase6.policySnapshot,
+            authorizationIssuedAt: phase4Time(authorizationIssuedAt),
+            authorizationLifetimeRequest: AuthorizationLifetimeRequest(
+                expiresAt: phase4Time(authorizationExpiresAt),
+                maximumLifetimeSeconds: authorizationMaximumLifetime
+            ),
+            replayID: Phase7ReplayID(validating: replayID),
+            consumptionID: Phase7ConsumptionID(validating: consumptionID)
+        )
+    }
+}
+
 func phase7ResourceFreeProspectiveAuthorization() throws
     -> ProspectiveAuthorizationBinding
 {
