@@ -182,6 +182,58 @@ func phase7ObligatedAllowDecision(
     ])
 }
 
+struct Phase7ProspectiveFixture {
+    let phase6: Phase6Fixture
+    let requirement: ConfirmationRequirement
+
+    init(
+        session: SecuritySessionBinding = .session(phase4Session),
+        rules: [PolicyRule]? = nil
+    ) throws {
+        phase6 = try Phase6Fixture(
+            session: session,
+            rules: rules
+                ?? [
+                    phase5Rule(
+                        id: "confirmation-rule",
+                        effect: .requireConfirmation,
+                        reason: .confirmationRuleMatched
+                    )
+                ]
+        )
+        requirement = try ConfirmationRequirement.derive(from: phase6.decision)
+    }
+
+    func prospectiveAuthorization(
+        id: String = "phase7-authorization-1",
+        generation: UInt64 = 1,
+        replayID: String = "phase7-replay-1",
+        consumptionID: String = "phase7-consumption-1",
+        registrySnapshot: ToolRegistrySnapshot? = nil,
+        policySnapshot: PolicySnapshot? = nil,
+        issuedAt: UInt64 = 100,
+        expiresAt: UInt64 = 105,
+        maximumLifetime: UInt64 = 10,
+        hostCapabilityBoundary: HostCapabilityBoundary = phase4HostCapabilityBoundary
+    ) throws -> ProspectiveAuthorizationBinding {
+        try ProspectiveAuthorizationBinding.construct(
+            requirement: requirement,
+            hostCapabilityBoundary: hostCapabilityBoundary,
+            authorizationID: Phase7AuthorizationID(validating: id),
+            authorizationGeneration: generation,
+            registrySnapshot: registrySnapshot ?? phase6.registrySnapshot,
+            policySnapshot: policySnapshot ?? phase6.policySnapshot,
+            issuedAt: phase4Time(issuedAt),
+            lifetimeRequest: AuthorizationLifetimeRequest(
+                expiresAt: phase4Time(expiresAt),
+                maximumLifetimeSeconds: maximumLifetime
+            ),
+            replayID: Phase7ReplayID(validating: replayID),
+            consumptionID: Phase7ConsumptionID(validating: consumptionID)
+        )
+    }
+}
+
 enum ConfirmationRequirementDraftValue {
     case representationVersion(UInt16)
     case semanticVersion(UInt16)
