@@ -232,6 +232,118 @@ struct Phase7ProspectiveFixture {
             consumptionID: Phase7ConsumptionID(validating: consumptionID)
         )
     }
+
+    func presentationFacts(
+        challengeExpiresAt: UInt64 = 104
+    ) throws -> ConfirmationPresentationFacts {
+        try ConfirmationPresentationFacts.derive(
+            from: prospectiveAuthorization(),
+            challengeExpiresAt: phase4Time(challengeExpiresAt)
+        )
+    }
+}
+
+func phase7ResourceFreeProspectiveAuthorization() throws
+    -> ProspectiveAuthorizationBinding
+{
+    let schema = try makePhase3Schema(id: "phase7-resource-free", fields: [])
+    let definition = try makeDefinition(
+        schemaID: schema.id.rawValue,
+        schemaDefinition: schema
+    )
+    let registry = try makeInitialSnapshot(definitions: [definition])
+    let lookup = try registry.lookup(toolID: definition.toolID, version: definition.version)
+    let proposal = try makePhase3Proposal(arguments: StructuredObject(fields: []))
+    let assessment = try makePhase3ProposalAssessment(
+        proposal: proposal,
+        capabilityBoundary: phase4HostCapabilityBoundary
+    )
+    let canonicalRequest = try SchemaValidator.canonicalRequest(
+        for: lookup,
+        schema: schema,
+        proposal: proposal,
+        proposalAssessment: assessment,
+        hostCapabilityBoundary: phase4HostCapabilityBoundary,
+        canonicalizationVersion: .v1
+    )
+    let authorityScope = try HostAuthorityScope(
+        capabilities: [.financialTransfer],
+        resources: []
+    )
+    let authority = try phase4Authority(scope: authorityScope)
+    let intentBinding = try phase4IntentBinding(
+        target: .exactRequest(canonicalRequest),
+        resources: []
+    )
+    let attestations = try phase4ValidatedAttestations(
+        authority: authority,
+        intentBinding: intentBinding
+    )
+    let context = try phase4SecurityContext(attestations: attestations)
+    let intent = try phase4Intent(
+        target: .exactRequest(canonicalRequest),
+        lookup: lookup,
+        resources: [],
+        attestations: attestations
+    )
+    let provenance = try phase4Provenance(
+        proposalAssessment: canonicalRequest.proposalAssessment,
+        attestations: attestations
+    )
+    let influences = try phase4Influences(
+        provenance: provenance,
+        proposalAssessment: canonicalRequest.proposalAssessment,
+        attestations: attestations
+    )
+    let input = try EvaluationInputValidator.validate(
+        version: .v1,
+        canonicalRequest: canonicalRequest,
+        lookup: lookup,
+        intent: intent,
+        securityContext: context,
+        requestedScope: EvaluationScopeClaim(
+            capabilityScope: IntentCapabilityScope(capabilities: [.financialTransfer]),
+            resourceScope: IntentResourceScope(resources: [])
+        ),
+        provenance: provenance,
+        influences: influences,
+        hostCapabilityBoundary: phase4HostCapabilityBoundary,
+        evaluationTime: phase4Time(),
+        renewalGeneration: IntentRenewalGeneration(1)
+    )
+    let policy = try phase5Snapshot(policies: [
+        phase5Policy(rules: [
+            phase5Rule(
+                id: "resource-free-confirmation",
+                effect: .requireConfirmation,
+                reason: .confirmationRuleMatched,
+                constraints: phase5Constraint(resources: [])
+            )
+        ])
+    ])
+    let decision = try PolicyEvaluator.evaluate(
+        decisionID: DecisionID(validating: "resource-free-confirmation"),
+        input: input,
+        snapshot: policy,
+        hostCapabilityBoundary: phase4HostCapabilityBoundary,
+        policyID: phase5PolicyID,
+        policyVersion: phase5PolicyVersion
+    )
+    return try ProspectiveAuthorizationBinding.construct(
+        requirement: ConfirmationRequirement.derive(from: decision),
+        hostCapabilityBoundary: phase4HostCapabilityBoundary,
+        authorizationID: Phase7AuthorizationID(validating: "resource-free-authorization"),
+        authorizationGeneration: 1,
+        registrySnapshot: registry,
+        policySnapshot: policy,
+        issuedAt: phase4Time(),
+        lifetimeRequest: AuthorizationLifetimeRequest(
+            expiresAt: phase4Time(105),
+            maximumLifetimeSeconds: 10
+        ),
+        replayID: Phase7ReplayID(validating: "resource-free-replay"),
+        consumptionID: Phase7ConsumptionID(validating: "resource-free-consumption")
+    )
 }
 
 enum ConfirmationRequirementDraftValue {
