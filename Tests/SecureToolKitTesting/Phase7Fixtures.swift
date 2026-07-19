@@ -243,6 +243,64 @@ struct Phase7ProspectiveFixture {
     }
 }
 
+struct Phase7ChallengeFixture {
+    let prospectiveFixture: Phase7ProspectiveFixture
+
+    init(prospectiveFixture: Phase7ProspectiveFixture? = nil) throws {
+        self.prospectiveFixture = try prospectiveFixture ?? Phase7ProspectiveFixture()
+    }
+
+    func challenge(
+        challengeID: String = "phase7-challenge-1",
+        challengeIssuedAt: UInt64 = 100,
+        challengeExpiresAt: UInt64 = 104,
+        requirement: ConfirmationRequirement? = nil,
+        prospectiveAuthorization: ProspectiveAuthorizationBinding? = nil,
+        presentationFacts: ConfirmationPresentationFacts? = nil,
+        hostCapabilityBoundary: HostCapabilityBoundary = phase4HostCapabilityBoundary,
+        authorizationID: String = "phase7-authorization-1",
+        authorizationGeneration: UInt64 = 1,
+        registrySnapshot: ToolRegistrySnapshot? = nil,
+        policySnapshot: PolicySnapshot? = nil,
+        authorizationIssuedAt: UInt64 = 100,
+        authorizationExpiresAt: UInt64 = 105,
+        authorizationMaximumLifetime: UInt64 = 10,
+        replayID: String = "phase7-replay-1",
+        consumptionID: String = "phase7-consumption-1"
+    ) throws -> ConfirmationChallenge {
+        let suppliedRequirement = requirement ?? prospectiveFixture.requirement
+        let suppliedProspective =
+            try prospectiveAuthorization
+            ?? prospectiveFixture.prospectiveAuthorization()
+        let suppliedFacts =
+            try presentationFacts
+            ?? ConfirmationPresentationFacts.derive(
+                from: suppliedProspective,
+                challengeExpiresAt: phase4Time(challengeExpiresAt)
+            )
+        return try ConfirmationChallenge.construct(
+            requirement: suppliedRequirement,
+            prospectiveAuthorization: suppliedProspective,
+            presentationFacts: suppliedFacts,
+            challengeID: ConfirmationChallengeID(validating: challengeID),
+            challengeIssuedAt: phase4Time(challengeIssuedAt),
+            challengeExpiresAt: phase4Time(challengeExpiresAt),
+            hostCapabilityBoundary: hostCapabilityBoundary,
+            authorizationID: Phase7AuthorizationID(validating: authorizationID),
+            authorizationGeneration: authorizationGeneration,
+            registrySnapshot: registrySnapshot ?? prospectiveFixture.phase6.registrySnapshot,
+            policySnapshot: policySnapshot ?? prospectiveFixture.phase6.policySnapshot,
+            authorizationIssuedAt: phase4Time(authorizationIssuedAt),
+            authorizationLifetimeRequest: AuthorizationLifetimeRequest(
+                expiresAt: phase4Time(authorizationExpiresAt),
+                maximumLifetimeSeconds: authorizationMaximumLifetime
+            ),
+            replayID: Phase7ReplayID(validating: replayID),
+            consumptionID: Phase7ConsumptionID(validating: consumptionID)
+        )
+    }
+}
+
 func phase7ResourceFreeProspectiveAuthorization() throws
     -> ProspectiveAuthorizationBinding
 {
