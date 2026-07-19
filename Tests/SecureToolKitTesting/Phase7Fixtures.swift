@@ -1,4 +1,5 @@
 import SecureToolKitCore
+import XCTest
 
 struct Phase7VersionFixture: Sendable {
     let name: String
@@ -158,4 +159,134 @@ func phase7Failure(
     limit: UInt64? = nil
 ) -> Phase7Failure {
     Phase7Failure(reason: reason, field: field, limit: limit)!
+}
+
+func phase7ConfirmationDecision(
+    obligations: [PolicyObligation] = []
+) throws -> PolicyDecision {
+    try phase5Decision(rules: [
+        phase5Rule(
+            id: "confirmation-rule",
+            effect: .requireConfirmation,
+            reason: .confirmationRuleMatched,
+            obligations: obligations
+        )
+    ])
+}
+
+func phase7ObligatedAllowDecision(
+    additionalObligations: [PolicyObligation] = []
+) throws -> PolicyDecision {
+    try phase5Decision(rules: [
+        phase5Rule(obligations: [.requireConfirmation] + additionalObligations)
+    ])
+}
+
+enum ConfirmationRequirementDraftValue {
+    case representationVersion(UInt16)
+    case semanticVersion(UInt16)
+    case kind(ConfirmationRequirementKind?)
+    case policyDecision(PolicyDecision)
+}
+
+struct ConfirmationRequirementDraftOccurrence {
+    let name: String
+    let value: ConfirmationRequirementDraftValue
+}
+
+struct MalformedConfirmationRequirementDraft {
+    static let fieldOrder = [
+        "representationVersion", "semanticVersion", "kind", "policyDecision",
+    ]
+
+    var occurrences: [ConfirmationRequirementDraftOccurrence]
+
+    static func exact(
+        decision: PolicyDecision
+    ) -> Self {
+        Self(occurrences: [
+            .init(name: "representationVersion", value: .representationVersion(1)),
+            .init(name: "semanticVersion", value: .semanticVersion(1)),
+            .init(name: "kind", value: .kind(.humanConfirmationRequired)),
+            .init(name: "policyDecision", value: .policyDecision(decision)),
+        ])
+    }
+
+    func construct() -> Result<ConfirmationRequirement, Phase7Failure> {
+        guard occurrences.count <= Phase7Limits.maximumStructuralNodes else {
+            return .failure(
+                phase7Failure(
+                    .limitExceeded,
+                    field: .structure,
+                    limit: UInt64(Phase7Limits.maximumStructuralNodes)
+                ))
+        }
+
+        let known = Set(Self.fieldOrder)
+        if occurrences.contains(where: { !known.contains($0.name) }) {
+            return .failure(phase7Failure(.unknownField, field: .structure))
+        }
+        for name in Self.fieldOrder where occurrences.filter({ $0.name == name }).count > 1 {
+            return .failure(phase7Failure(.duplicateField, field: .structure))
+        }
+        for name in Self.fieldOrder where !occurrences.contains(where: { $0.name == name }) {
+            return .failure(phase7Failure(.missingField, field: .structure))
+        }
+
+        guard
+            case .representationVersion(let representationGeneration) = value(
+                named: "representationVersion")
+        else {
+            return .failure(phase7Failure(.invalidRequirement, field: .representationVersion))
+        }
+        do {
+            _ = try ConfirmationRequirementVersion(validating: representationGeneration)
+        } catch let failure as Phase7Failure {
+            return .failure(failure)
+        } catch {
+            return .failure(phase7Failure(.invalidRequirement, field: .representationVersion))
+        }
+
+        guard case .semanticVersion(let semanticGeneration) = value(named: "semanticVersion") else {
+            return .failure(phase7Failure(.invalidRequirement, field: .semanticVersion))
+        }
+        do {
+            _ = try Phase7SemanticVersion(validating: semanticGeneration)
+        } catch let failure as Phase7Failure {
+            return .failure(failure)
+        } catch {
+            return .failure(phase7Failure(.invalidRequirement, field: .semanticVersion))
+        }
+
+        guard case .kind(.some(.humanConfirmationRequired)) = value(named: "kind") else {
+            return .failure(phase7Failure(.invalidRequirement, field: .requirement))
+        }
+        guard case .policyDecision(let decision) = value(named: "policyDecision") else {
+            return .failure(phase7Failure(.invalidRequirement, field: .policy))
+        }
+
+        do {
+            return .success(try ConfirmationRequirement.derive(from: decision))
+        } catch let failure as Phase7Failure {
+            return .failure(failure)
+        } catch {
+            return .failure(phase7Failure(.invalidRequirement, field: .requirement))
+        }
+    }
+
+    private func value(named name: String) -> ConfirmationRequirementDraftValue? {
+        occurrences.first(where: { $0.name == name })?.value
+    }
+}
+
+func phase7RequirementFailure(
+    _ result: Result<ConfirmationRequirement, Phase7Failure>
+) -> Phase7Failure {
+    switch result {
+    case .success:
+        XCTFail("Expected Confirmation Requirement construction to fail")
+        return phase7Failure(.invalidRequirement, field: .requirement)
+    case .failure(let failure):
+        return failure
+    }
 }
