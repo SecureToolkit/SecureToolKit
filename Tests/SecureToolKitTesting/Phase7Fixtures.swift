@@ -374,6 +374,7 @@ struct Phase7AuthorityEvidenceFixture {
     let confirmationAuthority: ConfirmationAuthority
 
     init(
+        rules: [PolicyRule]? = nil,
         challengeID: String = "phase7-challenge-1",
         challengeIssuedAt: UInt64 = 100,
         challengeExpiresAt: UInt64 = 104,
@@ -381,7 +382,9 @@ struct Phase7AuthorityEvidenceFixture {
         authorizationIssuedAt: UInt64 = 103,
         authorizationExpiresAt: UInt64 = 105
     ) throws {
-        let fixture = try Phase7ChallengeFixture()
+        let fixture = try Phase7ChallengeFixture(
+            prospectiveFixture: Phase7ProspectiveFixture(rules: rules)
+        )
         let prospective = try fixture.prospectiveFixture.prospectiveAuthorization(
             issuedAt: authorizationIssuedAt,
             expiresAt: authorizationExpiresAt
@@ -478,6 +481,7 @@ struct Phase7ArtifactFixture {
     let authorityEvidence: ConfirmationAuthorityEvidence
 
     init(
+        rules: [PolicyRule]? = nil,
         challengeID: String = "phase7-challenge-1",
         challengeIssuedAt: UInt64 = 100,
         challengeExpiresAt: UInt64 = 104,
@@ -489,6 +493,7 @@ struct Phase7ArtifactFixture {
         authorizationExpiresAt: UInt64 = 105
     ) throws {
         let fixture = try Phase7AuthorityEvidenceFixture(
+            rules: rules,
             challengeID: challengeID,
             challengeIssuedAt: challengeIssuedAt,
             challengeExpiresAt: challengeExpiresAt,
@@ -538,6 +543,7 @@ struct Phase7ValidationFixture: Sendable {
     let context: ConfirmationValidationContext
 
     init(
+        rules: [PolicyRule]? = nil,
         challengeID: String = "phase7-challenge-1",
         challengeIssuedAt: UInt64 = 100,
         challengeExpiresAt: UInt64 = 104,
@@ -552,6 +558,7 @@ struct Phase7ValidationFixture: Sendable {
         validationTime: UInt64? = nil
     ) throws {
         let fixture = try Phase7ArtifactFixture(
+            rules: rules,
             challengeID: challengeID,
             challengeIssuedAt: challengeIssuedAt,
             challengeExpiresAt: challengeExpiresAt,
@@ -629,6 +636,71 @@ struct Phase7ValidationFixture: Sendable {
             context: context ?? self.context,
             hostCapabilityBoundary: hostCapabilityBoundary,
             validationTime: try phase4Time(validationTime ?? self.context.validationTime.value)
+        )
+    }
+}
+
+struct Phase7ConfirmedAuthorizationFixture: Sendable {
+    let validation: Phase7ValidationFixture
+    let eligibility: ConfirmedIssuanceEligibility
+    let phase6: Phase6Fixture
+
+    init(
+        rules: [PolicyRule]? = nil,
+        challengeID: String = "phase7-challenge-1",
+        confirmationID: String = "phase7-confirmation-1",
+        confirmedAt: UInt64 = 102,
+        authorizationIssuedAt: UInt64 = 103,
+        authorizationExpiresAt: UInt64 = 105,
+        confirmationExpiresAt: UInt64 = 105
+    ) throws {
+        let exactValidation = try Phase7ValidationFixture(
+            rules: rules,
+            challengeID: challengeID,
+            confirmedAt: confirmedAt,
+            authorizationIssuedAt: authorizationIssuedAt,
+            authorizationExpiresAt: authorizationExpiresAt,
+            confirmationExpiresAt: confirmationExpiresAt,
+            confirmationID: confirmationID
+        )
+        validation = exactValidation
+        eligibility = try exactValidation.eligibility()
+        phase6 =
+            exactValidation.artifactFixture.authorityFixture.challengeFixture
+            .prospectiveFixture.phase6
+    }
+
+    func authorization(
+        eligibility: ConfirmedIssuanceEligibility? = nil,
+        hostCapabilityBoundary: HostCapabilityBoundary = phase4HostCapabilityBoundary,
+        id: String = "phase7-authorization-1",
+        replayID: String = "phase7-replay-1",
+        consumptionID: String = "phase7-consumption-1",
+        generation: UInt64 = 1,
+        decision: PolicyDecision? = nil,
+        evaluationInput: EvaluationInput? = nil,
+        registrySnapshot: ToolRegistrySnapshot? = nil,
+        policySnapshot: PolicySnapshot? = nil,
+        issuedAt: UInt64 = 103,
+        expiresAt: UInt64 = 105,
+        maximumLifetime: UInt64 = 10
+    ) throws -> Phase7Authorization {
+        try Phase7Authorization.construct(
+            eligibility: eligibility ?? self.eligibility,
+            hostCapabilityBoundary: hostCapabilityBoundary,
+            id: Phase7AuthorizationID(validating: id),
+            replayID: Phase7ReplayID(validating: replayID),
+            consumptionID: Phase7ConsumptionID(validating: consumptionID),
+            generation: generation,
+            decision: decision ?? phase6.decision,
+            evaluationInput: evaluationInput ?? phase6.evaluationInput,
+            registrySnapshot: registrySnapshot ?? phase6.registrySnapshot,
+            policySnapshot: policySnapshot ?? phase6.policySnapshot,
+            issuedAt: phase4Time(issuedAt),
+            lifetimeRequest: AuthorizationLifetimeRequest(
+                expiresAt: phase4Time(expiresAt),
+                maximumLifetimeSeconds: maximumLifetime
+            )
         )
     }
 }
