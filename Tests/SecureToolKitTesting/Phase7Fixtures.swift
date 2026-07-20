@@ -705,6 +705,66 @@ struct Phase7ConfirmedAuthorizationFixture: Sendable {
     }
 }
 
+struct Phase7IssuanceFixture: Sendable {
+    let authorizationFixture: Phase7ConfirmedAuthorizationFixture
+    let authorization: Phase7Authorization
+
+    init(
+        rules: [PolicyRule]? = nil,
+        challengeID: String = "phase7-challenge-1",
+        confirmationID: String = "phase7-confirmation-1",
+        confirmedAt: UInt64 = 102,
+        authorizationIssuedAt: UInt64 = 103,
+        authorizationExpiresAt: UInt64 = 105,
+        confirmationExpiresAt: UInt64 = 105
+    ) throws {
+        let fixture = try Phase7ConfirmedAuthorizationFixture(
+            rules: rules,
+            challengeID: challengeID,
+            confirmationID: confirmationID,
+            confirmedAt: confirmedAt,
+            authorizationIssuedAt: authorizationIssuedAt,
+            authorizationExpiresAt: authorizationExpiresAt,
+            confirmationExpiresAt: confirmationExpiresAt
+        )
+        authorizationFixture = fixture
+        authorization = try fixture.authorization(
+            issuedAt: authorizationIssuedAt,
+            expiresAt: authorizationExpiresAt
+        )
+    }
+
+    func output(
+        authorization: Phase7Authorization? = nil,
+        prospectiveAuthorization: ProspectiveAuthorizationBinding? = nil,
+        frozenAuthorizationBinding: AuthorizationBinding? = nil,
+        requirement: ConfirmationRequirement? = nil,
+        challengeBinding: ConfirmationChallengeBinding? = nil,
+        artifactBinding: ConfirmationArtifactBinding? = nil,
+        replayID: Phase7ReplayID? = nil,
+        consumptionID: Phase7ConsumptionID? = nil,
+        hostCapabilityBoundary: HostCapabilityBoundary = phase4HostCapabilityBoundary
+    ) throws -> Phase7IssuanceOutput {
+        let exactAuthorization = authorization ?? self.authorization
+        let prospective =
+            prospectiveAuthorization
+            ?? authorizationFixture.eligibility.prospectiveAuthorization
+        return try Phase7IssuanceOutput.construct(
+            authorization: exactAuthorization,
+            prospectiveAuthorization: prospective,
+            frozenAuthorizationBinding: frozenAuthorizationBinding
+                ?? prospective.frozenAuthorizationBinding,
+            requirement: requirement ?? authorizationFixture.eligibility.requirement,
+            challengeBinding: challengeBinding
+                ?? authorizationFixture.eligibility.challengeBinding,
+            artifactBinding: artifactBinding ?? authorizationFixture.eligibility.artifactBinding,
+            replayID: replayID ?? prospective.replayID,
+            consumptionID: consumptionID ?? prospective.consumptionID,
+            hostCapabilityBoundary: hostCapabilityBoundary
+        )
+    }
+}
+
 func phase7ResourceFreeProspectiveAuthorization() throws
     -> ProspectiveAuthorizationBinding
 {
