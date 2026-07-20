@@ -367,6 +367,99 @@ struct Phase7PresentationEvidenceFixture {
     }
 }
 
+struct Phase7AuthorityEvidenceFixture {
+    let challengeFixture: Phase7ChallengeFixture
+    let challenge: ConfirmationChallenge
+    let presentationEvidence: ConfirmationPresentationEvidence
+    let confirmationAuthority: ConfirmationAuthority
+
+    init() throws {
+        let fixture = try Phase7ChallengeFixture()
+        let prospective = try fixture.prospectiveFixture.prospectiveAuthorization(
+            issuedAt: 103,
+            expiresAt: 105
+        )
+        let facts = try ConfirmationPresentationFacts.derive(
+            from: prospective,
+            challengeExpiresAt: phase4Time(104)
+        )
+        let controlledChallenge = try fixture.challenge(
+            prospectiveAuthorization: prospective,
+            presentationFacts: facts,
+            authorizationIssuedAt: 103
+        )
+        let presentationFixture = try Phase7PresentationEvidenceFixture(
+            challengeFixture: fixture
+        )
+        let controlledPresentationEvidence = try presentationFixture.evidence(
+            challenge: controlledChallenge,
+            expectedChallengeBinding: controlledChallenge.binding,
+            presentationFacts: facts,
+            authorizationIssuedAt: 103
+        )
+        let hostAuthority = prospective.frozenAuthorizationBinding.hostAuthority
+
+        challengeFixture = fixture
+        challenge = controlledChallenge
+        presentationEvidence = controlledPresentationEvidence
+        confirmationAuthority = try ConfirmationAuthority.establish(
+            hostAuthorityDomain: hostAuthority,
+            hostCapabilityBoundary: phase4HostCapabilityBoundary
+        )
+    }
+
+    @discardableResult
+    func authorityEvidence(
+        challenge: ConfirmationChallenge? = nil,
+        expectedChallengeBinding: ConfirmationChallengeBinding? = nil,
+        retainExpectedChallengeBinding: Bool = true,
+        presentationEvidence: ConfirmationPresentationEvidence? = nil,
+        confirmationAuthority: ConfirmationAuthority? = nil,
+        retainConfirmationAuthority: Bool = true,
+        hostCapabilityBoundary: HostCapabilityBoundary = phase4HostCapabilityBoundary,
+        evidenceID: String = "phase7-authority-evidence-1",
+        subjectID: SubjectID? = nil,
+        tenantID: TenantID? = nil,
+        sessionBinding: SecuritySessionBinding? = nil,
+        delegationID: DelegationID? = nil,
+        overrideDelegation: Bool = false,
+        challengeID: String? = nil,
+        presentationEvidenceID: String? = nil,
+        response: ConfirmationResponse = .affirmative,
+        confirmedAt: UInt64 = 102,
+        authorityIssuedAt: UInt64 = 101,
+        authorityExpiresAt: UInt64 = 110
+    ) throws -> ConfirmationAuthorityEvidence {
+        let exactChallenge = challenge ?? self.challenge
+        let exactPresentationEvidence = presentationEvidence ?? self.presentationEvidence
+        let frozen = exactChallenge.binding.prospectiveAuthorization.frozenAuthorizationBinding
+        return try ConfirmationAuthorityEvidence.construct(
+            challenge: exactChallenge,
+            expectedChallengeBinding: retainExpectedChallengeBinding
+                ? expectedChallengeBinding ?? self.challenge.binding : nil,
+            presentationEvidence: exactPresentationEvidence,
+            confirmationAuthority: retainConfirmationAuthority
+                ? confirmationAuthority ?? self.confirmationAuthority : nil,
+            hostCapabilityBoundary: hostCapabilityBoundary,
+            evidenceID: ConfirmationAuthorityEvidenceID(validating: evidenceID),
+            subjectID: subjectID ?? frozen.subjectID,
+            tenantID: tenantID ?? frozen.tenantID,
+            sessionBinding: sessionBinding ?? frozen.sessionBinding,
+            delegationID: overrideDelegation ? delegationID : frozen.delegationID,
+            challengeID: ConfirmationChallengeID(
+                validating: challengeID ?? exactChallenge.binding.challengeID.rawValue
+            ),
+            presentationEvidenceID: ConfirmationPresentationEvidenceID(
+                validating: presentationEvidenceID ?? exactPresentationEvidence.evidenceID.rawValue
+            ),
+            response: response,
+            confirmedAt: phase4Time(confirmedAt),
+            authorityIssuedAt: phase4Time(authorityIssuedAt),
+            authorityExpiresAt: phase4Time(authorityExpiresAt)
+        )
+    }
+}
+
 func phase7ResourceFreeProspectiveAuthorization() throws
     -> ProspectiveAuthorizationBinding
 {
