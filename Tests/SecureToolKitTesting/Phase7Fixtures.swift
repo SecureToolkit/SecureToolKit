@@ -373,20 +373,31 @@ struct Phase7AuthorityEvidenceFixture {
     let presentationEvidence: ConfirmationPresentationEvidence
     let confirmationAuthority: ConfirmationAuthority
 
-    init() throws {
+    init(
+        challengeID: String = "phase7-challenge-1",
+        challengeIssuedAt: UInt64 = 100,
+        challengeExpiresAt: UInt64 = 104,
+        presentedAt: UInt64 = 101,
+        authorizationIssuedAt: UInt64 = 103,
+        authorizationExpiresAt: UInt64 = 105
+    ) throws {
         let fixture = try Phase7ChallengeFixture()
         let prospective = try fixture.prospectiveFixture.prospectiveAuthorization(
-            issuedAt: 103,
-            expiresAt: 105
+            issuedAt: authorizationIssuedAt,
+            expiresAt: authorizationExpiresAt
         )
         let facts = try ConfirmationPresentationFacts.derive(
             from: prospective,
-            challengeExpiresAt: phase4Time(104)
+            challengeExpiresAt: phase4Time(challengeExpiresAt)
         )
         let controlledChallenge = try fixture.challenge(
+            challengeID: challengeID,
+            challengeIssuedAt: challengeIssuedAt,
+            challengeExpiresAt: challengeExpiresAt,
             prospectiveAuthorization: prospective,
             presentationFacts: facts,
-            authorizationIssuedAt: 103
+            authorizationIssuedAt: authorizationIssuedAt,
+            authorizationExpiresAt: authorizationExpiresAt
         )
         let presentationFixture = try Phase7PresentationEvidenceFixture(
             challengeFixture: fixture
@@ -395,7 +406,9 @@ struct Phase7AuthorityEvidenceFixture {
             challenge: controlledChallenge,
             expectedChallengeBinding: controlledChallenge.binding,
             presentationFacts: facts,
-            authorizationIssuedAt: 103
+            presentedAt: presentedAt,
+            authorizationIssuedAt: authorizationIssuedAt,
+            authorizationExpiresAt: authorizationExpiresAt
         )
         let hostAuthority = prospective.frozenAuthorizationBinding.hostAuthority
 
@@ -456,6 +469,65 @@ struct Phase7AuthorityEvidenceFixture {
             confirmedAt: phase4Time(confirmedAt),
             authorityIssuedAt: phase4Time(authorityIssuedAt),
             authorityExpiresAt: phase4Time(authorityExpiresAt)
+        )
+    }
+}
+
+struct Phase7ArtifactFixture {
+    let authorityFixture: Phase7AuthorityEvidenceFixture
+    let authorityEvidence: ConfirmationAuthorityEvidence
+
+    init(
+        challengeID: String = "phase7-challenge-1",
+        challengeIssuedAt: UInt64 = 100,
+        challengeExpiresAt: UInt64 = 104,
+        presentedAt: UInt64 = 101,
+        confirmedAt: UInt64 = 102,
+        authorityIssuedAt: UInt64 = 101,
+        authorityExpiresAt: UInt64 = 110,
+        authorizationIssuedAt: UInt64 = 103,
+        authorizationExpiresAt: UInt64 = 105
+    ) throws {
+        let fixture = try Phase7AuthorityEvidenceFixture(
+            challengeID: challengeID,
+            challengeIssuedAt: challengeIssuedAt,
+            challengeExpiresAt: challengeExpiresAt,
+            presentedAt: presentedAt,
+            authorizationIssuedAt: authorizationIssuedAt,
+            authorizationExpiresAt: authorizationExpiresAt
+        )
+        authorityFixture = fixture
+        authorityEvidence = try fixture.authorityEvidence(
+            confirmedAt: confirmedAt,
+            authorityIssuedAt: authorityIssuedAt,
+            authorityExpiresAt: authorityExpiresAt
+        )
+    }
+
+    @discardableResult
+    func artifact(
+        challenge: ConfirmationChallenge? = nil,
+        expectedChallengeBinding: ConfirmationChallengeBinding? = nil,
+        retainExpectedChallengeBinding: Bool = true,
+        presentationEvidence: ConfirmationPresentationEvidence? = nil,
+        confirmationAuthorityEvidence: ConfirmationAuthorityEvidence? = nil,
+        hostCapabilityBoundary: HostCapabilityBoundary = phase4HostCapabilityBoundary,
+        confirmationID: String = "phase7-confirmation-1",
+        response: ConfirmationResponse = .affirmative,
+        confirmedAt: UInt64 = 102,
+        confirmationExpiresAt: UInt64 = 105
+    ) throws -> ConfirmationArtifact {
+        try ConfirmationArtifact.construct(
+            challenge: challenge ?? authorityFixture.challenge,
+            expectedChallengeBinding: retainExpectedChallengeBinding
+                ? expectedChallengeBinding ?? authorityFixture.challenge.binding : nil,
+            presentationEvidence: presentationEvidence ?? authorityFixture.presentationEvidence,
+            confirmationAuthorityEvidence: confirmationAuthorityEvidence ?? authorityEvidence,
+            hostCapabilityBoundary: hostCapabilityBoundary,
+            confirmationID: ConfirmationID(validating: confirmationID),
+            response: response,
+            confirmedAt: phase4Time(confirmedAt),
+            confirmationExpiresAt: phase4Time(confirmationExpiresAt)
         )
     }
 }
