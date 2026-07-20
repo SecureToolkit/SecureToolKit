@@ -765,6 +765,92 @@ struct Phase7IssuanceFixture: Sendable {
     }
 }
 
+struct Phase7AuthorizationValidationFixture: Sendable {
+    let issuance: Phase7IssuanceFixture
+    let output: Phase7IssuanceOutput
+    let context: Phase7AuthorizationValidationContext
+
+    init(
+        rules: [PolicyRule]? = nil,
+        challengeID: String = "phase7-challenge-1",
+        confirmationID: String = "phase7-confirmation-1",
+        confirmedAt: UInt64 = 102,
+        authorizationIssuedAt: UInt64 = 103,
+        authorizationExpiresAt: UInt64 = 105,
+        confirmationExpiresAt: UInt64 = 105
+    ) throws {
+        let exact = try Phase7IssuanceFixture(
+            rules: rules,
+            challengeID: challengeID,
+            confirmationID: confirmationID,
+            confirmedAt: confirmedAt,
+            authorizationIssuedAt: authorizationIssuedAt,
+            authorizationExpiresAt: authorizationExpiresAt,
+            confirmationExpiresAt: confirmationExpiresAt
+        )
+        issuance = exact
+        output = try exact.output()
+        let authorization = exact.authorization
+        let binding = authorization.binding
+        let frozen = AuthorizationValidationContext(
+            authorizationID: try AuthorizationID(validating: authorization.id.rawValue),
+            version: .v1,
+            generation: authorization.generation,
+            policyDecision: binding.policyDecision,
+            evaluationInput: binding.evaluationInput,
+            canonicalRequest: binding.canonicalRequest,
+            toolDefinition: binding.toolDefinition,
+            registrySnapshot: binding.registrySnapshot,
+            policySnapshot: binding.policySnapshot,
+            subjectID: binding.subjectID,
+            tenantID: binding.tenantID,
+            sessionBinding: binding.sessionBinding,
+            delegationID: binding.delegationID,
+            scope: try AuthorizationScopeClaim(
+                capabilities: authorization.scope.capabilities,
+                resources: authorization.scope.resources
+            ),
+            lifetime: AuthorizationLifetimeExpectation(
+                issuedAt: authorization.lifetime.issuedAt,
+                expiresAt: authorization.lifetime.expiresAt,
+                maximumLifetimeSeconds: authorization.lifetime.maximumLifetimeSeconds
+            ),
+            replayID: try AuthorizationReplayID(
+                validating: authorization.replay.replayID.rawValue),
+            consumptionID: try AuthorizationConsumptionID(
+                validating: authorization.replay.consumptionID.rawValue)
+        )
+        let artifact = authorization.confirmation.artifactBinding
+        context = Phase7AuthorizationValidationContext(
+            frozenContext: frozen,
+            expectedRequirement: authorization.confirmation.requirement,
+            expectedChallengeID: authorization.confirmation.challengeBinding.challengeID,
+            expectedConfirmationID: artifact.confirmationID,
+            expectedChallengeBinding: authorization.confirmation.challengeBinding,
+            expectedArtifactBinding: artifact,
+            expectedPresentationEvidence: artifact.presentationEvidence,
+            expectedConfirmationAuthorityEvidence: artifact.confirmationAuthorityEvidence,
+            expectedHostAuthorityDomain: binding.hostAuthority
+        )
+    }
+
+    func validate(
+        authorization: Phase7Authorization? = nil,
+        submittedBinding: Phase7AuthorizationConsumptionBinding? = nil,
+        context: Phase7AuthorizationValidationContext? = nil,
+        hostCapabilityBoundary: HostCapabilityBoundary = phase4HostCapabilityBoundary,
+        validationTime: UInt64 = 103
+    ) -> Phase7AuthorizationValidationResult {
+        Phase7AuthorizationValidator.validate(
+            authorization: authorization ?? issuance.authorization,
+            submittedConsumptionBinding: submittedBinding ?? output.consumptionBinding,
+            context: context ?? self.context,
+            hostCapabilityBoundary: hostCapabilityBoundary,
+            validationTime: try! phase4Time(validationTime)
+        )
+    }
+}
+
 func phase7ResourceFreeProspectiveAuthorization() throws
     -> ProspectiveAuthorizationBinding
 {
