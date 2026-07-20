@@ -532,6 +532,107 @@ struct Phase7ArtifactFixture {
     }
 }
 
+struct Phase7ValidationFixture: Sendable {
+    let artifactFixture: Phase7ArtifactFixture
+    let artifact: ConfirmationArtifact
+    let context: ConfirmationValidationContext
+
+    init(
+        challengeID: String = "phase7-challenge-1",
+        challengeIssuedAt: UInt64 = 100,
+        challengeExpiresAt: UInt64 = 104,
+        presentedAt: UInt64 = 101,
+        confirmedAt: UInt64 = 102,
+        authorityIssuedAt: UInt64 = 101,
+        authorityExpiresAt: UInt64 = 110,
+        authorizationIssuedAt: UInt64 = 103,
+        authorizationExpiresAt: UInt64 = 105,
+        confirmationExpiresAt: UInt64 = 105,
+        confirmationID: String = "phase7-confirmation-1",
+        validationTime: UInt64? = nil
+    ) throws {
+        let fixture = try Phase7ArtifactFixture(
+            challengeID: challengeID,
+            challengeIssuedAt: challengeIssuedAt,
+            challengeExpiresAt: challengeExpiresAt,
+            presentedAt: presentedAt,
+            confirmedAt: confirmedAt,
+            authorityIssuedAt: authorityIssuedAt,
+            authorityExpiresAt: authorityExpiresAt,
+            authorizationIssuedAt: authorizationIssuedAt,
+            authorizationExpiresAt: authorizationExpiresAt
+        )
+        let controlledArtifact = try fixture.artifact(
+            confirmationID: confirmationID,
+            confirmedAt: confirmedAt,
+            confirmationExpiresAt: confirmationExpiresAt
+        )
+        artifactFixture = fixture
+        artifact = controlledArtifact
+        context = ConfirmationValidationContext(
+            expectedRequirement: fixture.authorityFixture.challenge.binding.requirement,
+            expectedProspectiveAuthorization: fixture.authorityFixture.challenge.binding
+                .prospectiveAuthorization,
+            expectedChallengeID: fixture.authorityFixture.challenge.binding.challengeID,
+            expectedConfirmationID: controlledArtifact.binding.confirmationID,
+            expectedChallengeBinding: fixture.authorityFixture.challenge.binding,
+            expectedArtifactBinding: controlledArtifact.binding,
+            expectedPresentationEvidence: fixture.authorityFixture.presentationEvidence,
+            expectedConfirmationAuthorityEvidence: fixture.authorityEvidence,
+            expectedHostAuthorityDomain: fixture.authorityFixture.challenge.binding
+                .prospectiveAuthorization.frozenAuthorizationBinding.hostAuthority,
+            validationTime: try phase4Time(validationTime ?? authorizationIssuedAt)
+        )
+    }
+
+    func validationContext(
+        expectedRequirement: ConfirmationRequirement? = nil,
+        expectedProspectiveAuthorization: ProspectiveAuthorizationBinding? = nil,
+        expectedChallengeID: ConfirmationChallengeID? = nil,
+        expectedConfirmationID: ConfirmationID? = nil,
+        expectedChallengeBinding: ConfirmationChallengeBinding? = nil,
+        expectedArtifactBinding: ConfirmationArtifactBinding? = nil,
+        expectedPresentationEvidence: ConfirmationPresentationEvidence? = nil,
+        expectedConfirmationAuthorityEvidence: ConfirmationAuthorityEvidence? = nil,
+        expectedHostAuthorityDomain: HostAuthority? = nil,
+        validationTime: UInt64? = nil
+    ) throws -> ConfirmationValidationContext {
+        ConfirmationValidationContext(
+            expectedRequirement: expectedRequirement ?? context.expectedRequirement,
+            expectedProspectiveAuthorization: expectedProspectiveAuthorization
+                ?? context.expectedProspectiveAuthorization,
+            expectedChallengeID: expectedChallengeID ?? context.expectedChallengeID,
+            expectedConfirmationID: expectedConfirmationID ?? context.expectedConfirmationID,
+            expectedChallengeBinding: expectedChallengeBinding ?? context.expectedChallengeBinding,
+            expectedArtifactBinding: expectedArtifactBinding ?? context.expectedArtifactBinding,
+            expectedPresentationEvidence: expectedPresentationEvidence
+                ?? context.expectedPresentationEvidence,
+            expectedConfirmationAuthorityEvidence: expectedConfirmationAuthorityEvidence
+                ?? context.expectedConfirmationAuthorityEvidence,
+            expectedHostAuthorityDomain: expectedHostAuthorityDomain
+                ?? context.expectedHostAuthorityDomain,
+            validationTime: try phase4Time(validationTime ?? context.validationTime.value)
+        )
+    }
+
+    @discardableResult
+    func eligibility(
+        challenge: ConfirmationChallenge? = nil,
+        artifact: ConfirmationArtifact? = nil,
+        context: ConfirmationValidationContext? = nil,
+        hostCapabilityBoundary: HostCapabilityBoundary = phase4HostCapabilityBoundary,
+        validationTime: UInt64? = nil
+    ) throws -> ConfirmedIssuanceEligibility {
+        try ConfirmedIssuanceEligibility.validate(
+            challenge: challenge ?? artifactFixture.authorityFixture.challenge,
+            artifact: artifact ?? self.artifact,
+            context: context ?? self.context,
+            hostCapabilityBoundary: hostCapabilityBoundary,
+            validationTime: try phase4Time(validationTime ?? self.context.validationTime.value)
+        )
+    }
+}
+
 func phase7ResourceFreeProspectiveAuthorization() throws
     -> ProspectiveAuthorizationBinding
 {
