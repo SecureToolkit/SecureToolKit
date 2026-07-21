@@ -13,11 +13,11 @@ Consumption and Execution outside the library.
 
 | Example | Focus |
 |---|---|
-| [Basic Authorization](BasicAuthorization/README.md) | Phase 6 issuance and pure validation of an exact request |
+| [Basic Authorization](BasicAuthorization/README.md) | Phase 6 issuance and pure Validation of an exact request |
 | [Policy Evaluation](PolicyEvaluation/README.md) | Deterministic evaluation against a published policy snapshot |
 | [Host Boundary](HostBoundary/README.md) | Genuine Host authority and boundary-identity continuity |
-| [Human Confirmation](HumanConfirmation/README.md) | The complete Phase 7 evidence path from Policy through validation |
-| [Validation](Validation/README.md) | Independently retained expectations and non-consuming validation |
+| [Human Confirmation](HumanConfirmation/README.md) | The complete Phase 7 evidence path from Policy through Validation |
+| [Validation](Validation/README.md) | Independently retained expectations and non-consuming Validation |
 | [Threat Model](ThreatModel/README.md) | Negative examples for mutation, replay, identity swap, boundary mismatch, and expiry |
 
 Every guided example explains the problem and why its flow exists, then provides
@@ -33,11 +33,11 @@ around longer snippets.
 2. Read [Host Boundary](HostBoundary/README.md) to understand where authority
    originates and why descriptive equality is insufficient.
 3. Follow [Basic Authorization](BasicAuthorization/README.md) for Phase 6
-   issuance and validation.
+   issuance and Validation.
 4. Continue to [Human Confirmation](HumanConfirmation/README.md) for the Phase
    7 evidence lifecycle.
 5. Study [Validation](Validation/README.md) to retain expectations independently
-   and preserve pure, repeatable validation.
+   and preserve pure, repeatable Validation.
 6. Finish with [Threat Model](ThreatModel/README.md) and exercise the negative
    paths before connecting any Host side effect.
 
@@ -78,10 +78,15 @@ Use these guides as a navigation layer:
   Host obligations.
 - [API design](../API_DESIGN.md) explains the public API philosophy.
 
-## Integration boundary
+## Host application boundary
+
+In every example, the **Host means the application using SecureToolKit**. Names
+such as `hostBoundary`, `retainedContext`, and `explicitValidationTime` stand for
+values that application owns and supplies; they are not ambient library state.
+See the README [responsibility matrix](../README.md#what-is-the-host).
 
 No example treats a model response, Policy allow, confirmation, Authorization,
-or successful validation as permission to execute by itself. The Host must
+or successful Validation as permission to execute by itself. The Host must
 still perform the required durable atomic single-use Consumption before its own
-executor is invoked. SecureToolKit provides no executor and performs no side
-effect.
+executor is invoked. SecureToolKit provides no executor and performs no
+Execution.

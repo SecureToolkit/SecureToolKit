@@ -23,6 +23,7 @@ permission to select the more permissive interpretation.
 ## Start here
 
 - [Project overview](../README.md)
+- [Host responsibility overview](../README.md#what-is-the-host)
 - [FAQ](../FAQ.md)
 - [Public roadmap](../ROADMAP.md)
 - [Contributing](../CONTRIBUTING.md)

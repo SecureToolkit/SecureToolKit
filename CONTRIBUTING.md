@@ -2,14 +2,57 @@
 
 Thank you for helping improve SecureToolKit. This project treats public API and
 documentation changes as security-relevant work: a model proposal never grants
-authority, validation never executes or consumes, and the Host owns every side
-effect.
+authority, Validation never performs Consumption or Execution, and the Host
+owns every side effect.
 
 The repository is currently a pre-1.0 Phase 7 RC1 candidate. Phase 8 has not
 begun. Contributions must not introduce later-phase behavior or alter frozen
 protocol semantics without an explicitly accepted decision.
 
-## Before contributing
+## Choose your contribution path
+
+The required context should match the risk of the change. Fixing a typo does
+not require reading the full protocol.
+
+### Quick documentation contribution
+
+Use this path for a typo, broken link, formatting defect, or wording
+clarification that does not change a security claim, lifecycle, API sequence,
+status, or normative meaning.
+
+Read:
+
+1. the affected document;
+2. the applicable [engineering rules](AGENTS.md); and
+3. this contribution guide.
+
+Keep the patch narrow, verify every changed link and Markdown fence, and run
+`git diff --check`. If the wording touches Authorization, Validation,
+Consumption, Execution, Host authority, release status, or another security
+term, use the normal or protocol/security path instead.
+
+### Normal contribution
+
+Use this path for ordinary source, test, example, or non-normative documentation
+work that stays within accepted behavior.
+
+Read:
+
+1. [Engineering rules](AGENTS.md)
+2. [Project overview](README.md), including the Host responsibility matrix
+3. [Security model](SECURITY_MODEL.md)
+4. [Security invariants](SECURITY_INVARIANTS.md)
+5. [Architecture](ARCHITECTURE.md)
+6. Documentation and ADRs directly relevant to the affected component
+
+Run the complete applicable build, test, formatter, and structural checks.
+
+### Protocol or security contribution
+
+Use this path for a trust-boundary, authority, canonicalization, policy,
+controlled-artifact, confirmation, Consumption, Execution, public API, or
+normative security change. Such work requires explicit authorization and an
+accepted decision before implementation.
 
 Read these documents in order:
 
@@ -21,12 +64,27 @@ Read these documents in order:
 6. [Public API design](API_DESIGN.md)
 7. [Threat model](THREAT_MODEL.md)
 8. [Documentation index](docs/README.md)
-9. Relevant [architecture decisions](docs/adr/README.md)
+9. Relevant [architecture decisions](docs/adr/README.md) and protocol records
 
-Security vulnerabilities follow [SECURITY.md](SECURITY.md), not the ordinary
-issue workflow.
+Security vulnerabilities follow [SECURITY.md](SECURITY.md), not any ordinary
+contribution path or public issue workflow.
 
 ## Development setup
+
+### Documentation-only validation
+
+For a quick documentation contribution, verify changed local links, balanced
+Markdown fences, terminology in the surrounding section, and:
+
+```console
+git diff --check
+```
+
+The complete Swift suite is not required for a prose-only typo or link fix that
+cannot affect generated artifacts, code snippets, package behavior, or security
+meaning. Follow any stricter instructions in the affected subtree.
+
+### Code and test validation
 
 Requirements:
 
@@ -108,7 +166,7 @@ private context.
   policy, Host boundary, capabilities, and resources bound exactly?
 - Are capabilities and resources intersected rather than unioned?
 - Can authentication substitute for human confirmation?
-- Are validation, Consumption, and Execution still separate?
+- Are Validation, Consumption, and Execution still separate?
 - Are errors deterministic and privacy-safe?
 - Are time, replay, substitution, concurrency, and boundary negatives covered?
 - Do all applicable tests, format checks, and structural checks pass?

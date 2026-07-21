@@ -5,6 +5,14 @@
 SecureToolKit is a Swift 6 library that evaluates deterministic security rules
 between an untrusted model-generated tool proposal and a Host-owned tool.
 
+## What is the Host?
+
+The Host is the application integrating SecureToolKit: for example, a backend
+service, desktop app, CLI, or local AI runtime. It owns model access,
+authentication, trusted time, durable single-use Consumption, storage, and
+Execution. SecureToolKit is the library the Host calls to construct and validate
+bounded evidence. See the [responsibility matrix](README.md#what-is-the-host).
+
 ## Why isn't it an agent framework?
 
 Agent frameworks coordinate models, plans, memory, tools, and loops.
@@ -60,7 +68,7 @@ proposal after any model SDK has produced it.
 No. Execution is permanently outside the library. The Host validates evidence,
 atomically consumes the relevant identity, and invokes its own executor.
 
-## Does successful validation consume an Authorization?
+## Does successful Validation consume an Authorization?
 
 No. Validation is pure, repeatable, and non-consuming. Atomic single use is a
 mandatory Host contract and is not implemented as storage in this package.
@@ -74,7 +82,7 @@ claim those properties through an in-memory or default persistence layer.
 
 ## Why is there no replay store?
 
-Pure validation must be repeatable: equal inputs produce equal results and do
+Pure Validation must be repeatable: equal inputs produce equal results and do
 not mutate state. The protocol supplies exact replay and Consumption identities
 for a Host-owned durable atomic store. Until that Host operation succeeds, no
 side effect should execute.

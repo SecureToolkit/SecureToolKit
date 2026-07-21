@@ -26,6 +26,41 @@ single-use Consumption, and every side effect.
 > revocation, audit persistence, and Execution remain Host responsibilities or
 > separately approved future work.
 
+## What is the Host?
+
+The **Host is your application**: the service, desktop app, command-line tool,
+local AI runtime, or other program that integrates `SecureToolKitCore`. “Host”
+does not mean a SecureToolKit server, framework, or hidden runtime.
+
+The Host calls the model, converts a proposed tool call into typed input,
+supplies authenticated context and trusted facilities, invokes SecureToolKit's
+public APIs, and decides whether to proceed from Validation to mandatory
+Consumption and then Execution. SecureToolKit checks and binds evidence; it
+never takes over the Host or invokes the tool.
+
+### Responsibility matrix
+
+| Responsibility | Host application | SecureToolKit |
+|---|---|---|
+| Model calls and proposal parsing | Calls the model and preserves exact typed input | Performs no model call or text/JSON parsing |
+| Authentication | Authenticates people, services, sessions, and administrators | Binds validated Host-supplied identity evidence; authenticates nobody |
+| Trusted time | Obtains and protects an appropriate time source | Accepts explicit times and checks deterministic time relationships; reads no clock |
+| Tool registry and schema | Reviews tool definitions, metadata, capabilities, and resource semantics | Validates and publishes immutable definitions; resolves exact versions and validates typed arguments |
+| Policy | Controls policy administration and supplies the exact policy selection | Validates, publishes, and deterministically evaluates bounded policy |
+| Human confirmation | Presents reviewed facts, authenticates the confirmer, and collects an explicit response | Constructs and validates evidence bound to one exact prospective Authorization |
+| Authorization evidence | Supplies authenticated inputs, exact snapshots, identities, and explicit times | Constructs scoped, expiring Authorization evidence only after exact checks |
+| Validation | Retains independent expectations and supplies the genuine boundary and explicit time | Performs pure, deterministic, non-consuming Validation |
+| Replay prevention and Consumption | Atomically records complete single-use Consumption in durable state | Binds replay and Consumption identities; performs no reservation or Consumption |
+| Storage | Selects and operates deployment-specific durable storage | Provides no persistence or default storage layer |
+| Networking and secrets | Owns network access and protects credentials and keys | Performs no networking and provides no secret store |
+| Audit sinks | Operates any required durable, access-controlled audit facility | Provides no durable audit sink |
+| Execution | Invokes the side-effecting tool only after required Consumption succeeds | Provides no executor and performs no side effect |
+
+In this repository, **Authorization** is controlled evidence, **Validation** is
+a pure check of that evidence, **Consumption** is the Host's durable atomic
+single-use act, and **Execution** is the Host-owned tool side effect. None of
+the first three silently performs the next.
+
 ## Why does it exist?
 
 Language models are good at proposing actions, but a plausible model response
@@ -51,7 +86,7 @@ must establish exactly:
 - whether the resulting evidence is current and unchanged.
 
 SecureToolKit provides those structural checks without turning model output,
-policy output, confirmation, or validation into execution authority.
+policy output, confirmation, or Validation into Execution authority.
 
 ## When should I use SecureToolKit?
 
@@ -118,8 +153,8 @@ call or network request.
 ### Tool runners
 
 Tool runners dispatch functions and produce side effects. SecureToolKit has no
-executor. Successful validation remains non-consuming evidence; the Host must
-atomically consume the authorization identity before invoking its own runner.
+executor. Successful Validation remains non-consuming evidence; the Host must
+atomically consume the Authorization identity before invoking its own runner.
 
 ## Architecture overview
 

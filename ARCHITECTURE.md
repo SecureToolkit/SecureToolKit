@@ -4,6 +4,16 @@
 
 SecureToolKit is an authorization library, not an execution environment. Its output can be a denial, a confirmation requirement, or an authorization artifact. It never calls a side-effecting tool.
 
+## Host application boundary
+
+The **Host is the application integrating SecureToolKit**. It may be a service,
+desktop app, CLI, local runtime, or a set of components operating as one trust
+owner. It is not a SecureToolKit type or runtime. The Host owns authentication,
+trusted facilities, durable atomic Consumption, and Execution; the core owns
+deterministic construction and Validation of the evidence described below. The
+[README responsibility matrix](README.md#what-is-the-host) provides the
+onboarding-level split.
+
 ## Component model
 
 | Component | Responsibility | Security boundary |
