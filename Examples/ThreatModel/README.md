@@ -4,8 +4,17 @@
 > exploit code, a normative failure-precedence specification, or a claim that
 > SecureToolKit replaces Host replay and Execution controls.
 
+## What problem does this example address?
+
 This example follows common substitutions through public validation APIs and
 shows the expected fail-closed outcome.
+
+## Why this flow?
+
+Negative examples reveal whether independent expectations and exact bindings
+survive adversarial mutation. Replay is shown separately because pure
+validation intentionally succeeds again for equal inputs; only Host-owned
+atomic Consumption can reject duplicate use.
 
 ## Architecture diagram
 

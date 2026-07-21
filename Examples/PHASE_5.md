@@ -1,5 +1,23 @@
 # Phase 5 deterministic policy example
 
+> **Explanatory documentation only.** This detailed walkthrough is
+> non-normative and performs no Authorization, confirmation, Consumption, or
+> Execution.
+
+## What problem does this example address?
+
+The Host needs a deterministic, reviewable way to deny, require confirmation,
+or produce eligible allow evidence for one exact controlled input without
+letting model content define policy.
+
+## Why this flow?
+
+Authenticated administration publishes a bounded immutable snapshot first.
+Evaluation then uses an exact policy ID and version, evaluates all applicable
+rules, and intersects scope contributions without callbacks or hidden state.
+
+## Minimal Swift walkthrough
+
 This pseudo-code starts with three already validated Phase 4 inputs. It performs
 no model call, parsing, confirmation, authorization, execution, I/O, or persistence.
 
@@ -89,5 +107,29 @@ let allowed = try PolicyEvaluator.evaluate(
 // It is not Authorization and nothing above executes a tool.
 ```
 
-The host must keep publication unreachable from model-controlled code. A later
-phase may consume decisions, but this example creates no approval challenge.
+The Host must keep publication unreachable from model-controlled code. A later
+public transition may use the decision as input, but this example creates no
+Authorization or confirmation Challenge.
+
+## Threats prevented
+
+- Model-controlled or unpublished policy being treated as active policy.
+- Missing policy, no-match, or indeterminate evidence becoming allow.
+- Rule ordering changing deny and confirmation precedence.
+- Capability or resource scope being widened through union.
+- Silent latest-version policy substitution.
+
+## Common mistakes
+
+- Treating `.allow` as Authorization or permission to execute.
+- Publishing policy through a model-facing code path.
+- Omitting explicit scope constraints from non-deny rules.
+- Treating an empty constraint as a wildcard.
+- Adding dynamic callbacks, semantic classifiers, or ambient time to policy.
+
+## Related documentation
+
+- [Guided Policy Evaluation example](PolicyEvaluation/README.md)
+- [Phase 5 decisions](../docs/PHASE_5_DECISIONS.md)
+- [Policy ADRs](../docs/adr/README.md)
+- [Human Confirmation example](HumanConfirmation/README.md)

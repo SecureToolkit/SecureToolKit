@@ -3,9 +3,18 @@
 > **Explanatory documentation only.** This example is non-normative and does
 > not perform Authorization, confirmation, Consumption, or Execution.
 
+## What problem does this example address?
+
 This example shows deterministic Phase 5 policy publication and evaluation over
 an already controlled `EvaluationInput`. Policy can deny, require confirmation,
 or produce an eligible allow decision; it cannot execute a tool.
+
+## Why this flow?
+
+Policy definitions must be validated and published through an authenticated
+Host administration path before evaluation. Exact snapshot and version binding
+then makes the decision reproducible and prevents model-controlled policy or
+latest-version fallback.
 
 ## Architecture diagram
 

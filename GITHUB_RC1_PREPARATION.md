@@ -6,6 +6,10 @@
 - Public API behavior changed: no
 - Phase 8 started: no
 
+> **Historical preparation snapshot.** This document records the repository at
+> its stated baseline and is retained for provenance. The current public-launch
+> assessment is [GITHUB_LAUNCH_READINESS.md](GITHUB_LAUNCH_READINESS.md).
+
 ## Current repository assessment
 
 SecureToolKit already has a strong technical repository foundation:

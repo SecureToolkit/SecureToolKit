@@ -1,5 +1,22 @@
 # Phase 6 Authorization Pipeline
 
+> **Explanatory documentation only.** This detailed walkthrough is
+> non-normative and intentionally stops before Host Consumption and Execution.
+
+## What problem does this example address?
+
+An eligible policy decision must become scoped, expiring Authorization evidence
+bound to the exact request, identities, snapshots, Host authority, and replay
+and Consumption identities.
+
+## Why this flow?
+
+Issuance repeats the frozen checks rather than trusting the decision alone.
+Pure validation later compares the complete artifact against independently
+retained Host expectations before a separate atomic store may consume it.
+
+## Minimal Swift walkthrough
+
 This pseudo-code illustrates structural issuance and validation. It intentionally
 stops before consumption and execution.
 
@@ -82,3 +99,26 @@ Future host atomic consumption (not implemented)
       ↓
 Future host execution (outside SecureToolKit; not shown)
 ```
+
+## Threats prevented
+
+- Canonical argument, Tool Definition, registry, or policy substitution.
+- Subject, tenant, session, delegation, or Host-boundary mismatch.
+- Capability or resource broadening.
+- Authorization, replay, Consumption, generation, or lifetime substitution.
+- Validation being confused with Consumption or Execution.
+
+## Common mistakes
+
+- Passing a confirmation-required decision to the Phase 6 issuer.
+- Deriving validation expectations from the submitted Authorization.
+- Replacing the retained `HostCapabilityBoundary` during validation.
+- Treating successful validation as replay prevention.
+- Calling an executor before durable atomic single-use Consumption succeeds.
+
+## Related documentation
+
+- [Guided Basic Authorization example](BasicAuthorization/README.md)
+- [Guided Validation example](Validation/README.md)
+- [Phase 6 decisions](../docs/PHASE_6_DECISIONS.md)
+- [Authorization protocol](../docs/SECURETOOLKIT_PROTOCOL.md)

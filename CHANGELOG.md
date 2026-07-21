@@ -12,6 +12,10 @@ overrides them.
 
 - Public GitHub navigation, support, conduct, FAQ, roadmap, and release-
   preparation documentation.
+- First-visitor README positioning, explicit use/non-use guidance, expanded
+  comparison FAQ, and launch-readiness assessment.
+- Problem, flow, threat, mistake, and documentation guidance across every
+  example walkthrough.
 
 ### Security
 

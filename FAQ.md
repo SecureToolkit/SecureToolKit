@@ -5,10 +5,12 @@
 SecureToolKit is a Swift 6 library that evaluates deterministic security rules
 between an untrusted model-generated tool proposal and a Host-owned tool.
 
-## Is it an agent framework?
+## Why isn't it an agent framework?
 
-No. It does not plan tasks, call models, select prompts, run tools, or manage an
-agent loop.
+Agent frameworks coordinate models, plans, memory, tools, and loops.
+SecureToolKit does not plan tasks, call models, select prompts, run tools, or
+manage an agent loop. It supplies a separate fail-closed authorization boundary
+that an agent Host may call before any side effect.
 
 ## Does an LLM ever authorize an action?
 
@@ -23,6 +25,36 @@ arguments were actually proposed, how untrusted content influenced them, and
 whether they match reviewed schemas, intent, policy, and Host authority.
 SecureToolKit makes those bindings explicit before Authorization can exist.
 
+## Why not OAuth?
+
+OAuth is a framework for delegated access. It can help a Host obtain an access
+token and bounded scopes, but it does not establish that model-proposed tool
+arguments match authenticated intent, reviewed schema, provenance, policy, and
+human confirmation. SecureToolKit can use Host-authenticated context alongside
+OAuth-based systems; it does not replace OAuth or issue access tokens.
+
+## Why not RBAC or ABAC?
+
+RBAC and ABAC answer whether a principal with particular roles or attributes
+may perform an operation. SecureToolKit addresses how an AI-proposed operation
+becomes an exact reviewed operation in the first place. A Host can incorporate
+RBAC or ABAC outcomes into its authenticated authority and policy design while
+retaining SecureToolKit's exact proposal bindings.
+
+## Why not MCP?
+
+The Model Context Protocol standardizes how applications expose context and
+tools to models. That interoperability layer does not make model output trusted
+or decide whether a proposed side effect is authorized. SecureToolKit can sit
+between an MCP-derived proposal and a Host-owned tool executor.
+
+## Why not OpenAI tool calling or another provider's tool API?
+
+Tool-calling APIs provide structured proposal transport. Structure alone does
+not prove identity, intent, provenance, policy eligibility, confirmation, or
+single use. SecureToolKit is provider-neutral and can validate a Host-parsed
+proposal after any model SDK has produced it.
+
 ## Does SecureToolKit execute tools?
 
 No. Execution is permanently outside the library. The Host validates evidence,
@@ -32,6 +64,20 @@ atomically consumes the relevant identity, and invokes its own executor.
 
 No. Validation is pure, repeatable, and non-consuming. Atomic single use is a
 mandatory Host contract and is not implemented as storage in this package.
+
+## Why is there no storage?
+
+The core remains deterministic and platform-neutral. Storage introduces
+deployment-specific durability, confidentiality, consistency, availability,
+and recovery decisions that the Host must own. SecureToolKit does not silently
+claim those properties through an in-memory or default persistence layer.
+
+## Why is there no replay store?
+
+Pure validation must be repeatable: equal inputs produce equal results and do
+not mutate state. The protocol supplies exact replay and Consumption identities
+for a Host-owned durable atomic store. Until that Host operation succeeds, no
+side effect should execute.
 
 ## Does Phase 7 provide a confirmation dialog or biometric authentication?
 

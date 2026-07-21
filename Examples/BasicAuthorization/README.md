@@ -3,10 +3,19 @@
 > **Explanatory documentation only.** This is not production code, a normative
 > protocol definition, a Consumption implementation, or an executor.
 
+## What problem does this example address?
+
 This example shows the Phase 6 path from one exact eligible policy decision to
 structural Authorization evidence and pure validation. Every SecureToolKit
 symbol shown is public. Variables such as `evaluationInput` are controlled
 outputs retained by the Host from earlier public transitions.
+
+## Why this flow?
+
+An eligible policy decision is evidence, not Authorization. Issuance must repeat
+the frozen checks, and later validation must compare the submitted artifact
+against expectations retained independently by the Host. Consumption and
+Execution occur only after this example ends.
 
 ## Architecture diagram
 

@@ -4,10 +4,19 @@
 > performs no authentication, stores no replay state, consumes nothing, and
 > executes no tool.
 
+## What problem does this example address?
+
 Phase 7 adds explicit human-confirmation evidence without allowing the model,
 authentication alone, a generic interaction, or the confirmation UI to grant
 authority. Every controlled value below is produced through its public
 transition; none is initialized or reconstructed directly.
+
+## Why this flow?
+
+Confirmation must cover reviewed presentation facts and one exact prospective
+Authorization. The staged lifecycle prevents a response, identity, Challenge,
+Artifact, scope, or Host boundary from being silently substituted on the path
+from policy to final validation.
 
 ## Architecture diagram
 

@@ -3,11 +3,19 @@
 > **Explanatory documentation only.** This is not authentication,
 > cryptographic isolation, process isolation, or a production bootstrap design.
 
+## What problem does this example address?
+
 `HostCapabilityBoundary` is an opaque in-process capability. Equality is object
 identity. The Host creates one instance in authenticated bootstrap code,
 withholds it from untrusted components, and uses that same instance throughout
 authority validation, policy publication/evaluation, issuance, confirmation,
 and validation.
+
+## Why this flow?
+
+Descriptive authority IDs are data and can be copied. Requiring continuity of
+one retained opaque boundary prevents a parallel Host domain from substituting
+look-alike authority claims in later security transitions.
 
 ## Architecture diagram
 

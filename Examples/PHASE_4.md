@@ -1,5 +1,24 @@
 # Phase 4 authenticated binding example
 
+> **Explanatory documentation only.** This detailed walkthrough is
+> non-normative and performs no policy decision, Authorization, Consumption, or
+> Execution.
+
+## What problem does this example address?
+
+Before policy can evaluate a model-proposed operation, the Host must bind the
+canonical request to authenticated identity, intent, provenance, influence
+completeness, capabilities, resources, and one genuine Host boundary.
+
+## Why this flow?
+
+Each claim is validated against explicit Host-controlled evidence before it is
+assembled into `EvaluationInput`. That sequencing prevents later policy from
+mistaking model-controlled identity or incomplete influence data for trusted
+facts.
+
+## Minimal Swift walkthrough
+
 This pseudo-code begins after Phase 3 has produced `canonicalRequest` and the
 matching `lookup`. The host controls the authority/attestation entry points. No
 model field is routed into them, and the structured evidence is not a signature.
@@ -263,3 +282,26 @@ do {
 The example performs no policy evaluation, confirmation, authorization,
 cryptography, trusted-time lookup, parsing, networking, persistence, model call,
 or execution.
+
+## Threats prevented
+
+- Subject, tenant, session, delegation, Tool, and Host-boundary substitution.
+- Capability or resource claims beyond authenticated Host ceilings.
+- Missing provenance being treated as trusted provenance.
+- Incomplete influence collections being represented as complete.
+- Model-controlled values entering Host authority or attestation paths.
+
+## Common mistakes
+
+- Treating a `HostAuthorityClaim` as already authenticated authority.
+- Reusing descriptive IDs across a new `HostCapabilityBoundary`.
+- Marking influence complete without the exact collector attestation.
+- Mixing security contexts or intent from different subjects or sessions.
+- Treating `EvaluationInput` as an allow decision or Authorization.
+
+## Related documentation
+
+- [Guided Host Boundary example](HostBoundary/README.md)
+- [Phase 4 decisions](../docs/PHASE_4_DECISIONS.md)
+- [Security model](../SECURITY_MODEL.md)
+- [Threat model](../THREAT_MODEL.md)

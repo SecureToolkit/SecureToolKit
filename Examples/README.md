@@ -20,9 +20,11 @@ Consumption and Execution outside the library.
 | [Validation](Validation/README.md) | Independently retained expectations and non-consuming validation |
 | [Threat Model](ThreatModel/README.md) | Negative examples for mutation, replay, identity swap, boundary mismatch, and expiry |
 
-Every guide contains architecture and sequence diagrams, small Swift fragments,
-the expected lifecycle, threats prevented, common mistakes, and links back to
-the governing documentation.
+Every guided example explains the problem and why its flow exists, then provides
+architecture and sequence diagrams, small Swift fragments, the expected
+lifecycle, threats prevented, common mistakes, and links back to the governing
+documentation. The detailed Phase 4–6 walkthroughs provide the same orientation
+around longer snippets.
 
 ## Learning order
 

@@ -3,9 +3,18 @@
 > **Explanatory documentation only.** Validation shown here is pure,
 > deterministic, non-consuming, and non-executing. It is not a replay store.
 
+## What problem does this example address?
+
 This example shows how a Host validates Phase 7 Authorization evidence against
 expectations retained independently of the submitted Authorization and final
 Consumption Binding.
+
+## Why this flow?
+
+An artifact cannot be allowed to describe its own trust roots. Independent
+expectations, the genuine Host boundary, and explicit time let the validator
+reconstruct exact binding equality without mutation, I/O, reservation,
+Consumption, or Execution.
 
 ## Architecture diagram
 

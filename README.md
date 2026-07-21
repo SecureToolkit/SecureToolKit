@@ -4,122 +4,169 @@
 ![Swift Package Manager](https://img.shields.io/badge/SwiftPM-compatible-orange)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 
-SecureToolKit is a deterministic security layer between LLM-generated tool
-proposals and side-effecting host tools.
+**The model proposes. SecureToolKit decides whether the proposal satisfies the
+security contract. The Host executes.**
 
-**The model proposes. SecureToolKit evaluates authority. The host executes.**
+## What is SecureToolKit?
 
-SecureToolKit is not an agent framework, model client, tool runner, or approval
-UI. It is a Swift 6 library for building explicit, fail-closed authorization
-pipelines around untrusted model output.
+SecureToolKit is a deterministic Swift 6 authorization and human-confirmation
+layer for applications that let AI systems propose tool actions. It validates
+and binds the proposed tool, typed arguments, authenticated intent, provenance,
+Host authority, policy, scope, and confirmation evidence before a Host may
+consider execution.
+
+SecureToolKit does not call models or tools. It produces and validates explicit
+security evidence; the Host remains responsible for authentication, durable
+single-use Consumption, and every side effect.
 
 > **Project status:** pre-1.0 Phase 7 RC1 candidate. Phases 1–6 have a frozen
-> protocol baseline, and the repository contains the Phase 7 human-confirmation
-> implementation. This is not production-readiness approval. Trusted time,
+> protocol baseline, and Phase 7 human confirmation is implemented as an RC
+> candidate. This is not production-readiness approval. Trusted time,
 > cryptographic authenticity, durable replay prevention, atomic Consumption,
 > revocation, audit persistence, and Execution remain Host responsibilities or
-> later-phase work. The official conformance publication and final release
-> closure must be evaluated separately from implementation completeness.
+> separately approved future work.
 
-## Why SecureToolKit exists
+## Why does it exist?
 
-Language models produce useful structured proposals, but a persuasive proposal
-is not evidence of identity, user intent, authority, policy compliance, or
-consent. Connecting model output directly to tools creates prompt-injection,
-confused-deputy, substitution, argument-smuggling, replay, and privilege-
-escalation risks.
+Language models are good at proposing actions, but a plausible model response
+is not proof of identity, intent, authority, policy compliance, or human
+consent. Prompt injection, retrieved documents, prior tool output, and model
+hallucinations can all influence a proposal.
 
-Ordinary authorization systems typically begin with an authenticated principal
-requesting a known operation. Tool-using LLM applications add another boundary:
-the proposed operation and its arguments may be assembled from untrusted model
-output, retrieved documents, tool output, or other influenced content.
-SecureToolKit makes that boundary explicit and binds every security decision to
-reviewed typed inputs.
+SecureToolKit exists to make the boundary between untrusted AI output and
+trusted Host authority explicit, deterministic, reviewable, and fail closed.
 
-## Core properties
+## What problem does it solve?
 
-- Model output never grants authority.
-- Unknown, missing, malformed, stale, or unverifiable security input fails
-  closed.
-- Tool identity, schema, canonical arguments, intent, provenance, policy,
-  capability scope, resources, and Host authority are bound exactly.
-- Policy evaluation is deterministic and intersection-only.
-- Human confirmation is explicit evidence bound to one exact prospective
-  Authorization; authentication alone is not confirmation.
-- Authorization and validation are evidence, not Execution.
-- Validation is pure, repeatable, and non-consuming.
-- Consumption and side-effecting Execution remain Host-owned boundaries.
-- Core values favor immutable `Sendable` types and explicit dependencies.
-- The package has no third-party dependencies.
+Tool-using AI applications must answer more than “is this user allowed?” They
+must establish exactly:
 
-## Architecture
+- which reviewed tool and version was proposed;
+- whether its arguments satisfy a closed schema and canonical representation;
+- which authenticated subject, tenant, session, and delegation are bound;
+- what provenance and outside influences contributed to the proposal;
+- whether fixed policy permits, denies, or requires confirmation;
+- which capabilities and resources remain after intersection-only constraints;
+- whether confirmation covered this exact operation; and
+- whether the resulting evidence is current and unchanged.
 
-```mermaid
-flowchart LR
-    M["Model output\nUntrusted proposal"] --> R["Registry and schema validation"]
-    H["Authenticated Host context\nIntent and authority"] --> B["Exact input binding"]
-    R --> B
-    B --> P["Deterministic policy evaluation"]
-    P -->|deny| D["Denial"]
-    P -->|confirmation required| C["Bound human confirmation"]
-    P -->|eligible allow| A["Authorization evidence"]
-    C --> A
-    A --> V["Pure validation"]
-    V --> X["Host atomic Consumption"]
-    X --> E["Host Execution"]
+SecureToolKit provides those structural checks without turning model output,
+policy output, confirmation, or validation into execution authority.
 
-    subgraph STK["SecureToolKit"]
-        R
-        B
-        P
-        C
-        A
-        V
-    end
+## When should I use SecureToolKit?
 
-    subgraph HOST["Host trust boundary"]
-        H
-        X
-        E
-    end
+Use SecureToolKit when AI-generated tool proposals may lead to meaningful
+real-world side effects and the Host must retain the final security decision.
+Typical domains include:
+
+- financial systems and payment workflows;
+- cloud administration and infrastructure automation;
+- healthcare operations;
+- industrial control;
+- enterprise approval workflows;
+- developer tooling that can modify code or environments;
+- robotics and device control; and
+- local AI applications with access to sensitive files or system tools.
+
+It is a good fit whenever the integration rule is:
+
+```text
+The model proposes.
+The Host must decide.
+The Host executes.
 ```
 
-SecureToolKit never invokes the side-effecting tool. The Host must independently
-protect authentication, trusted time, durable single-use Consumption, secrets,
-storage, audit, and Execution.
+SecureToolKit helps the Host make that decision from explicit, immutable,
+bounded evidence rather than model confidence or free-form text.
 
-## Features
+## When should I not use SecureToolKit?
 
-| Area | What SecureToolKit provides |
+SecureToolKit is not useful as a replacement for:
+
+- a simple chatbot with no side-effecting tools;
+- an LLM wrapper or prompt library;
+- a model-provider SDK;
+- a tool execution engine;
+- a workflow automation framework; or
+- an agent framework that plans, loops, or selects tools.
+
+It complements those systems when they need a separate authorization boundary.
+It does not provide model access, orchestration, UI, networking, storage,
+deployment, or an executor.
+
+## How is it different?
+
+### Ordinary authorization
+
+Traditional authorization usually begins with an authenticated principal and a
+known operation. SecureToolKit addresses the earlier AI-specific boundary:
+identifying and binding the exact operation proposed through untrusted model
+output. It complements IAM, OAuth, RBAC, and ABAC; it does not replace them.
+
+### Agent frameworks
+
+Agent frameworks plan work, call models, select tools, maintain loops, and may
+execute actions. SecureToolKit does none of those things. A model proposal is
+only untrusted input to its security pipeline.
+
+### Model SDKs
+
+Model SDKs provide inference APIs, streaming, tool-call representations, and
+provider integration. SecureToolKit is provider-neutral and performs no model
+call or network request.
+
+### Tool runners
+
+Tool runners dispatch functions and produce side effects. SecureToolKit has no
+executor. Successful validation remains non-consuming evidence; the Host must
+atomically consume the authorization identity before invoking its own runner.
+
+## Architecture overview
+
+```mermaid
+flowchart TD
+    M["Model\nproposes an untrusted action"]
+    S["SecureToolKit\nvalidates, evaluates, and binds evidence"]
+    H["Host\nsupplies authority and consumes once"]
+    E["Execution\nside effect outside SecureToolKit"]
+
+    M --> S --> H --> E
+```
+
+That separation is the project:
+
+- **Model:** proposes tools and arguments but never grants authority.
+- **SecureToolKit:** validates exact inputs, evaluates deterministic policy,
+  constructs controlled evidence, and validates it without consuming it.
+- **Host:** owns authentication, trusted facilities, atomic single use, and the
+  decision to proceed.
+- **Execution:** always occurs outside SecureToolKit.
+
+| Area | What the library provides |
 |---|---|
 | Tool registry | Exact tool/version lookup, immutable snapshots, lifecycle rules, bounded metadata and capabilities |
-| Schema validation | Closed typed schemas, duplicate/unknown rejection, deterministic canonical request bytes |
-| Intent and provenance | Authenticated intent, explicit provenance and influence completeness, exact Host boundary binding |
+| Schema validation | Closed typed schemas, unknown/duplicate rejection, deterministic canonical request bytes |
+| Intent and provenance | Authenticated intent, explicit provenance and influence completeness, exact Host-boundary binding |
 | Policy | Bounded immutable policies, deterministic precedence, fail-closed decisions, intersection-only scope |
-| Authorization | Scoped and expiring structural evidence with exact identity, definition, policy, request, and Host bindings |
+| Authorization | Scoped, expiring evidence bound to identity, tool, policy, request, Host authority, and replay identities |
 | Human confirmation | Explicit affirmative evidence bound to reviewed presentation facts and one prospective Authorization |
-| Validation | Pure, deterministic, non-consuming reconstruction against independently retained expectations |
-| Conformance | Language-neutral conformance, interoperability, and report specifications |
+| Validation | Pure, deterministic, repeatable reconstruction against independently retained expectations |
 
-## Quick start
+## Quick Start
 
 Requirements:
 
 - Swift 6.0 or newer
 - Swift Package Manager
+- Python 3 for structural contract checks
 
-From a checkout:
+Validate a checkout:
 
 ```console
 swift package describe
 swift build
 swift test
 swift format lint --recursive --strict Package.swift Sources Tests
-```
-
-Run the structural contract checks:
-
-```console
 python3 Scripts/check_phase1_structure.py
 python3 Scripts/check_phase2_structure.py
 python3 Scripts/check_phase3_structure.py
@@ -128,9 +175,8 @@ python3 Scripts/check_phase5_structure.py
 python3 Scripts/check_phase6_structure.py
 ```
 
-The first public release should be consumed by an exact released tag. Until a
-public repository URL and release tag exist, use a local package dependency for
-evaluation:
+Until an immutable public release tag and repository URL exist, evaluate the
+package through a local SwiftPM dependency:
 
 ```swift
 dependencies: [
@@ -138,42 +184,39 @@ dependencies: [
 ]
 ```
 
-Then add `SecureToolKitCore` to the consuming target.
+Add the `SecureToolKitCore` product to the consuming target, then follow the
+[Examples](Examples/README.md). The examples use public APIs but are
+explanatory fragments, not production Host implementations.
 
-## Example use case
+## Repository layout
 
-A financial application receives a model proposal to submit a payment. The Host
-resolves the exact registered tool and validates typed arguments. SecureToolKit
-binds that canonical request to authenticated intent, provenance, Host
-capability limits, and a fixed policy snapshot. A policy requiring human
-confirmation produces a challenge whose presentation facts come only from
-reviewed metadata and the prospective Authorization. An explicit affirmative
-response can produce confirmation evidence for that exact operation.
+```text
+SecureToolKit/
+├── Sources/SecureToolKitCore/   # Platform-neutral library
+├── Tests/SecureToolKitTesting/  # Deterministic positive and negative tests
+├── Scripts/                     # Structural contract checks
+├── Examples/                    # Non-normative Host integration guides
+├── docs/                        # Protocol, ADRs, contracts, reviews, and evidence
+├── .github/                     # CI and contribution templates
+├── Package.swift
+└── README.md
+```
 
-After pure validation, the Host still must atomically consume the authorization
-identity before it invokes its own payment executor. Reusing the confirmation,
-changing an argument, substituting a tool definition, broadening scope, using a
-parallel Host boundary, or omitting a required binding fails closed.
+## Examples
 
-The [official Examples package](Examples/README.md) provides guided Host
-integration paths for Basic Authorization, Policy Evaluation, Host Boundaries,
-Human Confirmation, Validation, and adversarial Threat Model cases. Detailed
-Phase 4–6 walkthroughs remain available from the Examples index.
+The [official Examples package](Examples/README.md) provides a recommended
+learning order:
 
-Examples are explanatory and do not grant authority or perform Execution.
+- [Policy Evaluation](Examples/PolicyEvaluation/README.md)
+- [Host Boundary](Examples/HostBoundary/README.md)
+- [Basic Authorization](Examples/BasicAuthorization/README.md)
+- [Human Confirmation](Examples/HumanConfirmation/README.md)
+- [Validation](Examples/Validation/README.md)
+- [Threat Model walkthrough](Examples/ThreatModel/README.md)
 
-## Stable and experimental surfaces
-
-| Status | Surface |
-|---|---|
-| Frozen | Phase 1–6 protocol semantics and canonicalization v1 |
-| Accepted | Phase 7 architecture and implementation contract |
-| RC candidate | Swift Phase 7 implementation and public API |
-| Not released | No Phase 7 conformance corpus has an approved public release identity |
-| Not implemented here | Trusted time, cryptographic authenticity, durable replay storage, atomic Consumption, audit persistence, revocation, networking, UI, and Execution |
-
-Pre-1.0 APIs may change only through the repository's accepted decision and
-migration process. “RC candidate” does not mean production-ready.
+Every guide explains the problem, why the flow exists, expected lifecycle,
+threats prevented, common mistakes, and related documentation. Examples never
+grant authority, consume an Authorization, or execute a tool.
 
 ## Documentation
 
@@ -191,36 +234,30 @@ Start with the [documentation index](docs/README.md).
 - [Architecture decisions](docs/adr/README.md)
 - [FAQ](FAQ.md)
 
-## Repository structure
-
-```text
-SecureToolKit/
-├── Sources/SecureToolKitCore/   # Platform-neutral library
-├── Tests/SecureToolKitTesting/  # Deterministic and negative tests
-├── Scripts/                     # Structural contract checks
-├── Examples/                    # Non-executing integration examples
-├── docs/                        # Protocol, decisions, governance, and evidence
-├── Package.swift
-└── README.md
-```
+Normative protocol and accepted ADRs take precedence over examples, plans,
+release notes, and operational evidence.
 
 ## Roadmap
 
-See [ROADMAP.md](ROADMAP.md) for the public roadmap and status boundaries. Phase
-8 has not begun, and this repository preparation does not start it.
+See [ROADMAP.md](ROADMAP.md) for current status and scope boundaries. Phase 8
+has not begun, and public repository preparation does not start it.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before proposing a change. Participation
+is governed by the [Code of Conduct](CODE_OF_CONDUCT.md), and general questions
+follow [SUPPORT.md](SUPPORT.md).
 
 ## Security
 
-Read [SECURITY.md](SECURITY.md) before reporting a vulnerability. Never post
-credentials, customer data, raw prompts, or exploitable details in a public
-issue.
+Read [SECURITY.md](SECURITY.md) before reporting a vulnerability. Do not post
+exploit details, credentials, customer data, raw prompts, or sensitive tool
+arguments in a public issue.
 
-## Contributing and support
-
-- [Contributing guide](CONTRIBUTING.md)
-- [Code of Conduct](CODE_OF_CONDUCT.md)
-- [Support](SUPPORT.md)
-- [Changelog](CHANGELOG.md)
+SecureToolKit is not a complete production authorization deployment. Hosts must
+provide and protect authentication, trusted time, cryptographic authenticity
+where required, durable replay handling, atomic Consumption, revocation, audit
+persistence, secrets, and Execution.
 
 ## License
 
