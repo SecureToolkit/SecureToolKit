@@ -155,12 +155,10 @@ identity before it invokes its own payment executor. Reusing the confirmation,
 changing an argument, substituting a tool definition, broadening scope, using a
 parallel Host boundary, or omitting a required binding fails closed.
 
-The repository examples currently cover the implemented Phase 4–6 integration
-surfaces:
-
-- [Authenticated intent and provenance](Examples/PHASE_4.md)
-- [Deterministic policy evaluation](Examples/PHASE_5.md)
-- [Authorization issuance and validation](Examples/PHASE_6.md)
+The [official Examples package](Examples/README.md) provides guided Host
+integration paths for Basic Authorization, Policy Evaluation, Host Boundaries,
+Human Confirmation, Validation, and adversarial Threat Model cases. Detailed
+Phase 4–6 walkthroughs remain available from the Examples index.
 
 Examples are explanatory and do not grant authority or perform Execution.
 
