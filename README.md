@@ -1,317 +1,230 @@
 # SecureToolKit
 
-SecureToolKit is a Swift 6 security library that places a deterministic
-authorization and policy boundary between LLM-generated tool proposals and
-side-effecting host tools.
+![Swift 6](https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white)
+![Swift Package Manager](https://img.shields.io/badge/SwiftPM-compatible-orange)
+![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 
-The model proposes. SecureToolKit decides whether authority may be issued. The host application executes.
+SecureToolKit is a deterministic security layer between LLM-generated tool
+proposals and side-effecting host tools.
 
-> Project status: **RC0 final candidate over completed Phases 1–6.** The package implements controlled
-> immutable structural authorization artifacts, exact issuance and validation,
-> intersection-only scope including authenticated host authority, exact schema
-> and definition continuity, typed argument/resource binding, explicit lifetime,
-> and a declarative single-use host consumption contract. The current RC0.2
-> baseline passed 397 XCTest methods under Swift 6.0.3 on Ubuntu.
-> Current-baseline macOS validation remains pending. The package contains no confirmation behavior, execution, persistence,
-> replay store, networking, hashing, cryptography, trusted clock, or platform adapter.
+**The model proposes. SecureToolKit evaluates authority. The host executes.**
 
-## Problem statement
+SecureToolKit is not an agent framework, model client, tool runner, or approval
+UI. It is a Swift 6 library for building explicit, fail-closed authorization
+pipelines around untrusted model output.
 
-Tool-using language models can produce useful structured requests, but model output is untrusted input. A fluent proposal is not evidence of user intent, identity, authority, provenance, or policy compliance. Connecting proposals directly to side effects creates confused-deputy, prompt-injection, replay, substitution, and argument-smuggling risks.
+> **Project status:** pre-1.0 Phase 7 RC1 candidate. Phases 1–6 have a frozen
+> protocol baseline, and the repository contains the Phase 7 human-confirmation
+> implementation. This is not production-readiness approval. Trusted time,
+> cryptographic authenticity, durable replay prevention, atomic Consumption,
+> revocation, audit persistence, and Execution remain Host responsibilities or
+> later-phase work. The official conformance publication and final release
+> closure must be evaluated separately from implementation completeness.
 
-SecureToolKit defines a narrow layer that validates a registered tool proposal,
-binds it to authenticated host context and user intent, and evaluates
-deterministic policy. Phase 1–6 can issue structural authorization evidence only
-for an eligible allow decision. Confirmation is a future phase. SecureToolKit
-does not execute tools.
+## Why SecureToolKit exists
+
+Language models produce useful structured proposals, but a persuasive proposal
+is not evidence of identity, user intent, authority, policy compliance, or
+consent. Connecting model output directly to tools creates prompt-injection,
+confused-deputy, substitution, argument-smuggling, replay, and privilege-
+escalation risks.
+
+Ordinary authorization systems typically begin with an authenticated principal
+requesting a known operation. Tool-using LLM applications add another boundary:
+the proposed operation and its arguments may be assembled from untrusted model
+output, retrieved documents, tool output, or other influenced content.
+SecureToolKit makes that boundary explicit and binds every security decision to
+reviewed typed inputs.
+
+## Core properties
+
+- Model output never grants authority.
+- Unknown, missing, malformed, stale, or unverifiable security input fails
+  closed.
+- Tool identity, schema, canonical arguments, intent, provenance, policy,
+  capability scope, resources, and Host authority are bound exactly.
+- Policy evaluation is deterministic and intersection-only.
+- Human confirmation is explicit evidence bound to one exact prospective
+  Authorization; authentication alone is not confirmation.
+- Authorization and validation are evidence, not Execution.
+- Validation is pure, repeatable, and non-consuming.
+- Consumption and side-effecting Execution remain Host-owned boundaries.
+- Core values favor immutable `Sendable` types and explicit dependencies.
+- The package has no third-party dependencies.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    U["User / authenticated host context"] --> I["User intent"]
-    K["Retained HostCapabilityBoundary"] --> B
-    K --> A
-    K --> H
-    M["Model output (untrusted)"] --> P["Tool proposal"]
-    R["Tool registry"] --> V["Validation and canonicalization"]
-    P --> V
-    I --> B["Phase 4 exact binding"]
-    V --> B
-    X["Attested context + provenance + influence"] --> B
-    B --> EI["EvaluationInput"]
-    EI --> E["Deterministic policy evaluator"]
-    E -->|"deny"| D["Denial"]
-    E -->|"confirmation required"| C["Future Phase 7 host flow"]
-    E -->|"allow"| A["AuthorizationIssuer"]
-    A --> Z["Authorization"]
+    M["Model output\nUntrusted proposal"] --> R["Registry and schema validation"]
+    H["Authenticated Host context\nIntent and authority"] --> B["Exact input binding"]
+    R --> B
+    B --> P["Deterministic policy evaluation"]
+    P -->|deny| D["Denial"]
+    P -->|confirmation required| C["Bound human confirmation"]
+    P -->|eligible allow| A["Authorization evidence"]
+    C --> A
+    A --> V["Pure validation"]
+    V --> X["Host atomic Consumption"]
+    X --> E["Host Execution"]
 
-    Z --> H["Host validates structural artifact"]
-    H -->|"future atomic consumption"| T["Host-owned side-effecting execution"]
-
-    subgraph STK["SecureToolKit trust boundary"]
-      R
-      V
-      B
-      EI
-      E
-      A
-      Z
+    subgraph STK["SecureToolKit"]
+        R
+        B
+        P
+        C
+        A
+        V
     end
 
-    subgraph HOST["Host-controlled boundary"]
-      U
-      K
-      I
-      X
-      C
-      H
-      T
+    subgraph HOST["Host trust boundary"]
+        H
+        X
+        E
     end
 ```
 
-Execution, authentication, UI, secret storage, and platform facilities remain host responsibilities. Host adapters connect those facilities to narrow SecureToolKit protocols without moving execution into the library.
+SecureToolKit never invokes the side-effecting tool. The Host must independently
+protect authentication, trusted time, durable single-use Consumption, secrets,
+storage, audit, and Execution.
 
-## Goals
+## Features
 
-- Make model proposals incapable of granting authority.
-- Provide deterministic, fail-closed policy and authorization contracts.
-- Bind approvals to canonical tool identity and canonical arguments.
-- Represent intent, provenance, influence, capabilities, and trust explicitly.
-- Issue scoped, expiring, single-use authorization artifacts.
-- Support tamper-evident, privacy-minimized audit records.
-- Offer a modern, concurrency-safe Swift 6 API with immutable `Sendable` values and actors only where mutable isolation is necessary.
-- Keep the core platform-neutral and place Apple-specific facilities behind host adapters.
+| Area | What SecureToolKit provides |
+|---|---|
+| Tool registry | Exact tool/version lookup, immutable snapshots, lifecycle rules, bounded metadata and capabilities |
+| Schema validation | Closed typed schemas, duplicate/unknown rejection, deterministic canonical request bytes |
+| Intent and provenance | Authenticated intent, explicit provenance and influence completeness, exact Host boundary binding |
+| Policy | Bounded immutable policies, deterministic precedence, fail-closed decisions, intersection-only scope |
+| Authorization | Scoped and expiring structural evidence with exact identity, definition, policy, request, and Host bindings |
+| Human confirmation | Explicit affirmative evidence bound to reviewed presentation facts and one prospective Authorization |
+| Validation | Pure, deterministic, non-consuming reconstruction against independently retained expectations |
+| Conformance | Language-neutral conformance, interoperability, and report specifications |
 
-## Non-goals
+## Quick start
 
-- An agent framework, planner, model client, prompt framework, or tool executor.
-- Semantic determination of whether a user “really meant” an action.
-- JSON/text parsing, general serialization, networking, persistence, confirmation
-  UI, cryptography, hashing, trusted-clock infrastructure, replay storage, Face
-  ID, Secure Enclave, or platform adapters in Phase 6.
-- Silent recovery from missing policy, provenance, secure storage, verification, or unknown schema content.
+Requirements:
 
-## Phase 2 usage
+- Swift 6.0 or newer
+- Swift Package Manager
 
-Only an authorized host configuration path should construct and publish registry definitions. Lookup resolves classification data; it never grants permission:
+From a checkout:
 
-```swift
-import SecureToolKitCore
-
-let toolID = try ToolID(validating: "payments.submit")
-let version = try ToolVersion(generation: 1)
-let definitionID = try ToolDefinitionID(validating: "payments-submit-1")
-
-let metadata = ToolMetadata(
-    security: ToolSecurityMetadata(
-        risk: .high,
-        sideEffect: .financial,
-        reversibility: .compensatable
-    ),
-    display: try ToolDisplayMetadata(
-        title: "Submit Payment",
-        safeSummary: "Submits one configured payment"
-    ),
-    descriptive: ToolDescriptiveMetadata(documentationReferenceID: nil)
-)
-
-let activeDefinition = try ToolDefinition(
-    id: definitionID,
-    toolID: toolID,
-    version: version,
-    lifecycle: .active,
-    schemaDefinition: try SchemaDefinition(
-        id: SchemaID(validating: "payments-submit"),
-        version: .v1,
-        root: ObjectSchema(fields: [
-            FieldDefinition(
-                name: FieldName(validating: "amount"),
-                requirement: .required,
-                kind: .signedInteger
-            ),
-            FieldDefinition(
-                name: FieldName(validating: "memo"),
-                requirement: .optional,
-                kind: .string
-            ),
-        ])
-    ),
-    maximumCapabilities: [Capability(id: .financialTransfer)],
-    metadata: metadata
-)
-
-var draft = ToolRegistryDraft()
-try draft.add(activeDefinition)
-
-let snapshot = try draft.publishInitial(
-    snapshotID: ToolRegistrySnapshotID(validating: "primary-registry"),
-    version: ToolRegistrySnapshotVersion(generation: 1)
-)
-
-let result = try snapshot.lookup(toolID: toolID, version: version)
-// result.definition and result.reference are registry facts, not authority.
-
-do {
-    _ = try snapshot.lookup(
-        toolID: try ToolID(validating: "calendar.create-draft"),
-        version: try ToolVersion(generation: 1)
-    )
-} catch let error as ToolRegistryError where error.reason == .unknownTool {
-    // Fail closed without exposing the rejected raw identifier in the error.
-}
+```console
+swift package describe
+swift build
+swift test
+swift format lint --recursive --strict Package.swift Sources Tests
 ```
 
-Lifecycle changes publish a new snapshot. A deprecated definition remains exactly resolvable with explicit lifecycle status; a retired definition produces `retiredDefinition` during ordinary lookup and is available only through historical inspection. There is no latest-version fallback.
+Run the structural contract checks:
 
-See [Examples/README.md](Examples/README.md) for a complete active-to-retired example. Publication, definition, capability, metadata, and lookup values grant no authority.
-
-The exact identifier, lifecycle, snapshot, metadata, capability, and resource-limit decisions are documented in [docs/PHASE_2_DECISIONS.md](docs/PHASE_2_DECISIONS.md).
-
-## Phase 3 usage
-
-The host parses external input and preserves object field occurrences. SecureToolKit validates the resulting typed values against the exact schema bound to the resolved definition:
-
-```swift
-let schema = result.definition.schemaDefinition
-
-let arguments = StructuredObject(fields: [
-    StructuredField(
-        name: try FieldName(validating: "amount"),
-        value: .signedInteger(5_000)
-    ),
-])
-
-let canonical = try SchemaValidator.canonicalRequest(
-    for: result,
-    schema: schema,
-    proposal: ToolProposal(
-        id: ProposalID(rawValue: "proposal-1"),
-        toolID: toolID,
-        toolVersion: version,
-        arguments: arguments,
-        provenance: Provenance(source: .model, trustClass: .untrusted),
-        influences: []
-    ),
-    proposalAssessment: validatedHostProposalAssessment,
-    hostCapabilityBoundary: retainedHostCapabilityBoundary,
-    canonicalizationVersion: .v1
-)
-
-let bytes = canonical.canonicalBytes()
-// Deterministic security bytes only: not approval, authorization, or execution authority.
+```console
+python3 Scripts/check_phase1_structure.py
+python3 Scripts/check_phase2_structure.py
+python3 Scripts/check_phase3_structure.py
+python3 Scripts/check_phase4_structure.py
+python3 Scripts/check_phase5_structure.py
+python3 Scripts/check_phase6_structure.py
 ```
 
-Objects are occurrence arrays so duplicate keys remain detectable. Unknown or duplicate fields, missing required fields, null, type mismatches, unknown enums, unsafe strings, unsupported versions, and limit violations reject without coercion or partial output. Object input order is irrelevant; array order is significant. See [docs/PHASE_3_DECISIONS.md](docs/PHASE_3_DECISIONS.md).
+The first public release should be consumed by an exact released tag. Until a
+public repository URL and release tag exist, use a local package dependency for
+evaluation:
 
-## Phase 4 usage
+```swift
+dependencies: [
+    .package(path: "../SecureToolKit")
+]
+```
 
-Phase 4 takes an existing exact `CanonicalRequest` and matching registry lookup,
-then validates explicit host context, structured intent, privacy-safe provenance,
-influences, and boundary-local completeness into one immutable
-`EvaluationInput`. Raw claims are not trusted; validated values have no public
-initializer and require exact-role, exact-scope, fresh host evidence.
+Then add `SecureToolKitCore` to the consuming target.
 
-The complete pseudo-code walkthrough is in
-[Examples/PHASE_4.md](Examples/PHASE_4.md). It includes controlled authority and
-attestation validation, `SecurityContext`, exact-request intent, model/retrieved
-provenance, user-prompt/document influences, attested completeness, successful
-input construction, and typed mismatch rejection. It evaluates no policy and
-produces no authorization or side effect.
+## Example use case
 
-## Phase 5 deterministic policy
+A financial application receives a model proposal to submit a payment. The Host
+resolves the exact registered tool and validates typed arguments. SecureToolKit
+binds that canonical request to authenticated intent, provenance, Host
+capability limits, and a fixed policy snapshot. A policy requiring human
+confirmation produces a challenge whose presentation facts come only from
+reviewed metadata and the prospective Authorization. An explicit affirmative
+response can produce confirmation evidence for that exact operation.
 
-Phase 5 publishes bounded immutable policy snapshots and evaluates every rule
-against one exact `EvaluationInput`. Conditions use a closed typed vocabulary;
-missing or unknown policy, no eligible match, indeterminate evidence, or scope
-excess denies. Conflict precedence is deny, then confirmation, then allow.
-Capabilities and exact resources are intersected through every matched non-deny
-rule and are never added or unioned.
+After pure validation, the Host still must atomically consume the authorization
+identity before it invokes its own payment executor. Reusing the confirmation,
+changing an argument, substituting a tool definition, broadening scope, using a
+parallel Host boundary, or omitting a required binding fails closed.
 
-`PolicyDecision` has no public initializer and binds the exact input and policy
-snapshot. Its reasons, matched rules, constraints, and inert obligations are
-deterministically ordered. **An allow decision is not Authorization and cannot
-execute a tool.** See [Examples/PHASE_5.md](Examples/PHASE_5.md) and
-[docs/PHASE_5_DECISIONS.md](docs/PHASE_5_DECISIONS.md).
+The repository examples currently cover the implemented Phase 4–6 integration
+surfaces:
 
-## Phase 6 authorization
+- [Authenticated intent and provenance](Examples/PHASE_4.md)
+- [Deterministic policy evaluation](Examples/PHASE_5.md)
+- [Authorization issuance and validation](Examples/PHASE_6.md)
 
-Phase 6 turns one exact eligible allow decision into immutable structural
-authorization evidence through the only construction path,
-`AuthorizationIssuer`. Issuance rechecks the exact input, canonical request, tool
-definition, registry snapshot, policy snapshot, subject, tenant, session,
-delegation, generation, obligations, scope, and lifetime. Capability scope is the
-intersection of definition, authenticated host authority, intent, request, and
-policy. Resource scope is derived from reviewed typed canonical arguments and
-intersected with host authority, intent, request, and policy.
+Examples are explanatory and do not grant authority or perform Execution.
 
-RC0.1 requires the host to retain one opaque `HostCapabilityBoundary` and pass it
-independently to authority bootstrap, issuance, and validation. Equal descriptive
-IDs from another boundary are not equivalent. See
-[docs/RC0_1_SECURITY_REMEDIATION.md](docs/RC0_1_SECURITY_REMEDIATION.md) and
-[docs/RC0_1_MIGRATION.md](docs/RC0_1_MIGRATION.md).
+## Stable and experimental surfaces
 
-`AuthorizationValidator` receives complete host expectations, including an
-independently expected `AuthorizationID`, and an explicit time. It returns a
-reference, complete future `AuthorizationConsumptionBinding`, and
-`atomicSingleUseRequired`; it does not consume,
-persist, confirm, or execute. Replay storage, trusted time, and cryptographic
-authenticity do not exist in Phase 6. See [Examples/PHASE_6.md](Examples/PHASE_6.md)
-and [docs/PHASE_6_DECISIONS.md](docs/PHASE_6_DECISIONS.md).
+| Status | Surface |
+|---|---|
+| Frozen | Phase 1–6 protocol semantics and canonicalization v1 |
+| Accepted | Phase 7 architecture and implementation contract |
+| RC candidate | Swift Phase 7 implementation and public API |
+| Not released | No Phase 7 conformance corpus has an approved public release identity |
+| Not implemented here | Trusted time, cryptographic authenticity, durable replay storage, atomic Consumption, audit persistence, revocation, networking, UI, and Execution |
 
-## Threat model overview
+Pre-1.0 APIs may change only through the repository's accepted decision and
+migration process. “RC candidate” does not mean production-ready.
 
-SecureToolKit assumes model proposals, retrieved content, tool output, and absent provenance are untrusted. It addresses prompt injection, tool confusion and substitution, confused-deputy behavior, argument/schema abuse, replay, duplicate execution, time-of-check/time-of-use races, and capability or privilege escalation through explicit bindings and fail-closed decisions. It cannot make a compromised host, dishonest adapter, or incorrectly registered tool safe. See [THREAT_MODEL.md](THREAT_MODEL.md).
+## Documentation
+
+Start with the [documentation index](docs/README.md).
+
+- [Vision](VISION.md)
+- [Architecture](ARCHITECTURE.md)
+- [Security model](SECURITY_MODEL.md)
+- [Threat model](THREAT_MODEL.md)
+- [Security invariants](SECURITY_INVARIANTS.md)
+- [Public API philosophy](API_DESIGN.md)
+- [Frozen Phase 1–6 protocol](docs/SECURETOOLKIT_PROTOCOL.md)
+- [Phase 7 architecture](docs/PHASE_7_ARCHITECTURE.md)
+- [Phase 7 implementation contract](docs/PHASE_7_IMPLEMENTATION_CONTRACT.md)
+- [Architecture decisions](docs/adr/README.md)
+- [FAQ](FAQ.md)
+
+## Repository structure
+
+```text
+SecureToolKit/
+├── Sources/SecureToolKitCore/   # Platform-neutral library
+├── Tests/SecureToolKitTesting/  # Deterministic and negative tests
+├── Scripts/                     # Structural contract checks
+├── Examples/                    # Non-executing integration examples
+├── docs/                        # Protocol, decisions, governance, and evidence
+├── Package.swift
+└── README.md
+```
 
 ## Roadmap
 
-| Phase | Outcome |
-|---|---|
-| 0 — Architecture | Documentation contract, threat model, invariants, API philosophy, ADRs |
-| 1 — Package skeleton | Compilable public type shells and test harness, with no authorization behavior |
-| 2 — Tool Registry | Deterministic registration, identity, metadata, capabilities, collision rejection |
-| 3 — Schema Validation | Closed typed schemas, fail-closed validation, canonical request representation |
-| 4 — Intent Binding | Authenticated intent envelopes and explicit influence/provenance binding |
-| 5 — Policy Engine | Deterministic, fail-closed evaluation and explainable decisions |
-| 6 — Authorization | Scoped, expiring structural artifacts with exact bindings and a single-use host contract |
-| 7 — Confirmation | Adapter contracts and challenge/response binding; no library-owned UI |
-| 8 — Audit | Privacy-minimized, tamper-evident event chain and export contracts |
-| 9 — Demo | Host-owned reference integration with a non-production executor |
-| 10 — Release | Security review, API stability, documentation, CI, and release process |
+See [ROADMAP.md](ROADMAP.md) for the public roadmap and status boundaries. Phase
+8 has not begun, and this repository preparation does not start it.
 
-Detailed gates are in [docs/ROADMAP.md](docs/ROADMAP.md).
+## Security
 
-## Current status and documentation
+Read [SECURITY.md](SECURITY.md) before reporting a vulnerability. Never post
+credentials, customer data, raw prompts, or exploitable details in a public
+issue.
 
-Phases 0–6 and the RC0.1/RC0.2 security remediations are implemented. The
-current milestone is an RC0 final Phase 1–6 source freeze; Phase 7 has not begun.
-This baseline is not a complete production authorization system because trusted
-time, cryptographic authenticity, durable atomic consumption, replay storage,
-revocation, audit persistence, and executor binding do not exist.
+## Contributing and support
 
-The [documentation map](docs/README.md) identifies normative records, migration
-guidance, examples, and the
-[RC0 security review archive](docs/security/reviews/README.md).
-
-## Supported platforms
-
-The package declares macOS 13, iOS 16, tvOS 16, watchOS 9, and visionOS 1
-deployment minima and uses Swift 6 language mode. Swift 6.0 on Ubuntu 22.04 is
-the validated non-Apple baseline. macOS 15 with Swift 6 is configured in CI;
-successful current-baseline macOS evidence remains pending. Windows and the
-non-macOS Apple SDK targets are not claimed as executed validation platforms.
-
-## Security policy
-
-Read [SECURITY.md](SECURITY.md) before reporting a vulnerability. Do not put
-secrets, customer data, raw prompts, or exploit details in a public issue. A
-published private reporting route remains required before a public production
-release.
-
-## Contributing
-
-Read [AGENTS.md](AGENTS.md), [SECURITY_INVARIANTS.md](SECURITY_INVARIANTS.md), and [CONTRIBUTING.md](CONTRIBUTING.md) before proposing changes. Work proceeds one approved phase at a time. Every invariant requires negative tests when implementation begins, and the complete suite must pass before a phase is declared complete.
+- [Contributing guide](CONTRIBUTING.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Support](SUPPORT.md)
+- [Changelog](CHANGELOG.md)
 
 ## License
 
-SecureToolKit is licensed under [Apache License 2.0](LICENSE). The rationale is recorded in [ADR-0011](docs/adr/ADR-0011-license.md).
+SecureToolKit is available under the [Apache License 2.0](LICENSE). The license
+choice is recorded in [ADR-0011](docs/adr/ADR-0011-license.md).

@@ -1,5 +1,7 @@
 .build/
 .swiftpm/
+.agents/
+.codex/
 DerivedData/
 *.xcodeproj/
 *.xcworkspace/

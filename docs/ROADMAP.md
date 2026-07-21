@@ -1,5 +1,10 @@
 # Roadmap
 
+> **Historical milestone record:** This document preserves the Phase 1–6
+> roadmap and status language at the `RC0_FINAL_1` era. For current public
+> project status, see [the root roadmap](../ROADMAP.md). Phase 7 planning and
+> acceptance records are indexed in [docs/README.md](README.md).
+
 Each phase requires explicit approval. Scope never rolls forward automatically.
 Phase completion requires documented public API, negative coverage for every
 applicable invariant, complete tests, strict formatting, and structural checks.

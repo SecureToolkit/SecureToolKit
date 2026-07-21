@@ -1,86 +1,119 @@
 # Contributing to SecureToolKit
 
-SecureToolKit is currently in RC0.2 security remediation over Phase 6.
-ADR-0036 through ADR-0041 and `docs/RC0_2_SECURITY_REMEDIATION.md`
-supersede contradictory historical phase prose.
-Contributions must preserve the architecture contract, exact registry/schema/tool
-continuity, argument-derived resources, capability-bound host authority,
-intent/provenance/influence bindings, deterministic policy, structural
-authorization, and execution boundary. Do not introduce Phase 7 confirmation or
-later behavior without explicit phase approval.
+Thank you for helping improve SecureToolKit. This project treats public API and
+documentation changes as security-relevant work: a model proposal never grants
+authority, validation never executes or consumes, and the Host owns every side
+effect.
+
+The repository is currently a pre-1.0 Phase 7 RC1 candidate. Phase 8 has not
+begun. Contributions must not introduce later-phase behavior or alter frozen
+protocol semantics without an explicitly accepted decision.
 
 ## Before contributing
 
-Read, in order:
+Read these documents in order:
 
-1. [AGENTS.md](AGENTS.md)
-2. [VISION.md](VISION.md)
-3. [SECURITY_MODEL.md](SECURITY_MODEL.md)
-4. [SECURITY_INVARIANTS.md](SECURITY_INVARIANTS.md)
-5. [ARCHITECTURE.md](ARCHITECTURE.md)
-6. [API_DESIGN.md](API_DESIGN.md)
-7. [THREAT_MODEL.md](THREAT_MODEL.md)
-8. Relevant records in [docs/adr](docs/adr)
+1. [Engineering rules](AGENTS.md)
+2. [Vision](VISION.md)
+3. [Security model](SECURITY_MODEL.md)
+4. [Security invariants](SECURITY_INVARIANTS.md)
+5. [Architecture](ARCHITECTURE.md)
+6. [Public API design](API_DESIGN.md)
+7. [Threat model](THREAT_MODEL.md)
+8. [Documentation index](docs/README.md)
+9. Relevant [architecture decisions](docs/adr/README.md)
+
+Security vulnerabilities follow [SECURITY.md](SECURITY.md), not the ordinary
+issue workflow.
+
+## Development setup
+
+Requirements:
+
+- Swift 6.0 or newer
+- Swift Package Manager
+- Python 3 for structural checks
+
+Validate a checkout with:
+
+```console
+swift package describe
+swift build
+swift test
+swift test --verbose
+swift format lint --recursive --strict Package.swift Sources Tests
+python3 Scripts/check_phase1_structure.py
+python3 Scripts/check_phase2_structure.py
+python3 Scripts/check_phase3_structure.py
+python3 Scripts/check_phase4_structure.py
+python3 Scripts/check_phase5_structure.py
+python3 Scripts/check_phase6_structure.py
+git diff --check
+```
+
+Use `swift format --in-place --recursive Package.swift Sources Tests` before
+submitting Swift changes.
 
 ## Change discipline
 
-- Work on one approved roadmap phase at a time.
-- State the security objective, scope, and non-goals of the change.
-- Do not broaden scope without documenting why and obtaining review.
-- Preserve the rule that models propose, SecureToolKit decides, and hosts execute.
-- Treat new public fields, enum cases, schemas, and defaults as security decisions.
-- Document public APIs and include usage examples.
-- Add negative tests for every applicable invariant and threat.
-- Never weaken or remove a security test solely to make a change pass.
-- Never silently fall back when policy, provenance, verification, storage, cryptography, trusted time, audit, or confirmation is required.
-- Avoid secrets, raw prompts, tokens, personal data, and production records in tests, issues, logs, and examples.
+- Work on one explicitly approved scope at a time.
+- State the security objective, scope, non-goals, and affected invariants.
+- Treat model output, retrieved content, tool output, and missing provenance as
+  untrusted.
+- Treat every new public field, enum case, default, schema, initializer, and
+  conversion as a security decision.
+- Keep the core deterministic and dependency-free unless an accepted ADR says
+  otherwise.
+- Prefer immutable `Sendable` values and explicit dependencies.
+- Never introduce a hidden clock, hidden global state, implicit authority,
+  default policy, or permissive fallback.
+- Do not weaken or remove a test solely to make a change pass.
+- Add negative coverage for each applicable invariant and threat.
+- Keep credentials, secrets, personal data, customer records, raw prompts, and
+  sensitive arguments out of code, tests, examples, issues, and logs.
 
 ## Architecture decisions
 
-A change requires a new or superseding ADR when it alters a trust boundary, authority source, policy semantics, canonical representation, artifact format, provenance/trust semantics, single-use behavior, audit integrity, public module boundary, or executor contract. ADRs record context, decision, consequences, alternatives, and unresolved questions.
+A new or superseding ADR is required before changing a trust boundary,
+authority source, canonical representation, policy meaning, controlled artifact,
+provenance semantics, confirmation semantics, single-use contract, audit
+integrity, public module boundary, or executor boundary.
 
-## Implementation expectations (Phase 1 onward)
+Accepted ADRs and frozen protocol records take precedence over examples and
+historical evidence. A contradiction is a release defect, not permission to use
+the more permissive interpretation.
 
-- Swift 6 strict concurrency and `Sendable` correctness.
-- Immutable values by default; actors only for shared mutable state.
-- No hidden global state or dependency injection framework.
-- Platform-neutral core with platform-specific code in separate adapter modules.
-- Dependency-free package unless a future ADR and phase explicitly approve a dependency.
-- Deterministic tests independent of locale, clock, randomness, network, and collection ordering unless those inputs are explicitly controlled.
-- Registry identity changes require negative tests for invalid syntax, Unicode/confusables, collision, exact versioning, lifecycle, snapshot staleness, limits, and insertion-order independence.
-- Registry publication APIs must remain host-configuration operations and must never accept proposals, executable behavior, endpoints, arbitrary metadata dictionaries, or implicit administrative authority.
-- Raw Phase 4 claims must remain visibly untrusted; validated authority,
-  attestation, context, intent, lineage, completeness, and `EvaluationInput`
-  values must not gain public initializers.
-- Host attestation roles must remain least-authority and fact-specific. Wrong
-  issuer, role, scope, fact, or freshness must fail closed.
-- Time must remain explicit integer input. Do not read a clock or claim trusted
-  time in Phase 4.
-- Provenance verification must not imply trusted content, and influence
-  completeness must remain local to an exact named collection boundary.
-- Phase 5 policy changes must preserve full-rule evaluation, strict indeterminate
-  denial, deny > confirmation > allow precedence, exact version lookup, bounded
-  trees, and intersection-only capability/resource semantics.
-- Never add a public `PolicyDecision` initializer, default/global policy, dynamic
-  predicate, canonical-byte parser, hidden clock, or conversion from allow to
-  authorization.
+## Pull requests
+
+Keep pull requests narrow and include:
+
+- the problem and security impact;
+- files and public APIs affected;
+- invariants and threat-model entries reviewed;
+- positive and negative tests added or changed;
+- exact validation commands and results;
+- migration or compatibility impact;
+- confirmation that Execution remains outside SecureToolKit; and
+- confirmation that unrelated worktree changes were not included.
+
+Reviewers should be able to reproduce the result from one commit without
+private context.
 
 ## Review checklist
 
-- Does any model-controlled value create or expand authority?
-- Are unknown, absent, stale, malformed, or unverifiable inputs rejected?
-- Can model-controlled data reach an authority-sensitive validator, trust
-  upgrade, authenticated context, or complete-influence construction path?
-- Do subject, tenant, session, request, renewal, attestation, and collection
-  boundaries match exactly?
-- Are tool identity and all security-relevant arguments canonically bound?
-- Are capabilities intersected rather than unioned?
-- Are expiry, replay, duplicate, and concurrency failures covered?
-- Does execution remain outside the library?
-- Are audit and diagnostics privacy-minimized?
-- Are risks, migration, and compatibility consequences documented?
-- Does the complete test and validation suite pass?
+- Can model-controlled content create, infer, or broaden authority?
+- Do unknown, missing, stale, malformed, duplicate, or unverifiable values fail
+  closed?
+- Are tool identity, schema, arguments, subject, tenant, session, delegation,
+  policy, Host boundary, capabilities, and resources bound exactly?
+- Are capabilities and resources intersected rather than unioned?
+- Can authentication substitute for human confirmation?
+- Are validation, Consumption, and Execution still separate?
+- Are errors deterministic and privacy-safe?
+- Are time, replay, substitution, concurrency, and boundary negatives covered?
+- Do all applicable tests, format checks, and structural checks pass?
 
-## Reporting security issues
+## Community standards
 
-A private security reporting channel has not yet been established. Do not publish exploitable details in a public issue. Before the first release, the project must adopt a security policy, supported-version policy, response target, and private contact method.
+Participation is governed by [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). General
+questions and non-security support follow [SUPPORT.md](SUPPORT.md).
