@@ -1,6 +1,13 @@
 import SecureToolKitCore
 import XCTest
 
+private enum ConcurrentConfirmationValidationOutcome: Sendable, Equatable {
+    case matched
+    case mismatched
+    case rejected(Phase7Failure)
+    case unexpectedFailure
+}
+
 final class ConfirmationValidationTests: XCTestCase {
     func `testP7POS008ExactArtifactAndIndependentContextProduceEligibility`() throws {
         let fixture = try Phase7ValidationFixture()
@@ -177,21 +184,35 @@ final class ConfirmationValidationTests: XCTestCase {
     func `testConcurrentValidationIsPureAndDeterministic`() async throws {
         let fixture = try Phase7ValidationFixture()
         let expected = try fixture.eligibility()
-        let values = try await withThrowingTaskGroup(
-            of: ConfirmedIssuanceEligibility.self,
-            returning: [ConfirmedIssuanceEligibility].self
+        let challenge = fixture.artifactFixture.authorityFixture.challenge
+        let artifact = fixture.artifact
+        let context = fixture.context
+        let outcomes = await withTaskGroup(
+            of: ConcurrentConfirmationValidationOutcome.self,
+            returning: [ConcurrentConfirmationValidationOutcome].self
         ) { group in
             for _ in 0..<100 {
-                group.addTask { try fixture.eligibility() }
+                group.addTask {
+                    do {
+                        return try fixture.eligibility() == expected ? .matched : .mismatched
+                    } catch let failure as Phase7Failure {
+                        return .rejected(failure)
+                    } catch {
+                        return .unexpectedFailure
+                    }
+                }
             }
-            var results: [ConfirmedIssuanceEligibility] = []
-            for try await value in group {
-                results.append(value)
+            var results: [ConcurrentConfirmationValidationOutcome] = []
+            for await outcome in group {
+                results.append(outcome)
             }
             return results
         }
-        XCTAssertEqual(values.count, 100)
-        XCTAssertTrue(values.allSatisfy { $0 == expected })
+        XCTAssertEqual(outcomes.count, 100)
+        XCTAssertTrue(outcomes.allSatisfy { $0 == .matched })
+        XCTAssertEqual(challenge, fixture.artifactFixture.authorityFixture.challenge)
+        XCTAssertEqual(artifact, fixture.artifact)
+        XCTAssertEqual(context, fixture.context)
     }
 
     func `testValidationDoesNotMutateInputsOrReserveReplayState`() throws {
